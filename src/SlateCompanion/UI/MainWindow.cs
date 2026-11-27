@@ -217,6 +217,7 @@ public sealed class MainWindow : Window
         {
             ["map"] = Program.Demo ? "T06" : "Memory_Demo126_0",["quests"] = ("walkthrough", "vah-medoh"), ["shrines"] = App.Data.Markers.First(m => m.Type == "shrine").Id,
             ["cooking"] = ("ingredient", "Item_Fruit_A"), ["compendium"] = bear, ["armor"] = App.Data.Armor.Armor.FirstOrDefault(a => a.Name.Contains("Hylian Hood"))?.Id,
+            ["mapQuest"] = App.Data.QuestPins.FirstOrDefault()?.Id, ["mapBoss"] = App.Data.BossPins.FirstOrDefault()?.Id,
         };
         foreach (var id in Nav.Select(n => n.id).Where(id => id != "zeldadungeon").Append("settings"))  // (not a website)
         {
@@ -226,6 +227,19 @@ public sealed class MainWindow : Window
             using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
             rtb.Render(this);
             rtb.Save(Path.Combine(folder, id + ".png"));
+            if (id == "map")
+            {
+                // two more captures with a quest and a boss pin focused, so both detail panels show up in the PNGs
+                foreach (var (file, focus) in new[] { ("map-quest", samples["mapQuest"]), ("map-boss", samples["mapBoss"]) })
+                {
+                    if (focus == null) continue;
+                    Go("map", focus);
+                    await Task.Delay(900);
+                    using var focusShot = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
+                    focusShot.Render(this);
+                    focusShot.Save(Path.Combine(folder, file + ".png"));
+                }
+            }
         }
         if (Environment.GetEnvironmentVariable("SLATE_TEST_ERROR") == "1")
         {

@@ -21,6 +21,7 @@ public sealed class MapScreen : ViewBase
         ("korok", "Korok seeds", "#FFD45E", []), ("tower", "Towers", "#39C6FF", ["tower"]),
         ("divine_beast", "Divine Beasts", "#FF6BB0", ["divine_beast"]), ("memory", "Memory spots", "#F7D77A", ["memory"]),
         ("great_fairy", "Great Fairies", "#F59CFF", ["great_fairy"]),
+        ("quests", "Quests", "#8CE99A", []), ("bosses", "Field bosses", "#FF7A7A", []),
         ("places", "Towns, stables & landmarks", "#C9D8DE", ["village", "stable", "castle", "lab", "landmark", "hestu"]),
         ("pins", "My pins", "#FFFFFF", []),
     ];
@@ -37,16 +38,20 @@ public sealed class MapScreen : ViewBase
         ["RemainsFire"] = "Nt_IconSinJuNewMapL_00", ["RemainsWater"] = "Nt_IconSinJuNewMapL_01",
         ["RemainsWind"] = "Nt_IconSinJuNewMapL_02", ["RemainsElectric"] = "Nt_IconSinJuNewMapL_03",
     };
-    // The game has no map icon for these, so they get one of the app's line glyphs: a Sheikah Slate camera for the
-    // memory photos, a sparkle for the Great Fairy fountains.
+    // The game has no verified map icon for these, so they get one of the app's line glyphs: a Sheikah Slate camera
+    // for the memory photos, a sparkle for the Great Fairy fountains, a scroll for quests and a horned skull for
+    // field bosses. Drawn glyphs also render under --demo, unlike the game textures below.
     static readonly Dictionary<string, string> DrawnIcon = new()
     {
         ["memory"] = Ui.Glyphs["compendium"],
         ["great_fairy"] = "M16 4Q17.6 14.4 28 16Q17.6 17.6 16 28Q14.4 17.6 4 16Q14.4 14.4 16 4z M25 4v5M22.5 6.5h5M7 23v4M5 25h4",
+        ["quests"] = Ui.Glyphs["quests"],
+        ["bosses"] = "M8 7 4 2M24 7l4-5M16 6c-7 0-9 5-9 10 0 4 3 6 3 9h12c0-3 3-5 3-9 0-5-2-10-9-10z M11 15h3M18 15h3 M13 21v4M19 21v4",
     };
     static readonly Color Beast = Color.Parse("#FF6BB0"), Memory = Color.Parse("#F7D77A"), Fairy = Color.Parse("#F59CFF");
     static readonly Color Todo = Color.Parse("#FF9A3C"), DoneC = Color.Parse("#4FD2FF"), Gold = Color.Parse("#FFD45E"), Grey = Color.Parse("#7C8A7A");
-    const double KorokIconZoom = 6;
+    static readonly Color Quest = Color.Parse("#8CE99A"), Boss = Color.Parse("#FF7A7A");
+    const double KorokIconZoom = 6, QuestIconZoom = 5, BossIconZoom = 4.5;
 
     readonly MapCanvas canvas = new();
     readonly TextBlock coords = Ui.Text("—", "faint mono");
@@ -156,6 +161,22 @@ public sealed class MapScreen : ViewBase
                 byLayer["korok"].Add(icon); canvas.Items.Add(icon);
             }
         }
+        // Drawn icons exist even under --demo, so both tiers are made in every mode: a dot below the threshold, the
+        // drawn glyph at or above it. KeyOf/Style give the two tiers the same pin identity and colour.
+        foreach (var q in App.Data.QuestPins)
+        {
+            var dot = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = q, Shape = MarkShape.Circle, Size = 8, MaxZoom = QuestIconZoom - 0.01 };
+            byLayer["quests"].Add(dot); canvas.Items.Add(dot);
+            var icon = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = q, Shape = MarkShape.Icon, Size = 22, MinZoom = QuestIconZoom };
+            byLayer["quests"].Add(icon); canvas.Items.Add(icon);
+        }
+        foreach (var b in App.Data.BossPins)
+        {
+            var dot = new MapItem { X = b.X, Z = b.Z, Id = b.Id, Tag = b, Shape = MarkShape.Circle, Size = 8, MaxZoom = BossIconZoom - 0.01 };
+            byLayer["bosses"].Add(dot); canvas.Items.Add(dot);
+            var icon = new MapItem { X = b.X, Z = b.Z, Id = b.Id, Tag = b, Shape = MarkShape.Icon, Size = 22, MinZoom = BossIconZoom };
+            byLayer["bosses"].Add(icon); canvas.Items.Add(icon);
+        }
         canvas.RaceLines.Clear();
         raceLines.Clear();
         foreach (var s in App.Data.RaceSegments)
@@ -185,6 +206,8 @@ public sealed class MapScreen : ViewBase
     {
         Marker m when m.Flag != null => $"{GameData.KindOf(m.Type)}:{m.Id}",
         Korok k => $"korok:{k.Id}",
+        QuestPin q => $"{q.Group}:{q.Id}",  // a key Progress already tracks from flags.json
+        BossPin => "",  // the save has no per-boss flag, so a boss pin is never done
         _ => "",
     };
 
@@ -223,6 +246,19 @@ public sealed class MapScreen : ViewBase
         {
             if (it.Shape == MarkShape.Icon) { it.Icon = Icons.Tinted(GameIcon["korok"], done ? Grey : Gold); it.Outline = Icons.Outline(GameIcon["korok"]); }
             else it.Fill = new SolidColorBrush(done ? Grey : Gold, done ? 0.5 : 1);
+            return;
+        }
+        if (it.Tag is QuestPin)
+        {
+            if (it.Shape == MarkShape.Icon) { it.Icon = Icons.Drawn(DrawnIcon["quests"], done ? DoneC : Quest); it.Outline = Icons.DrawnOutline(DrawnIcon["quests"]); }
+            else it.Fill = new SolidColorBrush(done ? DoneC : Quest, done ? 0.7 : 1);
+            return;
+        }
+        if (it.Tag is BossPin)
+        {
+            // bosses have no done key, so they are never tinted blue
+            if (it.Shape == MarkShape.Icon) { it.Icon = Icons.Drawn(DrawnIcon["bosses"], Boss); it.Outline = Icons.DrawnOutline(DrawnIcon["bosses"]); }
+            else it.Fill = new SolidColorBrush(Boss);
             return;
         }
         if (it.Tag is not Marker m) return;
@@ -269,6 +305,8 @@ public sealed class MapScreen : ViewBase
         "divine_beast" => Icons.Tinted(BeastIcon["RemainsWater"], Beast),
         "memory" => Icons.Drawn(DrawnIcon["memory"], Memory),
         "great_fairy" => Icons.Drawn(DrawnIcon["great_fairy"], Fairy),
+        "quests" => Icons.Drawn(DrawnIcon["quests"], Quest),
+        "bosses" => Icons.Drawn(DrawnIcon["bosses"], Boss),
         "places" => Icons.Plain(GameIcon["village"]),
         "pins" => Icons.Tinted(GameIcon["pin"], Color.Parse("#FF5D5D")),
         _ => null,
@@ -280,7 +318,8 @@ public sealed class MapScreen : ViewBase
         var off = App.Progress.Settings.MapLayersOff;
         foreach (var (id, label, color, _) in Layers)
         {
-            var items = byLayer[id].Where(i => i.Shape != MarkShape.Icon || i.Tag is not Korok).ToList();
+            // two-tier layers (Koroks, quests, bosses) add a dot and an icon for one pin: count the pin once
+            var items = byLayer[id].Where(i => i.Shape != MarkShape.Icon || i.Tag is not (Korok or QuestPin or BossPin)).ToList();
             var tracked = items.Where(i => KeyOf(i) != "").ToList();
             string count = id == "pins" ? $"{pins.Count}" : tracked.Count > 0 ? $"{tracked.Count(i => App.Progress.IsDone(KeyOf(i)))}/{tracked.Count}" : $"{items.Count}";
             var cb = new CheckBox { IsChecked = !off.Contains(id) };
@@ -329,6 +368,18 @@ public sealed class MapScreen : ViewBase
                 details.Children.Add(Ui.Text($"x {k.X:0} · y {k.Y:0} · z {k.Z:0}", "faint mono"));
                 details.Children.Add(DoneControl($"korok:{k.Id}"));
                 break;
+            case QuestPin q:
+                details.Children.Add(Ui.Text(q.Name, "h3"));
+                details.Children.Add(Ui.Text($"Giver: {q.Giver}", "muted small"));
+                details.Children.Add(Ui.Text($"x {q.X:0} · y {q.Y:0} · z {q.Z:0}", "faint mono"));
+                details.Children.Add(DoneControl(KeyOf(it)));
+                break;
+            case BossPin b:
+                details.Children.Add(Ui.Text(b.Name, "h3"));
+                details.Children.Add(Ui.Text(b.Kind, "muted small"));
+                details.Children.Add(Ui.Text($"Actor: {b.Actor}", "muted small"));
+                details.Children.Add(Ui.Text($"x {b.X:0} · y {b.Y:0} · z {b.Z:0}", "faint mono"));
+                break;  // no done control: the save has no per-boss flag
             case Pin p:
                 details.Children.Add(Ui.Text(p.Label, "h3"));
                 details.Children.Add(Ui.Text($"x {p.X:0} · z {p.Z:0}", "faint mono"));
