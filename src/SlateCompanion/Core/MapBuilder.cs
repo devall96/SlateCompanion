@@ -311,7 +311,8 @@ public sealed class MapBuilder
         {
             var name = t.Name.Split('^', '+')[0];
             if (!(name.Contains("Map", StringComparison.Ordinal) || name.Contains("StampIcon", StringComparison.Ordinal) ||
-                  name.StartsWith("DLC_WarpMarker", StringComparison.Ordinal))) continue;
+                  name.StartsWith("DLC_WarpMarker", StringComparison.Ordinal) ||
+                  name.StartsWith("Nt_PauseIconBow", StringComparison.Ordinal))) continue;
             byte[] px;
             try { px = GameAssets.DecodeRgba(t); } catch (NotSupportedException) { continue; }
             using var img = SKImage.FromPixelCopy(new SKImageInfo(t.Width, t.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul), px);

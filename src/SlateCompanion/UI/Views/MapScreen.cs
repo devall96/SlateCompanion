@@ -51,12 +51,14 @@ public sealed class MapScreen : ViewBase
         ["boss_hinox"] = "M16 4c-7 0-11 5-11 11 0 4 2 6 5 8v4h12v-4c3-2 5-4 5-8 0-6-4-11-11-11z M10 15h4v3h-4z M18 15h4v3h-4z M13 23v3M16 23v3M19 23v3",  // skull
         ["boss_talus"] = "M6 24 4 16 9 8 19 6 27 12 28 22 22 27 10 27z M9 8l6 8 4-10 M15 16l-3 11 M15 16l13-4",  // rock
     };
-    // Exact stamp-icon names are not published; try the plausible ones in order and use the first the player's build has.
+    // Names verified against the game's __Combined.bntx dump; try each variant in order and use the first the player's build has.
+    // The game has no bow stamp (only Nt_PauseIconBow_* / Nt_BowPointer_*), so Lynel uses its pause-menu bow icon;
+    // if that texture is missing the drawn bow below remains the fallback.
     static readonly Dictionary<string, string[]> BossStamp = new()
     {
-        ["Lynel"] = ["Nt_StampIconBowL_00", "Nt_StampIconBow_00", "Nt_StampIconLynelL_00"],
-        ["Hinox"] = ["Nt_StampIconSkullL_00", "Nt_StampIconSkull_00", "Nt_StampIconHinoxL_00"],
-        ["Talus"] = ["Nt_StampIconRockL_00", "Nt_StampIconRock_00", "Nt_StampIconTalusL_00"],
+        ["Lynel"] = ["Nt_PauseIconBow_00", "Nt_PauseIconBow3_00", "Nt_PauseIconBow5_00"],
+        ["Hinox"] = ["Nt_StampIconDokuroL_00", "Nt_StampIconDokuro_00", "Nt_StampIconDokuroShL_00", "Nt_StampIconDokuroSh_00"],
+        ["Talus"] = ["Nt_StampIconStoneL_00", "Nt_StampIconStone_00", "Nt_StampIconStoneShL_00", "Nt_StampIconStoneSh_00"],
     };
     static readonly Color Beast = Color.Parse("#FF6BB0"), Memory = Color.Parse("#F7D77A"), Fairy = Color.Parse("#F59CFF");
     static readonly Color Todo = Color.Parse("#FF9A3C"), DoneC = Color.Parse("#4FD2FF"), Gold = Color.Parse("#FFD45E"), Grey = Color.Parse("#7C8A7A");
