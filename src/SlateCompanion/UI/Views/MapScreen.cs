@@ -47,6 +47,16 @@ public sealed class MapScreen : ViewBase
         ["great_fairy"] = "M16 4Q17.6 14.4 28 16Q17.6 17.6 16 28Q14.4 17.6 4 16Q14.4 14.4 16 4z M25 4v5M22.5 6.5h5M7 23v4M5 25h4",
         ["quests"] = Ui.Glyphs["quests"],
         ["bosses"] = "M8 7 4 2M24 7l4-5M16 6c-7 0-9 5-9 10 0 4 3 6 3 9h12c0-3 3-5 3-9 0-5-2-10-9-10z M11 15h3M18 15h3 M13 21v4M19 21v4",
+        ["boss_lynel"] = "M12 3C24 9 24 23 12 29 M12 3L12 29 M4 16H26 M21 12l5 4-5 4",  // bow and arrow
+        ["boss_hinox"] = "M16 4c-7 0-11 5-11 11 0 4 2 6 5 8v4h12v-4c3-2 5-4 5-8 0-6-4-11-11-11z M10 15h4v3h-4z M18 15h4v3h-4z M13 23v3M16 23v3M19 23v3",  // skull
+        ["boss_talus"] = "M6 24 4 16 9 8 19 6 27 12 28 22 22 27 10 27z M9 8l6 8 4-10 M15 16l-3 11 M15 16l13-4",  // rock
+    };
+    // Exact stamp-icon names are not published; try the plausible ones in order and use the first the player's build has.
+    static readonly Dictionary<string, string[]> BossStamp = new()
+    {
+        ["Lynel"] = ["Nt_StampIconBowL_00", "Nt_StampIconBow_00", "Nt_StampIconLynelL_00"],
+        ["Hinox"] = ["Nt_StampIconSkullL_00", "Nt_StampIconSkull_00", "Nt_StampIconHinoxL_00"],
+        ["Talus"] = ["Nt_StampIconRockL_00", "Nt_StampIconRock_00", "Nt_StampIconTalusL_00"],
     };
     static readonly Color Beast = Color.Parse("#FF6BB0"), Memory = Color.Parse("#F7D77A"), Fairy = Color.Parse("#F59CFF");
     static readonly Color Todo = Color.Parse("#FF9A3C"), DoneC = Color.Parse("#4FD2FF"), Gold = Color.Parse("#FFD45E"), Grey = Color.Parse("#7C8A7A");
@@ -254,11 +264,20 @@ public sealed class MapScreen : ViewBase
             else it.Fill = new SolidColorBrush(done ? DoneC : Quest, done ? 0.7 : 1);
             return;
         }
-        if (it.Tag is BossPin)
+        if (it.Tag is BossPin b)
         {
             // bosses have no done key, so they are never tinted blue
-            if (it.Shape == MarkShape.Icon) { it.Icon = Icons.Drawn(DrawnIcon["bosses"], Boss); it.Outline = Icons.DrawnOutline(DrawnIcon["bosses"]); }
-            else it.Fill = new SolidColorBrush(Boss);
+            if (it.Shape == MarkShape.Icon)
+            {
+                if (BossStampIcon(b.Kind, out var outline) is { } texture) { it.Icon = texture; it.Outline = outline; }
+                else
+                {
+                    var path = BossPath(b.Kind);
+                    it.Icon = Icons.Drawn(path, Boss); it.Outline = Icons.DrawnOutline(path);
+                }
+            }
+            // the dot tier (and a failed icon) still needs a colour so a pin is never blank
+            if (it.Icon == null) { it.Shape = MarkShape.Circle; it.Fill = new SolidColorBrush(Boss); }
             return;
         }
         if (it.Tag is not Marker m) return;
@@ -297,6 +316,25 @@ public sealed class MapScreen : ViewBase
         return null;
     }
 
+    /// <summary>The first in-game stamp a boss kind has in the player's build; null when none is built.</summary>
+    static Bitmap? BossStampIcon(string kind, out Bitmap? outline)
+    {
+        outline = null;
+        if (!BossStamp.TryGetValue(kind, out var names)) return null;
+        foreach (var name in names)
+            if (Icons.Tinted(name, Boss) is { } icon) { outline = Icons.Outline(name); return icon; }
+        return null;
+    }
+
+    /// <summary>The drawn glyph for a boss kind; Stalnox, Molduga and unknown kinds keep the generic skull.</summary>
+    static string BossPath(string kind) => kind switch
+    {
+        "Lynel" => DrawnIcon["boss_lynel"],
+        "Hinox" => DrawnIcon["boss_hinox"],
+        "Talus" => DrawnIcon["boss_talus"],
+        _ => DrawnIcon["bosses"],
+    };
+
     /// <summary>The icon a layer's row shows: the same one the map draws for that layer (not yet done).</summary>
     Bitmap? RowIcon(string layer) => layer switch
     {
@@ -306,7 +344,7 @@ public sealed class MapScreen : ViewBase
         "memory" => Icons.Drawn(DrawnIcon["memory"], Memory),
         "great_fairy" => Icons.Drawn(DrawnIcon["great_fairy"], Fairy),
         "quests" => Icons.Drawn(DrawnIcon["quests"], Quest),
-        "bosses" => Icons.Drawn(DrawnIcon["bosses"], Boss),
+        "bosses" => BossStampIcon("Hinox", out _) ?? Icons.Drawn(DrawnIcon["boss_hinox"], Boss),  // the layer row has no pin context: show the skull boss
         "places" => Icons.Plain(GameIcon["village"]),
         "pins" => Icons.Tinted(GameIcon["pin"], Color.Parse("#FF5D5D")),
         _ => null,
@@ -330,7 +368,7 @@ public sealed class MapScreen : ViewBase
             };
             // the map's own icon for the layer; a coloured dot only if the icons aren't there
             Control swatch = useGame && RowIcon(id) is { } icon
-                ? new Image { Source = icon, Width = id is "memory" or "great_fairy" or "places" ? 20 : 30, Height = id is "memory" or "great_fairy" or "places" ? 20 : 30, Stretch = Stretch.Uniform, Margin = new Thickness(-4) }
+                ? new Image { Source = icon, Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(-4) }
                 : new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Color.Parse(color)), BoxShadow = BoxShadows.Parse($"0 0 6 0 {color}") };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,28,*,Auto") };
             g.Children.Add(cb);
