@@ -86,6 +86,8 @@ public static class Program
             }
             return 0;
         }
+        // --check-map-data: validate the shipped map pins against flags.json, without opening a window
+        if (args.Length >= 1 && args[0] == "--check-map-data") return CheckMapDataCli();
         // --convert-save <save folder> <output folder> <Bootup.pack> switch|wiiu: a whole save converted (testing)
         if (args.Length >= 5 && args[0] == "--convert-save")
         {
@@ -142,6 +144,26 @@ public static class Program
             .With(new Win32PlatformOptions { RenderingMode = gpu ? [Win32RenderingMode.AngleEgl, Win32RenderingMode.Wgl, Win32RenderingMode.Software] : [Win32RenderingMode.Software] })
             .With(new X11PlatformOptions { RenderingMode = gpu ? [X11RenderingMode.Egl, X11RenderingMode.Glx, X11RenderingMode.Software] : [X11RenderingMode.Software] })
             .LogToTrace();
+    }
+
+    static int CheckMapDataCli()
+    {
+        try
+        {
+            var data = GameData.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+            var problems = GameData.Validate(data);
+            if (problems.Count > 0)
+            {
+                foreach (var problem in problems) Console.WriteLine(problem);
+                Console.WriteLine($"{problems.Count} map data problem(s) found.");
+                return 1;
+            }
+            Console.WriteLine($"quest pins: {data.QuestPins.Length}");
+            Console.WriteLine($"boss pins: {data.BossPins.Length}");
+            Console.WriteLine("Map data OK.");
+            return 0;
+        }
+        catch (Exception e) { Console.WriteLine($"Map data check failed: {e.Message}"); return 1; }
     }
 
     static int BuildMapCli(string path)

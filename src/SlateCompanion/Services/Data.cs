@@ -6,6 +6,8 @@ namespace SlateCompanion;
 public sealed record Marker(string Id, string Type, string Name, double X, double Y, double Z, string? Flag, string? Notes);
 public sealed record Korok(string Id, double X, double Y, double Z, string Flag, string? Kind);
 public sealed record RaceSegment(string Id, double StartX, double StartZ, double EndX, double EndZ);
+public sealed record QuestPin(string Id, string Group, string Name, string Giver, double X, double Y, double Z);
+public sealed record BossPin(string Id, string Name, string Actor, string Kind, double X, double Y, double Z);
 
 public sealed record StatDef(string Key, string Label, string? Flag, string? Type, string? Unit);
 public sealed record DefeatedDef(string Enemy, string? Actor, string? Flag, string? Type);
@@ -57,6 +59,8 @@ public sealed class GameData
     public required Marker[] Markers { get; init; }
     public required Korok[] Koroks { get; init; }
     public required RaceSegment[] RaceSegments { get; init; }
+    public required QuestPin[] QuestPins { get; init; }
+    public required BossPin[] BossPins { get; init; }
     public required Flags Flags { get; init; }
     public required CompendiumEntry[] Compendium { get; init; }
     public required ArmorFile Armor { get; init; }
@@ -77,6 +81,8 @@ public sealed class GameData
             Markers = Read<Marker[]>("map/markers.json"),
             Koroks = Read<Korok[]>("map/koroks.json"),
             RaceSegments = Read<RaceSegment[]>("map/korok-races.json"),
+            QuestPins = Read<QuestPin[]>("map/quest-givers.json"),
+            BossPins = Read<BossPin[]>("map/bosses.json"),
             Flags = Read<Flags>("flags.json"),
             Compendium = Read<CompendiumFile>("compendium.json").Entries.OrderBy(e => e.Id).ToArray(),
             Armor = Read<ArmorFile>("armor.json"),
@@ -84,6 +90,69 @@ public sealed class GameData
             ShrineGuides = Read<ShrineGuides>("guides/shrines.json"),
             Tips = Read<Tips>("guides/tips.json"),
         };
+    }
+
+    /// <summary>
+    /// Problems with the shipped map datasets, all collected in one pass: a quest pin must name a quest in its group
+    /// that has a flag, ids must be unique within a group, required text must be present and coordinates finite and
+    /// inside the map. Used by --check-map-data.
+    /// </summary>
+    public static List<string> Validate(GameData data)
+    {
+        var problems = new List<string>();
+
+        void Strings(string label, params (string Field, string? Value)[] fields)
+        {
+            foreach (var (field, value) in fields)
+                if (string.IsNullOrWhiteSpace(value)) problems.Add($"{label}: empty {field}");
+        }
+
+        void Coords(string label, double x, double y, double z)
+        {
+            if (!double.IsFinite(x)) problems.Add($"{label}: non-finite x ({x})");
+            if (!double.IsFinite(y)) problems.Add($"{label}: non-finite y ({y})");
+            if (!double.IsFinite(z)) problems.Add($"{label}: non-finite z ({z})");
+            if (x < -7000 || x > 7000) problems.Add($"{label}: x {x} outside [-7000, 7000]");
+            if (z < -6000 || z > 6000) problems.Add($"{label}: z {z} outside [-6000, 6000]");
+        }
+
+        var groups = new Dictionary<string, Dictionary<string, Quest>>(StringComparer.Ordinal);
+        foreach (var (group, quests) in new[]
+                 {
+                     ("mainQuests", data.Flags.MainQuests), ("sideQuests", data.Flags.SideQuests),
+                     ("shrineQuests", data.Flags.ShrineQuests),
+                 })
+        {
+            var byId = new Dictionary<string, Quest>(StringComparer.Ordinal);
+            foreach (var q in quests) if (!string.IsNullOrEmpty(q.Id)) byId[q.Id] = q;
+            groups[group] = byId;
+        }
+
+        var seenQuests = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pin in data.QuestPins)
+        {
+            var key = $"{pin.Group}:{pin.Id}";
+            var label = $"quest pin '{key}' ('{pin.Name}', giver '{pin.Giver}')";
+            if (!groups.TryGetValue(pin.Group, out var byId))
+                problems.Add($"{label}: unknown group '{pin.Group}'");
+            else if (!byId.TryGetValue(pin.Id, out var quest))
+                problems.Add($"{label}: no quest '{pin.Id}' in {pin.Group}");
+            else if (string.IsNullOrWhiteSpace(quest.Flag))
+                problems.Add($"{label}: quest '{pin.Id}' has no flag");
+            if (!seenQuests.Add(key)) problems.Add($"{label}: duplicate id in {pin.Group}");
+            Strings(label, ("id", pin.Id), ("group", pin.Group), ("name", pin.Name), ("giver", pin.Giver));
+            Coords(label, pin.X, pin.Y, pin.Z);
+        }
+
+        var seenBosses = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pin in data.BossPins)
+        {
+            var label = $"boss pin '{pin.Id}' ('{pin.Name}', kind '{pin.Kind}')";
+            if (!seenBosses.Add(pin.Id)) problems.Add($"{label}: duplicate id");
+            Strings(label, ("id", pin.Id), ("name", pin.Name), ("actor", pin.Actor), ("kind", pin.Kind));
+            Coords(label, pin.X, pin.Y, pin.Z);
+        }
+        return problems;
     }
 
     public static string KindOf(string type) => type == "shrine_dlc" ? "shrine" : type;
