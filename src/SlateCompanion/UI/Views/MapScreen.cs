@@ -241,7 +241,7 @@ public sealed class MapScreen : ViewBase
         Marker m when m.Flag != null => $"{GameData.KindOf(m.Type)}:{m.Id}",
         Korok k => $"korok:{k.Id}",
         QuestPin q => $"{q.Group}:{q.Id}",  // a key Progress already tracks from flags.json
-        BossPin => "",  // the save has no per-boss flag, so a boss pin is never done
+        BossPin b => $"boss:{b.Id}",  // a save-backed revival flag: grey when killed, red when alive
         _ => "",
     };
 
@@ -294,11 +294,13 @@ public sealed class MapScreen : ViewBase
         }
         if (it.Tag is BossPin b)
         {
-            // bosses have no done key, so they are never tinted blue. Only the icon tier (no MaxZoom) gets a picture;
-            // checking the tier rather than the current shape lets an icon exported later take over from a drawn one.
+            // The revival flag is killed=true, alive=false and the game clears it at Blood Moon. Use the save alone,
+            // never a manual tick, so the pin follows the current state on every save change. Only the icon tier
+            // (no MaxZoom) gets a picture; checking the tier lets a texture exported later take over from a drawn one.
+            var color = App.Progress.FromSave(KeyOf(it)) ? Grey : Boss;
             if (it.MaxZoom == double.PositiveInfinity)
             {
-                if (BossStampIcon(b.Kind, out var outline) is { } texture)
+                if (BossStampIcon(b.Kind, color, out var outline) is { } texture)
                 {
                     it.Icon = texture; it.Outline = outline;
                     // the pause-menu bow fills its texture like no stamp does: give just this one the stamp-tier size
@@ -307,14 +309,14 @@ public sealed class MapScreen : ViewBase
                 }
                 else
                 {
-                    var (icon, edge) = PinGlyph(BossPath(b.Kind), Boss);
+                    var (icon, edge) = PinGlyph(BossPath(b.Kind), color);
                     it.Icon = icon; it.Outline = edge;
                     it.Size = b.Kind == "Lynel" ? BossIconSize : PinIconSize;
                 }
             }
             // the dot tier (and a failed icon) still needs a colour so a pin is never blank
             if (it.Icon != null) it.Shape = MarkShape.Icon;
-            else { it.Shape = MarkShape.Circle; it.Fill = new SolidColorBrush(Boss); }
+            else { it.Shape = MarkShape.Circle; it.Fill = new SolidColorBrush(color); }
             return;
         }
         if (it.Tag is not Marker m) return;
@@ -357,13 +359,13 @@ public sealed class MapScreen : ViewBase
     static (Bitmap? icon, Bitmap? outline) PinGlyph(string path, Color color) =>
         (Icons.Drawn(path, color, PinStroke), Icons.DrawnOutline(path, PinOutline));
 
-    /// <summary>The first in-game stamp a boss kind has in the player's build; null when none is built.</summary>
-    static Bitmap? BossStampIcon(string kind, out Bitmap? outline)
+    /// <summary>The first in-game stamp a boss kind has in the player's build, tinted for that pin; null when none is built.</summary>
+    static Bitmap? BossStampIcon(string kind, Color color, out Bitmap? outline)
     {
         outline = null;
         if (!BossStamp.TryGetValue(kind, out var names)) return null;
         foreach (var name in names)
-            if (Icons.Tinted(name, Boss) is { } icon) { outline = Icons.Outline(name); return icon; }
+            if (Icons.Tinted(name, color) is { } icon) { outline = Icons.Outline(name); return icon; }
         return null;
     }
 
@@ -385,7 +387,7 @@ public sealed class MapScreen : ViewBase
         "memory" => Icons.Drawn(DrawnIcon["memory"], Memory),
         "great_fairy" => Icons.Drawn(DrawnIcon["great_fairy"], Fairy),
         "quests" => Icons.Drawn(DrawnIcon["quests"], Quest),
-        "bosses" => BossStampIcon("Hinox", out _) ?? Icons.Drawn(DrawnIcon["boss_hinox"], Boss),  // the layer row has no pin context: show the skull boss
+        "bosses" => BossStampIcon("Hinox", Boss, out _) ?? Icons.Drawn(DrawnIcon["boss_hinox"], Boss),  // the layer row has no pin context: show the skull boss
         "places" => Icons.Plain(GameIcon["village"]),
         "pins" => Icons.Tinted(GameIcon["pin"], Color.Parse("#FF5D5D")),
         _ => null,
@@ -458,7 +460,7 @@ public sealed class MapScreen : ViewBase
                 details.Children.Add(Ui.Text(b.Kind, "muted small"));
                 details.Children.Add(Ui.Text($"Actor: {b.Actor}", "muted small"));
                 details.Children.Add(Ui.Text($"x {b.X:0} · y {b.Y:0} · z {b.Z:0}", "faint mono"));
-                break;  // no done control: the save has no per-boss flag
+                break;  // no manual control: the state comes from the save's revival flag and resets at Blood Moon
             case Pin p:
                 details.Children.Add(Ui.Text(p.Label, "h3"));
                 details.Children.Add(Ui.Text($"x {p.X:0} · z {p.Z:0}", "faint mono"));
