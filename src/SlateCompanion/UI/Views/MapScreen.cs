@@ -64,6 +64,11 @@ public sealed class MapScreen : ViewBase
     static readonly Color Todo = Color.Parse("#FF9A3C"), DoneC = Color.Parse("#4FD2FF"), Gold = Color.Parse("#FFD45E"), Grey = Color.Parse("#7C8A7A");
     static readonly Color Quest = Color.Parse("#8CE99A"), Boss = Color.Parse("#FF7A7A");
     const double KorokIconZoom = 6, QuestIconZoom = 5, BossIconZoom = 4.5;
+    // The app's line glyphs fill their 64-pixel canvas while the game's stamp textures have a lot of transparent
+    // padding: at the same Size a drawn quest pin looks much bigger and bolder than the stamps around it. Shrink the
+    // drawn pins and give them a thinner stroke/edge so they sit on the map like the game's own icons.
+    const double PinIconSize = 16;
+    const float PinStroke = 2.6f, PinOutline = 4.0f;
 
     readonly MapCanvas canvas = new();
     readonly TextBlock coords = Ui.Text("—", "faint mono");
@@ -179,7 +184,7 @@ public sealed class MapScreen : ViewBase
         {
             var dot = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = q, Shape = MarkShape.Circle, Size = 8, MaxZoom = QuestIconZoom - 0.01 };
             byLayer["quests"].Add(dot); canvas.Items.Add(dot);
-            var icon = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = q, Shape = MarkShape.Icon, Size = 22, MinZoom = QuestIconZoom };
+            var icon = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = q, Shape = MarkShape.Icon, Size = PinIconSize, MinZoom = QuestIconZoom };
             byLayer["quests"].Add(icon); canvas.Items.Add(icon);
         }
         foreach (var b in App.Data.BossPins)
@@ -199,6 +204,22 @@ public sealed class MapScreen : ViewBase
         }
         DrawPins();
         Restyle();
+        EnsureLynelIcon();
+    }
+
+    /// <summary>
+    /// A build made before the Lynel pin switched to the game's bow icon has no bow PNG yet. Export just that icon
+    /// from the player's game files in the background, then restyle so the pin changes without a full map rebuild.
+    /// </summary>
+    void EnsureLynelIcon()
+    {
+        if (Program.Demo || App.MapBuilder.State != "ready") return;
+        var name = BossStamp["Lynel"][0];
+        if (File.Exists(Path.Combine(Icons.Folder, name + ".png"))) return;
+        var romfs = MapBuilder.FindRomfs(App.Progress.Settings.GameFilesFolder, App.Progress.Settings.SavageWindFolders);
+        if (romfs == null) return;
+        _ = Task.Run(() => MapBuilder.EnsureIcon(romfs, Icons.Folder, name))
+            .ContinueWith(_ => Dispatcher.UIThread.Post(() => { Icons.Reset(); Restyle(); }), TaskScheduler.Default);
     }
 
     void DrawPins()
@@ -262,24 +283,37 @@ public sealed class MapScreen : ViewBase
         }
         if (it.Tag is QuestPin)
         {
-            if (it.Shape == MarkShape.Icon) { it.Icon = Icons.Drawn(DrawnIcon["quests"], done ? DoneC : Quest); it.Outline = Icons.DrawnOutline(DrawnIcon["quests"]); }
+            if (it.Shape == MarkShape.Icon)
+            {
+                var (icon, outline) = PinGlyph(DrawnIcon["quests"], done ? DoneC : Quest);
+                it.Icon = icon; it.Outline = outline;
+            }
             else it.Fill = new SolidColorBrush(done ? DoneC : Quest, done ? 0.7 : 1);
             return;
         }
         if (it.Tag is BossPin b)
         {
-            // bosses have no done key, so they are never tinted blue
-            if (it.Shape == MarkShape.Icon)
+            // bosses have no done key, so they are never tinted blue. Only the icon tier (no MaxZoom) gets a picture;
+            // checking the tier rather than the current shape lets an icon exported later take over from a drawn one.
+            if (it.MaxZoom == double.PositiveInfinity)
             {
-                if (BossStampIcon(b.Kind, out var outline) is { } texture) { it.Icon = texture; it.Outline = outline; }
+                if (BossStampIcon(b.Kind, out var outline) is { } texture)
+                {
+                    it.Icon = texture; it.Outline = outline;
+                    // the pause-menu bow fills its texture like no stamp does: shrink just this one so a Lynel reads
+                    // the same size as the Hinox/Talus stamps instead of towering over them
+                    if (b.Kind == "Lynel") it.Size = PinIconSize;
+                }
                 else
                 {
-                    var path = BossPath(b.Kind);
-                    it.Icon = Icons.Drawn(path, Boss); it.Outline = Icons.DrawnOutline(path);
+                    var (icon, edge) = PinGlyph(BossPath(b.Kind), Boss);
+                    it.Icon = icon; it.Outline = edge;
+                    it.Size = PinIconSize;
                 }
             }
             // the dot tier (and a failed icon) still needs a colour so a pin is never blank
-            if (it.Icon == null) { it.Shape = MarkShape.Circle; it.Fill = new SolidColorBrush(Boss); }
+            if (it.Icon != null) it.Shape = MarkShape.Icon;
+            else { it.Shape = MarkShape.Circle; it.Fill = new SolidColorBrush(Boss); }
             return;
         }
         if (it.Tag is not Marker m) return;
@@ -317,6 +351,10 @@ public sealed class MapScreen : ViewBase
             return (Icons.Drawn(path, done ? DoneC : m.Type == "memory" ? Memory : Fairy), Icons.DrawnOutline(path));
         return null;
     }
+
+    /// <summary>A drawn map pin, lighter than the app's UI glyphs so it matches the game's stamp icons.</summary>
+    static (Bitmap? icon, Bitmap? outline) PinGlyph(string path, Color color) =>
+        (Icons.Drawn(path, color, PinStroke), Icons.DrawnOutline(path, PinOutline));
 
     /// <summary>The first in-game stamp a boss kind has in the player's build; null when none is built.</summary>
     static Bitmap? BossStampIcon(string kind, out Bitmap? outline)

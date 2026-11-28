@@ -92,6 +92,7 @@ public static class Icons
         return tinted[key] = b;
     }
 
-    /// <summary>The dark edge drawn behind a <see cref="Drawn"/> icon.</summary>
-    public static Bitmap? DrawnOutline(string svgPath) => Drawn(svgPath, Color.FromArgb(200, 0, 0, 0), 6.5f);
+    /// <summary>The dark edge drawn behind a <see cref="Drawn"/> icon. Map pins pass a thinner width so they don't
+    /// look bold next to the game's stamp icons, which have only a slim edge.</summary>
+    public static Bitmap? DrawnOutline(string svgPath, float width = 6.5f) => Drawn(svgPath, Color.FromArgb(200, 0, 0, 0), width);
 }
