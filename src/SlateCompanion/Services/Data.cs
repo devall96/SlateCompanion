@@ -7,7 +7,7 @@ public sealed record Marker(string Id, string Type, string Name, double X, doubl
 public sealed record Korok(string Id, double X, double Y, double Z, string Flag, string? Kind);
 public sealed record RaceSegment(string Id, double StartX, double StartZ, double EndX, double EndZ);
 public sealed record QuestPin(string Id, string Group, string Name, string Giver, double X, double Y, double Z);
-public sealed record BossPin(string Id, string Name, string Actor, string Kind, double X, double Y, double Z);
+public sealed record BossPin(string Id, string Name, string Actor, string Kind, uint Hash, double X, double Y, double Z);
 
 public sealed record StatDef(string Key, string Label, string? Flag, string? Type, string? Unit);
 public sealed record DefeatedDef(string Enemy, string? Actor, string? Flag, string? Type);
@@ -150,6 +150,7 @@ public sealed class GameData
             var label = $"boss pin '{pin.Id}' ('{pin.Name}', kind '{pin.Kind}')";
             if (!seenBosses.Add(pin.Id)) problems.Add($"{label}: duplicate id");
             Strings(label, ("id", pin.Id), ("name", pin.Name), ("actor", pin.Actor), ("kind", pin.Kind));
+            if (pin.Hash == 0) problems.Add($"{label}: missing/zero hash");
             Coords(label, pin.X, pin.Y, pin.Z);
         }
         return problems;
