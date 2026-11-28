@@ -340,8 +340,8 @@ public sealed class MapScreen : ViewBase
             if (it.Icon != null) return;
         }
         it.Shape = m.Type is "shrine" or "shrine_dlc" ? MarkShape.Diamond : MarkShape.Circle;
-        var color = Layers.First(l => l.types.Contains(m.Type)).color;
-        it.Fill = new SolidColorBrush(Color.Parse(done ? "#4FD2FF" : color), done ? 0.55 : 1);
+        var layerColor = Layers.First(l => l.types.Contains(m.Type)).color;
+        it.Fill = new SolidColorBrush(Color.Parse(done ? "#4FD2FF" : layerColor), done ? 0.55 : 1);
         it.Size = m.Type is "divine_beast" ? 20 : m.Type is "shrine" or "shrine_dlc" or "tower" or "great_fairy" ? 16 : 11;
     }
 
