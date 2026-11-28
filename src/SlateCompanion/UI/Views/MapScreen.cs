@@ -63,11 +63,6 @@ public sealed class MapScreen : ViewBase
     static readonly Color Beast = Color.Parse("#FF6BB0"), Memory = Color.Parse("#F7D77A"), Fairy = Color.Parse("#F59CFF");
     static readonly Color Todo = Color.Parse("#FF9A3C"), DoneC = Color.Parse("#4FD2FF"), Gold = Color.Parse("#FFD45E"), Grey = Color.Parse("#7C8A7A");
     static readonly Color Quest = Color.Parse("#8CE99A"), Boss = Color.Parse("#FF7A7A");
-    // The quest icon sits on a baked light tile, so its ink must be dark enough to read on it. The dot tier keeps the
-    // brighter Quest/DoneC colours above.
-    static readonly Color QuestInk = Color.Parse("#1B5E20"), QuestDoneInk = Color.Parse("#0D47A1");
-    static readonly Color QuestTile = Color.Parse("#F7F5EC"), QuestTileEdge = Color.Parse("#2B2B2B");
-    const float QuestTileInset = 5f;
     const double KorokIconZoom = 6, QuestIconZoom = 5, BossIconZoom = 4.5;
     // The app's line glyphs fill their 64-pixel canvas while the game's stamp textures have a lot of transparent
     // padding: at the same Size a drawn quest pin looks much bigger and bolder than the stamps around it. Shrink the
@@ -291,9 +286,8 @@ public sealed class MapScreen : ViewBase
         {
             if (it.Shape == MarkShape.Icon)
             {
-                // the tile and its dark edge are baked into the bitmap, so no separate outline is drawn behind it
-                it.Icon = Icons.DrawnTiled(DrawnIcon["quests"], done ? QuestDoneInk : QuestInk, PinStroke, QuestTile, QuestTileEdge, QuestTileInset);
-                it.Outline = null;
+                var (icon, outline) = PinGlyph(DrawnIcon["quests"], done ? DoneC : Quest);
+                it.Icon = icon; it.Outline = outline;
             }
             else it.Fill = new SolidColorBrush(done ? DoneC : Quest, done ? 0.7 : 1);
             return;

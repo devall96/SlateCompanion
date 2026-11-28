@@ -95,39 +95,4 @@ public static class Icons
     /// <summary>The dark edge drawn behind a <see cref="Drawn"/> icon. Map pins pass a thinner width so they don't
     /// look bold next to the game's stamp icons, which have only a slim edge.</summary>
     public static Bitmap? DrawnOutline(string svgPath, float width = 6.5f) => Drawn(svgPath, Color.FromArgb(200, 0, 0, 0), width);
-
-    /// <summary>
-    /// A line glyph baked onto a padded, light rounded tile with a slim dark edge, all in one 64px bitmap so pins
-    /// need no custom background drawing. The cache key includes the tile, edge and inset as well as the path, ink
-    /// and stroke, and uses its own prefix so it can never collide with a transparent <see cref="Drawn"/> glyph.
-    /// </summary>
-    public static Bitmap? DrawnTiled(string svgPath, Color ink, float width, Color tile, Color edge, float inset)
-    {
-        var key = ($"tiled:{svgPath}|{width}|{tile.ToUInt32()}|{edge.ToUInt32()}|{inset}", ink.ToUInt32());
-        if (tinted.TryGetValue(key, out var b)) return b;
-        try
-        {
-            using var path = SKPath.ParseSvgPathData(svgPath);
-            using var surface = SKSurface.Create(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul));
-            var c = surface.Canvas;
-            c.Clear(SKColors.Transparent);
-            var rect = new SKRect(inset, inset, 64 - inset, 64 - inset);
-            using (var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = new SKColor(tile.R, tile.G, tile.B, tile.A) })
-                c.DrawRoundRect(rect, 8, 8, fill);
-            using (var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1f, inset / 3f), Color = new SKColor(edge.R, edge.G, edge.B, edge.A) })
-                c.DrawRoundRect(rect, 8, 8, border);
-            c.Scale(2);
-            using var paint = new SKPaint
-            {
-                IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round,
-                StrokeJoin = SKStrokeJoin.Round, Color = new SKColor(ink.R, ink.G, ink.B, ink.A),
-            };
-            c.DrawPath(path, paint);
-            using var img = surface.Snapshot();
-            using var data = img.Encode(SKEncodedImageFormat.Png, 100);
-            b = new Bitmap(new MemoryStream(data.ToArray()));
-        }
-        catch (Exception) { b = null; }
-        return tinted[key] = b;
-    }
 }
