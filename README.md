@@ -42,7 +42,7 @@ The map, icons, item pictures, compendium photos, memory photos and in-game text
 **The map**
 - **The in-game map**, built from your own game files at 3 pixels per game unit: sharp at full zoom.
 - **The game's own map icons** for shrines, towers, Korok seeds, stables, villages, the castle and Tech Labs. Done things turn blue, or hide.
-- **Link's live position** from Savage Wind (*coming soon: [needs the next Savage Wind release](#links-position-live-from-savage-wind)*), with **Follow Link**, a **cone showing where the camera looks**, and the map **darkening at night and warming at dawn and dusk** with the game's clock. Your save spot, your own pins (right-click), and the **photo from your album** at each captured-memory spot.
+- **Link's live position** from Savage Wind (*needs [Savage Wind Beta 1 (0.7.0-beta.1)](https://github.com/Revivedx/SavageWindRecomp/releases) or newer, with [Companion apps turned on](#links-position-live-from-savage-wind)*), with **Follow Link**, a **cone showing where the camera looks**, and the map **darkening at night and warming at dawn and dusk** with the game's clock. Your save spot, your own pins (right-click), and the **photo from your album** at each captured-memory spot.
 
 **Everything else**
 - **Quests & walkthrough**: the story chapter by chapter with both DLC packs, all 15 main, 76 side and 42 shrine quests, with the **game's own quest log** next to step-by-step notes. **The walkthrough follows your save**: its steps and chapters tick themselves (shrines, towers, towns reached, quests started or finished, Divine Beasts entered or freed), and turning on *Tick from my save* ticks everything you've already done.
@@ -87,15 +87,18 @@ You need Savage Wind set up with your own game files, the same as for playing it
 
 ## Link's position, live from Savage Wind
 
-> [!NOTE]
-> **Coming soon.** The live position needs a small piece inside Savage Wind itself: its read-only *companion socket*. That's on Savage Wind's `test` branch now, but **not in any Savage Wind release yet** (Alpha 6 and older don't have it). Until a release includes it, **Test** (under Live position) in Slate Companion says "not connected" whatever you set, and everything else works as normal. Sorry for shipping the switch before the game side was out!
+> [!IMPORTANT]
+> Live position needs **[Savage Wind Beta 1 (0.7.0-beta.1)](https://github.com/Revivedx/SavageWindRecomp/releases) or newer**, and its **Companion apps** switch has to be **turned on**. While it's off, **Follow Link** does nothing and **Test** says "not connected". The switch is on Savage Wind's **start screen**, *not* in the in-game overlay (F1 / Esc): see the steps below.
 
 The map can show where Link is while you play, by asking Savage Wind over a **read-only** connection on your own PC (`127.0.0.1:7777`). It only reads Link's position, which way the camera looks and the time of day: it can't change, move or close the game. The map then shows a cone where the camera looks, and darkens at night and warms at dawn and dusk (both can be turned off on the map).
 
-**Turning it on, once your Savage Wind has it:**
-1. Start Savage Wind. On its start screen (**Savage Wind Configuration**), turn on **Companion apps**. It's saved in `savagewind.ini` (`companion_apps`), so this is once only. It opens the connection at once; turning it off takes effect the next time Savage Wind starts.
-2. In Slate Companion, open **Saves & settings → Live position (Savage Wind)**, leave the port at **7777** and press **Test** once you've loaded a save.
-3. Open the map. Link shows up within a second.
+**Turning it on in Savage Wind (once only):**
+1. Get to Savage Wind's **start screen** (**Savage Wind Configuration**), the window it shows before the game. If you're already playing, save, open the overlay (**F1**, **Esc**, or **Minus+Plus** on a controller) and choose **Quit → Quit to Start Screen**.
+2. On the start screen, turn on **Companion apps**, then press **Play**. It's saved in `savagewind.ini` as `companion_apps = 1`, so you only do this once. (You can also set that line yourself while Savage Wind is closed.)
+3. In Slate Companion, open **Saves & settings → Live position (Savage Wind)**, leave the port at **7777** and press **Test** once you've loaded a save.
+4. Open the map. Link shows up within a second, and **Follow Link** keeps him in view.
+
+**Still "not connected"?** Check `savagewind.ini` (in `~/.local/share/savagewind` on Linux) says `companion_apps = 1`, and that Savage Wind's log (`savagewind.log` next to it) has a line like `[control] companion socket (read only) on 127.0.0.1:7777`. If that line is missing, the switch is off or your Savage Wind is older than Beta 1. Turning the switch off takes effect the next time Savage Wind starts.
 
 Using another port: start Savage Wind with the launch option `SAVAGEWIND_COMPANION=<port>` (for example `SAVAGEWIND_COMPANION=7788`) and set the same port in Slate Companion. You don't need to run either as administrator. If Savage Wind was started with its developer socket (`SAVAGEWIND_CONTROL`), use that port instead.
 
