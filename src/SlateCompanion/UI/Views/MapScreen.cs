@@ -84,6 +84,8 @@ public sealed class MapScreen : ViewBase
     readonly CheckBox viewCone = new() { Content = "Show where the camera looks" };
     readonly CheckBox dayNight = new() { Content = "Day and night on the map" };
     readonly Dictionary<string, List<MapItem>> byLayer = [];
+    Dictionary<string, ShrineGuide> shrineGuides = [];
+    Dictionary<string, QuestPin> shrineQuestPins = [];
     // The id is kept here, not on RaceLine, so MapCanvas stays a dumb view. Rebuilt into canvas.RaceLines on each restyle.
     readonly List<(string id, RaceLine line)> raceLines = [];
     List<Pin> pins = [];
@@ -94,6 +96,10 @@ public sealed class MapScreen : ViewBase
 
     protected override Control Build()
     {
+        // Shrine guides and shrine-quest pins have no id-level link, so join them by normalized display name once
+        // here rather than on every Select (which re-runs on progress changes).
+        shrineGuides = App.Data.ShrineGuides.Shrines.GroupBy(g => Ui.Norm(g.Name)).ToDictionary(g => g.Key, g => g.First());
+        shrineQuestPins = App.Data.QuestPins.Where(p => p.Group == "shrineQuests").GroupBy(p => Ui.Norm(p.Name)).ToDictionary(g => g.Key, g => g.First());
         canvas.ItemClicked += Select;
         canvas.RightClicked += NewPin;
         canvas.PointerAt += (x, z) => coords.Text = $"x {x:0} · z {z:0}";
@@ -436,11 +442,23 @@ public sealed class MapScreen : ViewBase
                     if (m.Type == "memory" && m.Id.StartsWith("Memory_Demo") && int.TryParse(m.Id.AsSpan(11, 3), out var demo)
                         && Ui.Picture(Assets.Album(demo - 126, 264), 264) is { } photo) details.Children.Add(photo);
                     details.Children.Add(Ui.Text(memory?.Name ?? m.Name, "h3"));
-                    details.Children.Add(Ui.Text(GameData.PlaceLabel(m.Type), "muted small"));
+                    string label = GameData.PlaceLabel(m.Type);
+                    QuestPin? questPin = null;
+                    if (m.Type is "shrine" or "shrine_dlc")
+                    {
+                        var guide = shrineGuides.GetValueOrDefault(Ui.Norm(m.Name));
+                        if (guide?.Quest is { } quest)
+                        {
+                            label = $"{label} (Quest {quest})";
+                            questPin = shrineQuestPins.GetValueOrDefault(Ui.Norm(quest));
+                        }
+                    }
+                    details.Children.Add(Ui.Text(label, "muted small"));
                     if (m.Notes != null && m.Type != "memory") details.Children.Add(Ui.Text(m.Notes, "small"));  // (memory notes are internal ids)
                     details.Children.Add(Ui.Text($"x {m.X:0} · y {m.Y:0} · z {m.Z:0}", "faint mono"));
                     if (key != "") details.Children.Add(DoneControl(key));
                     if (m.Type is "shrine" or "shrine_dlc") details.Children.Add(Ui.Button("Open shrine guide", () => App.Main.Go("shrines", m.Id), "small"));
+                    if (questPin != null) details.Children.Add(Ui.Button("Find quest", () => App.Main.Go("map", questPin.Id), "small"));
                     break;
                 }
             case Korok k:
