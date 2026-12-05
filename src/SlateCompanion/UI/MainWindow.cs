@@ -212,7 +212,7 @@ public sealed class MainWindow : Window
         }
         // each screen with something picked, so the details (and any game pictures) show
         var bear = App.Data.Compendium.FirstOrDefault(c => c.Name.Contains("bear"))?.Id;
-        // A race Korok (e.g. A05) puts a gold line in map.png; T06 has the longest route, so the line is clear.
+        // T06 is the race Korok with the longest route, so its gold line shows clearly in map.png.
         var samples = new Dictionary<string, object?>
         {
             ["map"] = Program.Demo ? "T06" : "Memory_Demo126_0",["quests"] = ("walkthrough", "vah-medoh"), ["shrines"] = App.Data.Markers.First(m => m.Type == "shrine").Id,
