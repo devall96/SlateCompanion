@@ -299,6 +299,19 @@ public sealed class MapBuilder
 
     // ------------------------------------------------------------------ icons
 
+    static bool SaveIcon(GameAssets.Texture t, string dir, string name)
+    {
+        try
+        {
+            var px = GameAssets.DecodeRgba(t);
+            using var img = SKImage.FromPixelCopy(new SKImageInfo(t.Width, t.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul), px);
+            using var data = img.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), data.ToArray());
+            return true;
+        }
+        catch (NotSupportedException) { return false; }
+    }
+
     static List<string> ExtractIcons(string romfs, string dir)
     {
         Directory.CreateDirectory(dir);
@@ -311,15 +324,35 @@ public sealed class MapBuilder
         {
             var name = t.Name.Split('^', '+')[0];
             if (!(name.Contains("Map", StringComparison.Ordinal) || name.Contains("StampIcon", StringComparison.Ordinal) ||
-                  name.StartsWith("DLC_WarpMarker", StringComparison.Ordinal))) continue;
-            byte[] px;
-            try { px = GameAssets.DecodeRgba(t); } catch (NotSupportedException) { continue; }
-            using var img = SKImage.FromPixelCopy(new SKImageInfo(t.Width, t.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul), px);
-            using var data = img.Encode(SKEncodedImageFormat.Png, 100);
-            File.WriteAllBytes(Path.Combine(dir, name + ".png"), data.ToArray());
-            names.Add(name);
+                  name.StartsWith("DLC_WarpMarker", StringComparison.Ordinal) ||
+                  name.StartsWith("Nt_PauseIconBow", StringComparison.Ordinal))) continue;
+            if (SaveIcon(t, dir, name)) names.Add(name);
         }
         return names;
+    }
+
+    /// <summary>
+    /// Export one icon a build made before the map screen started using it doesn't have yet (the Lynel bow), without
+    /// making the player rebuild the whole map. The build's folder is the app's own, so writing one PNG into it is safe.
+    /// </summary>
+    public static bool EnsureIcon(string romfs, string dir, string name)
+    {
+        if (File.Exists(Path.Combine(dir, name + ".png"))) return true;
+        try
+        {
+            var pack = GameAssets.Sarc(File.ReadAllBytes(Path.Combine(romfs, "Pack", "Bootup.pack")));
+            if (!pack.TryGetValue("Layout/Common.sblarc", out var blarc)) return false;
+            var layout = GameAssets.Sarc(blarc);
+            if (!layout.TryGetValue("timg/__Combined.bntx", out var bntx)) return false;
+            Directory.CreateDirectory(dir);
+            foreach (var t in GameAssets.Textures(bntx))
+                if (t.Name.Split('^', '+')[0] == name) return SaveIcon(t, dir, name);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or IndexOutOfRangeException or NotSupportedException)
+        {
+            Log.Warn($"Couldn't export the {name} icon: {e.Message}");
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ tiles

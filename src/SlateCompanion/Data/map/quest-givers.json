@@ -1,0 +1,1082 @@
+[
+  {
+    "id": "CarryingBlueFireEXMini",
+    "group": "mainQuests",
+    "name": "Locked Mementos",
+    "giver": "Impa",
+    "x": 1772.707763671875,
+    "y": 229.4314727783203,
+    "z": 984.3140869140625
+  },
+  {
+    "id": "Drag_Hero",
+    "group": "mainQuests",
+    "name": "Forbidden City Entry",
+    "giver": "Benja",
+    "x": -3804.635986328125,
+    "y": 149.50039672851562,
+    "z": 2818.360595703125
+  },
+  {
+    "id": "Electric_Relic",
+    "group": "mainQuests",
+    "name": "Divine Beast Vah Naboris",
+    "giver": "Riju",
+    "x": -3892.0419921875,
+    "y": 157.4770050048828,
+    "z": 2968.139892578125
+  },
+  {
+    "id": "FairyFountain",
+    "group": "mainQuests",
+    "name": "Find the Fairy Fountain",
+    "giver": "Pikango",
+    "x": 1828.2177734375,
+    "y": 218.5865936279297,
+    "z": 990.1387939453125
+  },
+  {
+    "id": "FindDungeon",
+    "group": "mainQuests",
+    "name": "The Isolated Plateau",
+    "giver": "Old Man",
+    "x": -572.5,
+    "y": 178.8925018310547,
+    "z": 1696.5
+  },
+  {
+    "id": "Find_4Relic",
+    "group": "mainQuests",
+    "name": "Free the Divine Beasts",
+    "giver": "Impa",
+    "x": 1772.707763671875,
+    "y": 229.4314727783203,
+    "z": 984.3140869140625
+  },
+  {
+    "id": "Fire_Relic",
+    "group": "mainQuests",
+    "name": "Divine Beast Vah Rudania",
+    "giver": "Bludo",
+    "x": 1713.9453125,
+    "y": 498.0503234863281,
+    "z": -2446.918701171875
+  },
+  {
+    "id": "Get_MasterSword",
+    "group": "mainQuests",
+    "name": "The Hero's Sword",
+    "giver": "The Great Deku Tree",
+    "x": 418.5082092285156,
+    "y": 245.76260375976562,
+    "z": -2188.757568359375
+  },
+  {
+    "id": "GotoZoraVillage",
+    "group": "mainQuests",
+    "name": "Reach Zora's Domain",
+    "giver": "Sidon",
+    "x": 2332.9140625,
+    "y": 119.43412780761719,
+    "z": -267.92498779296875
+  },
+  {
+    "id": "PictureMemory",
+    "group": "mainQuests",
+    "name": "Captured Memories",
+    "giver": "Impa",
+    "x": 1772.707763671875,
+    "y": 229.4314727783203,
+    "z": 984.3140869140625
+  },
+  {
+    "id": "Water_Relic",
+    "group": "mainQuests",
+    "name": "Divine Beast Vah Ruta",
+    "giver": "King Dorephan",
+    "x": 3338.31396484375,
+    "y": 268.90399169921875,
+    "z": -551.5960083007812
+  },
+  {
+    "id": "Wind_Relic",
+    "group": "mainQuests",
+    "name": "Divine Beast Vah Medoh",
+    "giver": "Kaneli",
+    "x": -3627.201171875,
+    "y": 323.5689392089844,
+    "z": -1830.812255859375
+  },
+  {
+    "id": "Bottle_Mes",
+    "group": "sideQuests",
+    "name": "Special Delivery",
+    "giver": "Finley",
+    "x": 2754.0,
+    "y": 189.5275115966797,
+    "z": -83.50003051757812
+  },
+  {
+    "id": "Carnivorous_Boy",
+    "group": "sideQuests",
+    "name": "A Rare Find",
+    "giver": "Trott",
+    "x": -1432.5,
+    "y": 137.72183227539062,
+    "z": 1264.5
+  },
+  {
+    "id": "FironeMini_GiantHorse",
+    "group": "sideQuests",
+    "name": "Hunt for the Giant Horse",
+    "giver": "Straia",
+    "x": -212.38522338867188,
+    "y": 128.6999969482422,
+    "z": 3487.1318359375
+  },
+  {
+    "id": "FironeMini_HeartPond",
+    "group": "sideQuests",
+    "name": "A Gift of Nightshade",
+    "giver": "Wabbin",
+    "x": 2584.9013671875,
+    "y": 290.1108093261719,
+    "z": 3547.636962890625
+  },
+  {
+    "id": "FironeMini_HorseEnemy",
+    "group": "sideQuests",
+    "name": "The Horseback Hoodlums ",
+    "giver": "Perosa",
+    "x": 516.7583618164062,
+    "y": 152.979736328125,
+    "z": 3453.70849609375
+  },
+  {
+    "id": "FironeMini_TerribleThunder",
+    "group": "sideQuests",
+    "name": "Thunder Magnet",
+    "giver": "Cima",
+    "x": 1540.077880859375,
+    "y": 165.96932983398438,
+    "z": 3531.939453125
+  },
+  {
+    "id": "GerudoMiniJewel",
+    "group": "sideQuests",
+    "name": "Tools of the Trade",
+    "giver": "Isha",
+    "x": -3834.852294921875,
+    "y": 149.5238800048828,
+    "z": 2875.26318359375
+  },
+  {
+    "id": "Gerudo_Ch_FindingValetta",
+    "group": "sideQuests",
+    "name": "The Search for Barta",
+    "giver": "Liana",
+    "x": -3912.83447265625,
+    "y": 149.67608642578125,
+    "z": 2930.986572265625
+  },
+  {
+    "id": "Gerudo_Ch_Helmet",
+    "group": "sideQuests",
+    "name": "The Thunder Helm",
+    "giver": "Riju",
+    "x": -3891.3701171875,
+    "y": 157.4770050048828,
+    "z": 2968.3505859375
+  },
+  {
+    "id": "Gerudo_Ch_Poison",
+    "group": "sideQuests",
+    "name": "The Mystery Polluter",
+    "giver": "Dalia",
+    "x": -3844.305908203125,
+    "y": 148.9770050048828,
+    "z": 2945.578369140625
+  },
+  {
+    "id": "Gerudo_Ch_SandWarm",
+    "group": "sideQuests",
+    "name": "Medicinal Molduga",
+    "giver": "Malena",
+    "x": -3855.289794921875,
+    "y": 149.47360229492188,
+    "z": 2898.865234375
+  },
+  {
+    "id": "Gerudo_Ch_SecretClub",
+    "group": "sideQuests",
+    "name": "The Secret Club's Secret",
+    "giver": "Greta",
+    "x": -3789.94970703125,
+    "y": 149.36349487304688,
+    "z": 2922.42138671875
+  },
+  {
+    "id": "Gerudo_Ch_SnowBoots",
+    "group": "sideQuests",
+    "name": "The Forgotten Sword",
+    "giver": "Bozai",
+    "x": -3800.281494140625,
+    "y": 148.99136352539062,
+    "z": 2835.60693359375
+  },
+  {
+    "id": "Gerudo_Ch_SnowMT",
+    "group": "sideQuests",
+    "name": "The Eighth Heroine",
+    "giver": "Bozai",
+    "x": -3800.281494140625,
+    "y": 148.99136352539062,
+    "z": 2835.60693359375
+  },
+  {
+    "id": "Gerudo_HorseBuyer",
+    "group": "sideQuests",
+    "name": "Good-Sized Horse",
+    "giver": "Zyle",
+    "x": -2033.4993896484375,
+    "y": 157.53823852539062,
+    "z": 1873.187255859375
+  },
+  {
+    "id": "Gerudo_tsukamidake",
+    "group": "sideQuests",
+    "name": "Rushroom Rush!",
+    "giver": "Pirou",
+    "x": -2796.56494140625,
+    "y": 134.90281677246094,
+    "z": 2240.070068359375
+  },
+  {
+    "id": "Giant_ZoraMini",
+    "group": "sideQuests",
+    "name": "The Giant of Ralis Pond",
+    "giver": "Torfeau",
+    "x": 3300.84130859375,
+    "y": 255.66200256347656,
+    "z": -505.9282531738281
+  },
+  {
+    "id": "GoronCityMini_BeatGolem",
+    "group": "sideQuests",
+    "name": "The Road to Respect",
+    "giver": "Fugo",
+    "x": 1688.42041015625,
+    "y": 502.29937744140625,
+    "z": -2496.720703125
+  },
+  {
+    "id": "GoronMini_ImportGem",
+    "group": "sideQuests",
+    "name": "The Jewel Trade",
+    "giver": "Ramella",
+    "x": 1675.1265869140625,
+    "y": 488.76275634765625,
+    "z": -2430.45751953125
+  },
+  {
+    "id": "GoronMini_WallCrackTBox",
+    "group": "sideQuests",
+    "name": "Death Mountain's Secret",
+    "giver": "Dugby",
+    "x": 1787.982666015625,
+    "y": 581.9717407226562,
+    "z": -2244.388671875
+  },
+  {
+    "id": "HateeluMini_Treasure",
+    "group": "sideQuests",
+    "name": "The Hero's Cache",
+    "giver": "Kass",
+    "x": 3746.1923828125,
+    "y": 125.42288208007812,
+    "z": 2629.376953125
+  },
+  {
+    "id": "HatenoMini_BlueFire",
+    "group": "sideQuests",
+    "name": "Robbie's Research",
+    "giver": "Purah",
+    "x": 3774.95263671875,
+    "y": 356.9979248046875,
+    "z": 2126.01904296875
+  },
+  {
+    "id": "HatenoMini_CameraBoy",
+    "group": "sideQuests",
+    "name": "Sunshroom Sensing",
+    "giver": "Symin",
+    "x": 3778.95556640625,
+    "y": 356.85791015625,
+    "z": 2132.447021484375
+  },
+  {
+    "id": "HatenoMini_GoatThief",
+    "group": "sideQuests",
+    "name": "The Sheep Rustlers",
+    "giver": "Koyin",
+    "x": 3621.689208984375,
+    "y": 283.3606262207031,
+    "z": 2098.125
+  },
+  {
+    "id": "HatenoMini_LoveInsects",
+    "group": "sideQuests",
+    "name": "A Gift for My Beloved",
+    "giver": "Manny",
+    "x": 3418.23583984375,
+    "y": 226.8372039794922,
+    "z": 2121.2158203125
+  },
+  {
+    "id": "HatenoMini_MyHome",
+    "group": "sideQuests",
+    "name": "Hylian Homeowner",
+    "giver": "Bolson",
+    "x": 3331.216552734375,
+    "y": 235.27828979492188,
+    "z": 2284.608154296875
+  },
+  {
+    "id": "HatenoMini_WeaponMania",
+    "group": "sideQuests",
+    "name": "The Weapon Connoisseur",
+    "giver": "Nebb",
+    "x": 3352.402587890625,
+    "y": 225.5545196533203,
+    "z": 2138.81494140625
+  },
+  {
+    "id": "Hateno_SheikPad_PowerUp",
+    "group": "sideQuests",
+    "name": "Slated for Upgrades",
+    "giver": "Purah",
+    "x": 3774.95263671875,
+    "y": 356.9979248046875,
+    "z": 2126.01904296875
+  },
+  {
+    "id": "HigakkareMini_StrangeMan",
+    "group": "sideQuests",
+    "name": "A Shady Customer",
+    "giver": "Hoz",
+    "x": 4243.7099609375,
+    "y": 231.43780517578125,
+    "z": -2746.649169921875
+  },
+  {
+    "id": "HutagoHatago_Ch_001",
+    "group": "sideQuests",
+    "name": "Wild Horses",
+    "giver": "Rensa",
+    "x": 1748.3759765625,
+    "y": 116.10579681396484,
+    "z": 1923.6680908203125
+  },
+  {
+    "id": "HyruleDepthMini_WhiteHorse",
+    "group": "sideQuests",
+    "name": "The Royal White Stallion",
+    "giver": "Toffa",
+    "x": -1439.248046875,
+    "y": 137.7236785888672,
+    "z": 1278.453125
+  },
+  {
+    "id": "HyrulePlainMini_Balloon",
+    "group": "sideQuests",
+    "name": "Balloon Flight",
+    "giver": "Shamae",
+    "x": 1080.5,
+    "y": 127.38046264648438,
+    "z": -1125.0
+  },
+  {
+    "id": "Kakariko_Ch_004",
+    "group": "sideQuests",
+    "name": "By Firefly's Light",
+    "giver": "Lasli",
+    "x": 1847.6513671875,
+    "y": 221.2705841064453,
+    "z": 969.823486328125
+  },
+  {
+    "id": "Kakariko_Ch_005",
+    "group": "sideQuests",
+    "name": "Playtime with Cottla",
+    "giver": "Cottla",
+    "x": 1870.6668701171875,
+    "y": 228.34957885742188,
+    "z": 957.5570068359375
+  },
+  {
+    "id": "Kakariko_Ch_006",
+    "group": "sideQuests",
+    "name": "Arrows of Burning Heat",
+    "giver": "Rola",
+    "x": 1830.48974609375,
+    "y": 222.40542602539062,
+    "z": 1044.8944091796875
+  },
+  {
+    "id": "Kakariko_Ch_Cooking2",
+    "group": "sideQuests",
+    "name": "Cooking with Koko",
+    "giver": "Koko",
+    "x": 1825.4671630859375,
+    "y": 218.48733520507812,
+    "z": 969.9627685546875
+  },
+  {
+    "id": "Kakariko_Ch_Cooking3",
+    "group": "sideQuests",
+    "name": "Koko Cuisine",
+    "giver": "Koko",
+    "x": 1825.4671630859375,
+    "y": 218.48733520507812,
+    "z": 969.9627685546875
+  },
+  {
+    "id": "Kakariko_Ch_Cooking4",
+    "group": "sideQuests",
+    "name": "Koko's Specialty",
+    "giver": "Koko",
+    "x": 1825.4671630859375,
+    "y": 218.48733520507812,
+    "z": 969.9627685546875
+  },
+  {
+    "id": "Kakariko_Cha_001",
+    "group": "sideQuests",
+    "name": "Koko's Kitchen",
+    "giver": "Koko",
+    "x": 1825.4671630859375,
+    "y": 218.48733520507812,
+    "z": 969.9627685546875
+  },
+  {
+    "id": "Kakariko_Cha_003",
+    "group": "sideQuests",
+    "name": "Flown the Coop",
+    "giver": "Cado",
+    "x": 1808.0906982421875,
+    "y": 218.86228942871094,
+    "z": 985.833251953125
+  },
+  {
+    "id": "KorokMini_KorokShiren",
+    "group": "sideQuests",
+    "name": "The Korok Trials",
+    "giver": "Chio",
+    "x": 431.656982421875,
+    "y": 250.56314086914062,
+    "z": -2139.54541015625
+  },
+  {
+    "id": "KorokMini_RiddleShiren",
+    "group": "sideQuests",
+    "name": "Riddles of Hyrule",
+    "giver": "Walton",
+    "x": 417.591796875,
+    "y": 334.1695251464844,
+    "z": -2180.2734375
+  },
+  {
+    "id": "KorokMini_RodShiren",
+    "group": "sideQuests",
+    "name": "A Freezing Rod",
+    "giver": "Kula",
+    "x": 419.28125,
+    "y": 248.65476989746094,
+    "z": -2134.9296875
+  },
+  {
+    "id": "KorokMini_UMAShiren",
+    "group": "sideQuests",
+    "name": "Legendary Rabbit Trial",
+    "giver": "Peeks",
+    "x": 440.998046875,
+    "y": 248.5572509765625,
+    "z": -2133.052734375
+  },
+  {
+    "id": "MarittaMini_BigWhales",
+    "group": "sideQuests",
+    "name": "Leviathan Bones",
+    "giver": "Akrah",
+    "x": -1541.8443603515625,
+    "y": 212.233154296875,
+    "z": -1804.58642578125
+  },
+  {
+    "id": "MinakkareMini_Dragonfly",
+    "group": "sideQuests",
+    "name": "Little Sister's Big Request",
+    "giver": "Jana",
+    "x": 3133.570556640625,
+    "y": 306.7770080566406,
+    "z": -1693.0391845703125
+  },
+  {
+    "id": "MinamihateeluMini_touzoku",
+    "group": "sideQuests",
+    "name": "Misko, the Great Bandit",
+    "giver": "Domidak",
+    "x": 1767.4759521484375,
+    "y": 116.06804656982422,
+    "z": 1925.1517333984375
+  },
+  {
+    "id": "My_Hero",
+    "group": "sideQuests",
+    "name": "My Hero",
+    "giver": "Aliza",
+    "x": -1400.0,
+    "y": 137.72183227539062,
+    "z": 1280.0
+  },
+  {
+    "id": "Oasis_Drug_Challenge",
+    "group": "sideQuests",
+    "name": "An Ice Guy",
+    "giver": "Guy",
+    "x": -3238.6181640625,
+    "y": 130.09719848632812,
+    "z": 2574.55859375
+  },
+  {
+    "id": "OldKorok_Help",
+    "group": "sideQuests",
+    "name": "The Priceless Maracas",
+    "giver": "Hestu",
+    "x": 2069.452392578125,
+    "y": 188.1710968017578,
+    "z": 1422.245361328125
+  },
+  {
+    "id": "OneHundred",
+    "group": "sideQuests",
+    "name": "Missing in Action",
+    "giver": "Sesami",
+    "x": -2797.533203125,
+    "y": 135.0491943359375,
+    "z": 2240.966064453125
+  },
+  {
+    "id": "RinelSearch",
+    "group": "sideQuests",
+    "name": "Lynel Safari",
+    "giver": "Laflat",
+    "x": 3328.974853515625,
+    "y": 268.46197509765625,
+    "z": -532.020263671875
+  },
+  {
+    "id": "RitoMini_Cook",
+    "group": "sideQuests",
+    "name": "The Apple of My Eye",
+    "giver": "Juney",
+    "x": -3611.75634765625,
+    "y": 289.0341796875,
+    "z": -1849.230712890625
+  },
+  {
+    "id": "RitoMini_Flint",
+    "group": "sideQuests",
+    "name": "The Spark of Romance",
+    "giver": "Jogo",
+    "x": -3605.15625,
+    "y": 289.1230163574219,
+    "z": -1852.427001953125
+  },
+  {
+    "id": "RitoMini_IceGolem",
+    "group": "sideQuests",
+    "name": "Face the Frost Talus ",
+    "giver": "Gesane",
+    "x": -3308.269287109375,
+    "y": 227.83274841308594,
+    "z": -1803.33740234375
+  },
+  {
+    "id": "RitoUmayadoMini_HotRecipe",
+    "group": "sideQuests",
+    "name": "Curry for What Ails You",
+    "giver": "Lester",
+    "x": -3267.0703125,
+    "y": 224.60067749023438,
+    "z": -1773.769775390625
+  },
+  {
+    "id": "Rito_KeelSearch",
+    "group": "sideQuests",
+    "name": "Find Kheel",
+    "giver": "Amali",
+    "x": -3668.5068359375,
+    "y": 321.48870849609375,
+    "z": -1769.96337890625
+  },
+  {
+    "id": "RiversideMini_CastleWeapon",
+    "group": "sideQuests",
+    "name": "The Royal Guard's Gear",
+    "giver": "Parcy",
+    "x": 345.0,
+    "y": 121.7320785522461,
+    "z": 1091.5
+  },
+  {
+    "id": "RiversideMini_RoyalRecipe",
+    "group": "sideQuests",
+    "name": "A Royal Recipe",
+    "giver": "Gotter",
+    "x": 325.8210754394531,
+    "y": 115.40174865722656,
+    "z": 1092.499755859375
+  },
+  {
+    "id": "SanrokuMini_Lizard",
+    "group": "sideQuests",
+    "name": "Fireproof Lizard Roundup",
+    "giver": "Kima",
+    "x": 1657.3544921875,
+    "y": 430.1701965332031,
+    "z": -1960.604736328125
+  },
+  {
+    "id": "SetugenUmayadoMini_Umahonephoto",
+    "group": "sideQuests",
+    "name": "Stalhorse: Pictured!",
+    "giver": "Juannelle",
+    "x": -1641.4334716796875,
+    "y": 339.1897277832031,
+    "z": -2561.691650390625
+  },
+  {
+    "id": "TabantaBridgeMini_Sundial",
+    "group": "sideQuests",
+    "name": "A Gift for the Great Fairy",
+    "giver": "Toren",
+    "x": -2916.0,
+    "y": 274.72821044921875,
+    "z": -561.0
+  },
+  {
+    "id": "UMiiMini_GiveCake",
+    "group": "sideQuests",
+    "name": "A Parent's Love",
+    "giver": "Ruli",
+    "x": 3968.569580078125,
+    "y": 233.4410400390625,
+    "z": -1590.2908935546875
+  },
+  {
+    "id": "UMiiMini_MakeVillage",
+    "group": "sideQuests",
+    "name": "From the Ground Up",
+    "giver": "Hudson",
+    "x": 3327.2763671875,
+    "y": 235.0330352783203,
+    "z": 2297.523193359375
+  },
+  {
+    "id": "UMiiMini_RichmansHobby",
+    "group": "sideQuests",
+    "name": "Hobbies of the Rich",
+    "giver": "Hagie",
+    "x": 3973.255859375,
+    "y": 235.39747619628906,
+    "z": -1570.2919921875
+  },
+  {
+    "id": "UotoriMini_RecipeSea",
+    "group": "sideQuests",
+    "name": "What's for Dinner?",
+    "giver": "Kiana",
+    "x": 2884.24658203125,
+    "y": 112.43637084960938,
+    "z": 3413.509765625
+  },
+  {
+    "id": "UotoriMini_RecoverBay",
+    "group": "sideQuests",
+    "name": "Take Back the Sea",
+    "giver": "Sebasto",
+    "x": 2884.777099609375,
+    "y": 112.44068145751953,
+    "z": 3414.200439453125
+  },
+  {
+    "id": "UotoriMini_SinkTreasure",
+    "group": "sideQuests",
+    "name": "Sunken Treasure",
+    "giver": "Rozel",
+    "x": 2850.088623046875,
+    "y": 110.20841217041016,
+    "z": 3455.211181640625
+  },
+  {
+    "id": "ZoraMini_DiveChallenge",
+    "group": "sideQuests",
+    "name": "Diving is Beauty!",
+    "giver": "Gruve",
+    "x": 3292.195556640625,
+    "y": 255.4276123046875,
+    "z": -520.3849487304688
+  },
+  {
+    "id": "ZoraMini_FlowedWife",
+    "group": "sideQuests",
+    "name": "A Wife Washed Away",
+    "giver": "Fronk",
+    "x": 3344.3203125,
+    "y": 246.76199340820312,
+    "z": -471.80078125
+  },
+  {
+    "id": "ZoraMini_HarvestingStone",
+    "group": "sideQuests",
+    "name": "Luminous Stone Gathering",
+    "giver": "Ledo",
+    "x": 3290.0859375,
+    "y": 244.86199951171875,
+    "z": -451.2812194824219
+  },
+  {
+    "id": "ZoraMini_ReliefSearch",
+    "group": "sideQuests",
+    "name": "Zora Stone Monuments",
+    "giver": "Jiahto",
+    "x": 3340.25341796875,
+    "y": 256.6619873046875,
+    "z": -564.3145751953125
+  },
+  {
+    "id": "Zora_FlogMini",
+    "group": "sideQuests",
+    "name": "Frog Catching",
+    "giver": "Tumbo",
+    "x": 3320.5859375,
+    "y": 244.66200256347656,
+    "z": -474.0078125
+  },
+  {
+    "id": "isso_treasure_mini",
+    "group": "sideQuests",
+    "name": "Riverbed Reward",
+    "giver": "Izra",
+    "x": 881.3572387695312,
+    "y": 131.3077850341797,
+    "z": 157.563232421875
+  },
+  {
+    "id": "Animal_Forest",
+    "group": "shrineQuests",
+    "name": "The Crowned Beast",
+    "giver": "Kass",
+    "x": 2589.677001953125,
+    "y": 232.3970947265625,
+    "z": 444.250244140625
+  },
+  {
+    "id": "BloodyMoonRelief",
+    "group": "shrineQuests",
+    "name": "Under a Red Moon",
+    "giver": "Kass",
+    "x": -2778.837890625,
+    "y": 348.2393798828125,
+    "z": 206.34716796875
+  },
+  {
+    "id": "CursedStatue",
+    "group": "shrineQuests",
+    "name": "The Cursed Statue",
+    "giver": "Calip",
+    "x": 2398.9580078125,
+    "y": 118.64472198486328,
+    "z": 1834.327880859375
+  },
+  {
+    "id": "DokuroEye",
+    "group": "shrineQuests",
+    "name": "The Skull's Eye",
+    "giver": "Jerrin",
+    "x": 4513.24658203125,
+    "y": 353.0131530761719,
+    "z": -3157.794921875
+  },
+  {
+    "id": "DontDamageFlower",
+    "group": "shrineQuests",
+    "name": "Watch Out for the Flowers",
+    "giver": "Magda",
+    "x": 816.8017578125,
+    "y": 115.21980285644531,
+    "z": 836.773193359375
+  },
+  {
+    "id": "FirstOhenro",
+    "group": "shrineQuests",
+    "name": "The Lost Pilgrimage",
+    "giver": "Tasho",
+    "x": 256.19366455078125,
+    "y": 281.60894775390625,
+    "z": -2229.61474609375
+  },
+  {
+    "id": "Gaman",
+    "group": "shrineQuests",
+    "name": "Test of Will",
+    "giver": "Bayge",
+    "x": -2005.4532470703125,
+    "y": 225.97579956054688,
+    "z": 1740.6484375
+  },
+  {
+    "id": "Gerudo_CarryIce",
+    "group": "shrineQuests",
+    "name": "The Perfect Drink",
+    "giver": "Pokki",
+    "x": -2968.21875,
+    "y": 137.6864471435547,
+    "z": 3775.003173828125
+  },
+  {
+    "id": "GodTree",
+    "group": "shrineQuests",
+    "name": "Trial of Second Sight",
+    "giver": "Zooki",
+    "x": 251.03062438964844,
+    "y": 285.3385009765625,
+    "z": -1979.9276123046875
+  },
+  {
+    "id": "GoronCamp",
+    "group": "shrineQuests",
+    "name": "The Gut Check Challenge",
+    "giver": "Bayge",
+    "x": 2672.5,
+    "y": 469.2052307128906,
+    "z": -3467.5
+  },
+  {
+    "id": "GoronsRock",
+    "group": "shrineQuests",
+    "name": "A Brother's Roast",
+    "giver": "Bladon",
+    "x": 1648.5,
+    "y": 490.015625,
+    "z": -2472.5
+  },
+  {
+    "id": "HatenoMini_ThreeTree",
+    "group": "shrineQuests",
+    "name": "Secret of the Cedars",
+    "giver": "Clavia",
+    "x": 3434.984375,
+    "y": 226.8990020751953,
+    "z": 2149.14794921875
+  },
+  {
+    "id": "HatenoMini_WhiteDragon",
+    "group": "shrineQuests",
+    "name": "The Spring of Wisdom",
+    "giver": "Medda",
+    "x": 3381.114013671875,
+    "y": 226.15296936035156,
+    "z": 2105.5322265625
+  },
+  {
+    "id": "HigakkareMini_RedDragon",
+    "group": "shrineQuests",
+    "name": "The Spring of Power",
+    "giver": "Nobo",
+    "x": 4245.96240234375,
+    "y": 231.4510040283203,
+    "z": -2747.8349609375
+  },
+  {
+    "id": "KnightDoll",
+    "group": "shrineQuests",
+    "name": "The Seven Heroines",
+    "giver": "Rotana",
+    "x": -3877.784912109375,
+    "y": 151.9910430908203,
+    "z": 2881.715576171875
+  },
+  {
+    "id": "MagneticFld",
+    "group": "shrineQuests",
+    "name": "The Silent Swordswomen",
+    "giver": "Laine",
+    "x": -3916.167236328125,
+    "y": 149.1813507080078,
+    "z": 2877.3388671875
+  },
+  {
+    "id": "MouthofDragon",
+    "group": "shrineQuests",
+    "name": "The Serpent's Jaws",
+    "giver": "Kass",
+    "x": 815.254638671875,
+    "y": 117.94549560546875,
+    "z": 3063.439697265625
+  },
+  {
+    "id": "MtMotelMini_Landscape",
+    "group": "shrineQuests",
+    "name": "A Landscape of a Stable",
+    "giver": "Mayro",
+    "x": 2620.402099609375,
+    "y": 253.86817932128906,
+    "z": -1144.9482421875
+  },
+  {
+    "id": "Relief_Landing",
+    "group": "shrineQuests",
+    "name": "Master of the Wind",
+    "giver": "Kass",
+    "x": 4151.39404296875,
+    "y": 109.13253021240234,
+    "z": 346.0234375
+  },
+  {
+    "id": "Remains_Fancier",
+    "group": "shrineQuests",
+    "name": "Guardian Slideshow",
+    "giver": "Loone",
+    "x": 104.49996948242188,
+    "y": 109.30297088623047,
+    "z": 3825.5
+  },
+  {
+    "id": "RitoRabitMountain",
+    "group": "shrineQuests",
+    "name": "The Bird in the Mountains",
+    "giver": "Molli",
+    "x": -3618.4345703125,
+    "y": 320.14898681640625,
+    "z": -1797.41015625
+  },
+  {
+    "id": "RitoSongMystery",
+    "group": "shrineQuests",
+    "name": "The Ancient Rito Song",
+    "giver": "Bedoli",
+    "x": -3632.59814453125,
+    "y": 320.12408447265625,
+    "z": -1793.7862548828125
+  },
+  {
+    "id": "Rito_BrosRock",
+    "group": "shrineQuests",
+    "name": "Recital at Warbler's Nest",
+    "giver": "Kheel",
+    "x": -3979.330078125,
+    "y": 271.21484375,
+    "z": -1751.1800537109375
+  },
+  {
+    "id": "SandStorm",
+    "group": "shrineQuests",
+    "name": "The Eye of the Sandstorm",
+    "giver": "Nobiro",
+    "x": -3282.88916015625,
+    "y": 134.15574645996094,
+    "z": 2540.947509765625
+  },
+  {
+    "id": "SearchStone",
+    "group": "shrineQuests",
+    "name": "A Fragmented Monument",
+    "giver": "Garini",
+    "x": 3439.860107421875,
+    "y": 114.86511993408203,
+    "z": 3344.199951171875
+  },
+  {
+    "id": "SecretofObject",
+    "group": "shrineQuests",
+    "name": "Secret of the Snowy Peaks",
+    "giver": "Mountain Peak Log",
+    "x": -1387.8258056640625,
+    "y": 540.5038452148438,
+    "z": 3494.079833984375
+  },
+  {
+    "id": "SeekerEye",
+    "group": "shrineQuests",
+    "name": "Cliffside Etchings",
+    "giver": "Geggle",
+    "x": -2912.28271484375,
+    "y": 274.78448486328125,
+    "z": -551.7515869140625
+  },
+  {
+    "id": "Shadow_Sign",
+    "group": "shrineQuests",
+    "name": "Sign of the Shadow",
+    "giver": "Kass",
+    "x": -3655.840087890625,
+    "y": 471.8999938964844,
+    "z": 1837.1500244140625
+  },
+  {
+    "id": "ShieldofKolog",
+    "group": "shrineQuests",
+    "name": "The Test of Wood",
+    "giver": "Damia",
+    "x": 564.989990234375,
+    "y": 264.8304138183594,
+    "z": -2160.64990234375
+  },
+  {
+    "id": "StatueofZora",
+    "group": "shrineQuests",
+    "name": "The Ceremonial Song",
+    "giver": "Laruta",
+    "x": 3299.29443359375,
+    "y": 255.66200256347656,
+    "z": -522.494140625
+  },
+  {
+    "id": "StolenBook",
+    "group": "shrineQuests",
+    "name": "The Stolen Heirloom",
+    "giver": "Paya",
+    "x": 1784.43115234375,
+    "y": 228.9081573486328,
+    "z": 986.4583740234375
+  },
+  {
+    "id": "SunazarashiRace",
+    "group": "shrineQuests",
+    "name": "The Undefeated Champ",
+    "giver": "Tali",
+    "x": -3761.140625,
+    "y": 154.7872772216797,
+    "z": 3116.47265625
+  },
+  {
+    "id": "Thunder_Sword",
+    "group": "shrineQuests",
+    "name": "A Song of Storms",
+    "giver": "Kass",
+    "x": 2081.892333984375,
+    "y": 287.42120361328125,
+    "z": 3226.314208984375
+  },
+  {
+    "id": "TwoWheels",
+    "group": "shrineQuests",
+    "name": "The Two Rings",
+    "giver": "Kass",
+    "x": -1681.67822265625,
+    "y": 214.498046875,
+    "z": 51.3812255859375
+  }
+]
