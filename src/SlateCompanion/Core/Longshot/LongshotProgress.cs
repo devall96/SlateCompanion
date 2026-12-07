@@ -1,0 +1,256 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Avalonia.Threading;
+using SlateCompanion.Totk;
+
+namespace SlateCompanion.Longshot;
+
+/// <summary>The Longshot side's own settings (longshot/settings.json in the app's folder).</summary>
+public sealed class LongshotSettings
+{
+    public string? InstallFolder { get; set; }          // the Longshot install (recomplauncher.json, Longshot, builds/)
+    public string? Profile { get; set; }                // the profile Play starts and saves are read from (null: {config}/Longshot)
+    public List<string> ExtraProfiles { get; set; } = [];       // profiles added by hand
+    public string? SelectedAccount { get; set; }        // the save id folder in use (null: the first)
+    public string LastView { get; set; } = "home";
+    public bool HideDone { get; set; }
+    public bool UseClearSkies { get; set; }
+    public string? ClearSkiesProgram { get; set; }
+    public string? ClearSkiesPreset { get; set; }
+    /// <summary>Play through Clear Skies' launcher (--game longshot): off until a Clear Skies with Longshot support is out.</summary>
+    public bool ClearSkiesLongshot { get; set; }
+    public bool MinimizeOnPlay { get; set; }
+    public string? Theme { get; set; }                  // the look picked (timeworn, hearthwood, lantern)
+    public List<string> ExtraInstalls { get; set; } = [];       // installs added by hand on Play
+    public List<string> HiddenInstalls { get; set; } = [];      // installs taken off Play's list (nothing deleted)
+    public Dictionary<string, string> InstallNames { get; set; } = [];
+}
+
+/// <summary>
+/// Ocarina of Time on Longshot: the checklists are ticked by hand (the saves aren't read: their format is the game's
+/// own and isn't known), and the save slots are only listed, for the status line and the Save files screen. Keys are
+/// "&lt;list&gt;:&lt;id&gt;" from <see cref="OotChecklists"/>. Changed is raised on the UI thread.
+/// </summary>
+public sealed class LongshotProgress : IChecks, IDisposable
+{
+    readonly string folder;
+    readonly SaveWatcher watcher = new();
+    readonly Lock gate = new();
+    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public LongshotSettings Settings { get; private set; }
+    public HashSet<string> Manual { get; }
+    public string Folder => folder;
+    public string BackupRoot => Path.Combine(folder, "backups");
+    public LongshotNames Names { get; }
+
+    public string? Account { get; private set; }
+    public List<LongshotSlot> Slots { get; private set; } = [];
+    public LongshotSlot? Newest => Slots.OrderByDescending(s => s.Modified).FirstOrDefault();
+    public event Action? Changed;
+
+    public LongshotProgress(string appFolder)
+    {
+        folder = Path.Combine(appFolder, "longshot");
+        Directory.CreateDirectory(folder);
+        Settings = Read<LongshotSettings>("settings") ?? new LongshotSettings();
+        Manual = new HashSet<string>(Read<List<string>>("checks") ?? []);
+        Names = new LongshotNames(Path.Combine(folder, "names"));
+        watcher.Changed += () => _ = RefreshAsync();
+    }
+
+    T? Read<T>(string key)
+    {
+        var p = Path.Combine(folder, key + ".json");
+        try { return File.Exists(p) ? JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json) : default; }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { Log.Warn($"longshot/{key}.json couldn't be read: {e.Message}"); return default; }
+    }
+
+    void Write<T>(string key, T value)
+    {
+        lock (gate)
+        {
+            var p = Path.Combine(folder, key + ".json");
+            var tmp = $"{p}.{Environment.ProcessId}.tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
+            File.Move(tmp, p, true);
+        }
+    }
+
+    public void SaveSettings(Action<LongshotSettings> change)
+    {
+        lock (gate) { change(Settings); Write("settings", Settings); }
+    }
+
+    public bool IsDone(string key) => Manual.Contains(key);
+    public bool FromSave(string key) => false;
+    public void ToggleManual(string key)
+    {
+        lock (gate) { if (!Manual.Remove(key)) Manual.Add(key); Write("checks", Manual.ToList()); }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Several ticks set at once (a whole group ticked or cleared).</summary>
+    public void SetMany(IEnumerable<string> keys, bool done)
+    {
+        lock (gate)
+        {
+            foreach (var k in keys) if (done) Manual.Add(k); else Manual.Remove(k);
+            Write("checks", Manual.ToList());
+        }
+        Changed?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ the install and its profile
+
+    public string? Install => LongshotInstall.IsInstall(Settings.InstallFolder) ? Path.GetFullPath(Settings.InstallFolder!) : null;
+
+    /// <summary>The profile in use: the one chosen, else the default one ({config}/Longshot) that exists.</summary>
+    public string Profile => Settings.Profile is { Length: > 0 } p ? p
+        : LongshotInstall.DefaultProfiles().FirstOrDefault(Directory.Exists) ?? LongshotInstall.DefaultProfiles()[0];
+
+    /// <summary>Profiles to choose from: the default ones that exist, the one set and those added by hand.</summary>
+    public List<string> Profiles()
+    {
+        var r = new List<string>();
+        void Add(string? d) { if (d != null && LongshotInstall.IsProfile(d) && !r.Any(x => LongshotInstall.SamePath(x, d))) r.Add(Path.GetFullPath(d)); }
+        Add(Settings.Profile);
+        foreach (var d in LongshotInstall.DefaultProfiles()) Add(d);
+        foreach (var d in Settings.ExtraProfiles) Add(d);
+        return r;
+    }
+
+    public string SaveRoot => LongshotInstall.SaveRoot(Profile, Install);
+    public List<string> Accounts() => LongshotSaves.Accounts(SaveRoot);
+
+    public bool Ready => Install != null;
+
+    public async Task RefreshAsync()
+    {
+        var (account, slots) = await Task.Run(() =>
+        {
+            var accounts = Accounts();
+            var a = accounts.FirstOrDefault(x => Path.GetFileName(x) == Settings.SelectedAccount) ?? accounts.FirstOrDefault();
+            return (a, a == null ? [] : LongshotSaves.Slots(a));
+        });
+        Dispatcher.UIThread.Post(() =>
+        {
+            (Account, Slots) = (account, slots);
+            watcher.Watch(account);
+            Changed?.Invoke();
+        });
+    }
+
+    public void Dispose() => watcher.Dispose();
+}
+
+/// <summary>
+/// Graphics and HDR rows of a profile, read only: from Longshot's own "mod settings &lt;id&gt;" (which knows the
+/// defaults), with settings.toml's written values over them. A change goes through "mod settings &lt;id&gt; --set",
+/// never by editing the file, and only while the game is closed.
+/// </summary>
+public static class LongshotGraphics
+{
+    public sealed record Row(string Mod, string Key, string Label, string Value, bool IsDefault);
+
+    /// <summary>The rows shown, in order: (mod, key, label).</summary>
+    public static readonly (string mod, string key, string label)[] Shown =
+    [
+        ("system/graphics", "fullscreen", "Fullscreen"),
+        ("system/graphics", "resolution", "Resolution"),
+        ("system/graphics", "output_res", "Output resolution"),
+        ("system/graphics", "dlss", "Upscaler"),
+        ("system/graphics", "upscaling", "Upscaling filter"),
+        ("system/graphics", "sharpness", "Sharpness"),
+        ("system/graphics", "frame_generation", "Frame generation"),
+        ("system/graphics", "frame_rate_cap", "Frame rate cap"),
+        ("system/graphics", "vsync", "V-sync"),
+        ("system/graphics", "reshade_preset", "Look (ReShade preset)"),
+        ("system/hdr", "hdr", "HDR"),
+        ("system/hdr", "hdr_paper_white", "HDR paper white (nits)"),
+        ("system/hdr", "hdr_peak_brightness", "HDR peak brightness (nits)"),
+        ("system/hdr", "hdr_contrast", "HDR contrast"),
+    ];
+
+    /// <summary>The rows; Longshot's program is asked when there is one (a few seconds at most), else only the file is read.</summary>
+    public static List<Row> Read(string? program, string profile)
+    {
+        var values = new Dictionary<(string, string), (string v, bool def)>();
+        if (program != null)
+            foreach (var mod in Shown.Select(s => s.mod).Distinct())
+                if (Run(program, profile, ["mod", "settings", mod], 15) is (0, var output, _))
+                    foreach (var (k, v, d) in ParseList(output)) values[(mod, k)] = (v, d);
+        foreach (var ((mod, k), v) in ParseToml(Path.Combine(profile, "settings", "settings.toml"))) values[(mod, k)] = (v, false);
+        return Shown.Where(s => values.ContainsKey((s.mod, s.key)))
+            .Select(s => new Row(s.mod, s.key, s.label, values[(s.mod, s.key)].v, values[(s.mod, s.key)].def)).ToList();
+    }
+
+    /// <summary>Changes one row through Longshot ("mod settings &lt;mod&gt; --set key=value"). Null, or why not.</summary>
+    public static string? Set(string? program, string profile, string mod, string key, string value)
+    {
+        if (program == null) return "Longshot's program wasn't found.";
+        if (LongshotLocks.Busy(profile) is { } why) return why;
+        if (string.IsNullOrWhiteSpace(value) || value.Contains('\n')) return "Type a value.";
+        var (code, output, error) = Run(program, profile, ["mod", "settings", mod, "--set", $"{key}={value.Trim()}"], 20);
+        if (code == 0) { Log.Info($"Longshot setting {mod} {key} changed"); return null; }
+        var msg = (error + "\n" + output).Trim();
+        var colon = msg.LastIndexOf(": ", StringComparison.Ordinal);
+        return msg.Length == 0 ? $"Longshot refused it (exit code {code})." : Log.Scrub(colon > 0 && colon < msg.Length - 2 ? msg[(colon + 2)..] : msg);
+    }
+
+    /// <summary>"key = value" or "key = value (default)" lines.</summary>
+    public static IEnumerable<(string key, string value, bool def)> ParseList(string text)
+    {
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            int eq = line.IndexOf(" = ", StringComparison.Ordinal);
+            if (eq <= 0) continue;
+            var v = line[(eq + 3)..];
+            bool def = v.EndsWith(" (default)", StringComparison.Ordinal);
+            if (def) v = v[..^" (default)".Length];
+            yield return (line[..eq], Unquote(v), def);
+        }
+    }
+
+    /// <summary>The written values of settings.toml: ["mod"] sections of key = value (a small reader: no arrays or tables).</summary>
+    public static Dictionary<(string mod, string key), string> ParseToml(string file)
+    {
+        var r = new Dictionary<(string, string), string>();
+        try
+        {
+            if (!File.Exists(file)) return r;
+            string? section = null;
+            foreach (var raw in File.ReadLines(file))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                if (line.StartsWith('[') && line.EndsWith(']')) { section = Unquote(line[1..^1].Trim()); continue; }
+                int eq = line.IndexOf('=');
+                if (eq <= 0 || section == null) continue;
+                r[(section, line[..eq].Trim())] = Unquote(line[(eq + 1)..].Trim());
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return r;
+    }
+
+    static string Unquote(string v) => v.Length >= 2 && v[0] == '"' && v[^1] == '"' ? v[1..^1] : v;
+
+    /// <summary>Longshot's program run with --profile, for its own tools (no window, at most <paramref name="seconds"/>).</summary>
+    public static (int code, string output, string error) Run(string program, string profile, string[] args, int seconds)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(program) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(program)! };
+            psi.ArgumentList.Add("--profile"); psi.ArgumentList.Add(profile);
+            foreach (var a in args) psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi)!;
+            var o = p.StandardOutput.ReadToEndAsync();
+            var e = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(seconds * 1000)) { try { p.Kill(true); } catch (Exception) { } return (-1, "", "Longshot didn't answer in time."); }
+            return (p.ExitCode, o.Result, e.Result);
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException) { return (-1, "", ex.Message); }
+    }
+}

@@ -1,0 +1,673 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using SlateCompanion.Longshot;
+using SlateCompanion.UI.Views;
+
+namespace SlateCompanion.UI.LongshotViews;
+
+/// <summary>Ocarina of Time on Longshot: the screens, one per rune of its rail.</summary>
+public static class LongshotScreens
+{
+    public const string WalkthroughUrl = "https://www.zeldadungeon.net/ocarina-of-time-walkthrough/";
+
+    public static ViewBase Make(string id) => id switch
+    {
+        "launch" => new LsPlay(),
+        "koroks" or "shrines" or "armor" or "quests" => new LsChecklist(id),
+        "saves" => new LsSaves(),
+        "zeldadungeon" => new ZeldaDungeonView(WalkthroughUrl),
+        "settings" => new LsSettings(),
+        _ => new LsHome(),
+    };
+
+    public static Dictionary<string, object?> Samples()
+    {
+        var c = Ls.C;
+        string? First(string g) => c.GroupFor(g)?.Lists.FirstOrDefault()?.Items.FirstOrDefault() is { } e ? c.GroupFor(g)!.Lists[0].Key(e) : null;
+        return new() { ["koroks"] = First("koroks"), ["shrines"] = First("shrines"), ["armor"] = First("armor"), ["quests"] = First("quests") };
+    }
+
+    public static List<SearchHit> SearchIndex()
+    {
+        var list = new List<SearchHit>();
+        foreach (var g in Ls.C.Groups)
+            foreach (var l in g.Lists)
+                foreach (var e in l.Items)
+                    list.Add(new SearchHit(l.Title.TrimEnd('s'), e.Name, e.Where ?? "", g.Id, l.Key(e), Ui.Norm(e.Name + " " + e.Where)));
+        return list;
+    }
+}
+
+/// <summary>Shared bits of the Longshot screens.</summary>
+public static class Ls
+{
+    public static LongshotProgress P => App.Longshot;
+    public static OotChecklists C => OotChecklists.Default;
+    public static string? Program => LongshotInstall.Program(P.Install);
+
+    public static string AgeName(string? a) => a switch { "child" => "Young Link", "adult" => "Adult Link", "both" => "Young or adult Link", _ => "" };
+
+    /// <summary>The page shown while no Longshot install is chosen.</summary>
+    public static Control NotReady() => Ui.Empty("No Longshot install chosen yet. Open Settings to choose it.",
+        Ui.Button("Open Settings", () => App.Main.Go("settings"), "primary"));
+
+    public static TextBlock Wrap(string text, string cls = "muted small") { var t = Ui.Text(text, cls); t.TextWrapping = Avalonia.Media.TextWrapping.Wrap; return t; }
+
+    public static (int done, int total) Count(OotChecklists.List l) => (l.Items.Count(e => P.IsDone(l.Key(e))), l.Items.Length);
+    public static (int done, int total) Count(OotChecklists.Group g) => g.Lists.Select(Count).Aggregate((0, 0), (a, b) => (a.Item1 + b.done, a.Item2 + b.total));
+}
+
+// ---------------------------------------------------------------------------------------------- adventure log
+
+public sealed class LsHome : ViewBase
+{
+    readonly ContentControl body = new();
+    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
+    protected override void OnShown(object? arg) { App.Longshot.Changed += Draw; Draw(); }
+    public override void OnHidden() => App.Longshot.Changed -= Draw;
+
+    void Draw()
+    {
+        var p = Ls.P;
+        var page = Ui.Stack(16, Ui.Header("Adventure log"));
+        page.Children.Add(Ui.Panel(Ui.Stack(6, Ui.Text("OCARINA OF TIME", "h2"),
+            Ls.Wrap("Your checklists for Ocarina of Time on Longshot. Tick things off as you play: Slate Companion can't read Longshot's saves yet (their format is the game's own), so every tick here is yours."),
+            Ui.Row(8, Ui.Button("Play", () => App.Main.Go("launch"), "primary small"), Ui.Button("Save files", () => App.Main.Go("saves"), "small ghost"))), "panel glow"));
+
+        var grid = new WrapPanel();
+        foreach (var g in Ls.C.Groups)
+        {
+            var (done, total) = Ls.Count(g);
+            var s = Ui.Stack(8, Ui.Row(10, Ui.Glyph(g.Id, 22), Ui.Text(g.Title, "h3")), Ui.Meter(done, Math.Max(1, total)), Ui.Text($"{done} of {total}", "mono small"));
+            foreach (var l in g.Lists)
+            {
+                var (d, t) = Ls.Count(l);
+                s.Children.Add(Ui.Row(8, Ui.Text(l.Title, "muted small"), Ui.Text($"{d}/{t}", "faint small mono")));
+            }
+            var open = Ui.Button("Open", () => App.Main.Go(g.Id), "small ghost"); open.HorizontalAlignment = HorizontalAlignment.Left;
+            s.Children.Add(open);
+            var panel = Ui.Panel(s); panel.Width = 300; panel.Margin = new Thickness(0, 0, 12, 12);
+            grid.Children.Add(panel);
+        }
+        page.Children.Add(grid);
+
+        var hearts = Ls.C.GroupFor("koroks")?.Lists.FirstOrDefault(l => l.Id == "poh");
+        var containers = Ls.C.GroupFor("koroks")?.Lists.FirstOrDefault(l => l.Id == "hc");
+        if (hearts != null && containers != null)
+        {
+            int h = 3 + Ls.Count(containers).done + Ls.Count(hearts).done / 4;
+            page.Children.Add(Ui.Panel(Ui.Stack(4, Ui.Text("HEARTS", "h2"), Ui.Text($"{h} hearts from your ticks ({Ls.Count(hearts).done % 4} of 4 pieces toward the next)", "small")), "panel"));
+        }
+
+        var slots = p.Slots;
+        var ss = Ui.Stack(6, Ui.Text("YOUR SAVES", "h2"));
+        if (slots.Count == 0) ss.Children.Add(Ui.Text(p.Install == null ? "No Longshot install chosen yet." : "No saves in this profile yet.", "muted small"));
+        foreach (var sl in slots) ss.Children.Add(Ui.Row(10, Ui.Text(sl.Label, "h3"), Ui.Text("saved " + Ui.Ago(sl.Modified), "faint small")));
+        page.Children.Add(Ui.Panel(ss));
+        body.Content = page;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- checklists
+
+public sealed record LsRow(OotChecklists.List List, OotChecklists.Entry Entry)
+{
+    public string Key => List.Key(Entry);
+}
+
+/// <summary>One rune's checklists (a group): chips for its lists, search, a done filter, and the entries ticked by hand.</summary>
+public sealed class LsChecklist(string groupId) : ViewBase
+{
+    string list = "all", q = "", show = "all";
+    MasterDetail<LsRow> md = null!;
+    readonly TextBlock summary = Ui.Text("", "muted small");
+    OotChecklists.Group? group;
+
+    protected override Control Build()
+    {
+        group = Ls.C.GroupFor(groupId);
+        if (group == null) return Rows.Page(Ui.Header("Checklist"), Ui.Empty("This checklist is missing from the app's files."));
+        md = new MasterDetail<LsRow>(
+            r => Rows.Item(Ui.Check(r.Key, Refresh), r.Entry.Name, Meta(r), r.Entry.Verify ? Ui.Tag("to check", "orange") : null, Ls.P.IsDone(r.Key)),
+            Detail, 400, () => Ui.Text("Pick an entry to see more.", "muted"));
+        var chips = new List<(string, string)> { ("all", "All") };
+        chips.AddRange(group.Lists.Select(l => (l.Id, l.Title)));
+        var filters = Ui.Row(10,
+            Rows.Chips(chips, list, g => { list = g; Refresh(); }),
+            Rows.SearchBox("Search…", s => { q = s; Refresh(); }, 200),
+            Rows.Chips([("all", "All"), ("todo", "To do"), ("done", "Done")], show, s => { show = s; Refresh(); }));
+        var body = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*") };
+        body.Children.Add(new ScrollViewer { Content = filters, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+        summary.Margin = new Thickness(0, 10);
+        Grid.SetRow(summary, 1); body.Children.Add(summary);
+        Grid.SetRow(md, 2); body.Children.Add(md);
+        return Rows.Page(Ui.Header(group.Title), body);
+    }
+
+    static string Meta(LsRow r) => string.Join(" · ", new[] { r.List.Title, r.Entry.Where, Ls.AgeName(r.Entry.Age) }.Where(x => !string.IsNullOrEmpty(x)));
+
+    static Control Detail(LsRow r)
+    {
+        var e = r.Entry;
+        var s = Ui.Stack(10, Ls.Wrap(e.Name, "h3"), Ui.Text(r.List.Title, "muted small"));
+        if (e.Where != null) s.Children.Add(Ui.Row(8, Ui.Text("Where", "faint small"), Ui.Text(e.Where, "small")));
+        if (Ls.AgeName(e.Age) is { Length: > 0 } age) s.Children.Add(Ui.Row(8, Ui.Text("As", "faint small"), Ui.Text(age, "small")));
+        if (e.Note != null) s.Children.Add(Ls.Wrap(e.Note, "small"));
+        if (e.Verify) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap("Written from the original game and guides to the Remake: not checked in Longshot yet. Tick it when you find it.", "small") });
+        s.Children.Add(Ui.Button("Zelda Dungeon", () => ZeldaDungeonView.Open("https://www.zeldadungeon.net/wiki/index.php?search=" + Uri.EscapeDataString(e.Name + " Ocarina of Time")), "small ghost"));
+        s.Children.Add(Ui.Text(Ls.P.IsDone(r.Key) ? "Ticked by hand." : "Not done yet.", "faint"));
+        return s;
+    }
+
+    protected override void OnShown(object? arg)
+    {
+        if (md == null) return;
+        App.Longshot.Changed += Refresh;
+        Refresh(arg as string);
+    }
+    public override void OnHidden() { if (md != null) App.Longshot.Changed -= Refresh; }
+    void Refresh() => Refresh(null);
+    void Refresh(string? pick)
+    {
+        if (group == null) return;
+        var p = Ls.P;
+        summary.Text = string.Join(" · ", group.Lists.Select(l => { var (d, t) = Ls.Count(l); return $"{l.Title} {d}/{t}"; }));
+        if (pick != null && group.Lists.FirstOrDefault(l => pick.StartsWith(l.Id + ":", StringComparison.Ordinal)) is { } pl && list != "all" && list != pl.Id) list = "all";
+        var rows = group.Lists.Where(l => list == "all" || l.Id == list).SelectMany(l => l.Items.Select(e => new LsRow(l, e)))
+            .Where(r => (q == "" || Ui.Norm(r.Entry.Name + " " + r.Entry.Where + " " + r.Entry.Note).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key)));
+        md.SetItems(rows.ToList(), pick == null ? null : r => r.Key == pick);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- play
+
+/// <summary>
+/// Play, like the other games': starts Longshot for the profile (Longshot --profile &lt;dir&gt;), explains its exit codes,
+/// shows while it runs (its lock and pid files), lists the installs, and shows the profile's graphics and HDR rows
+/// (changed only through Longshot's own "mod settings").
+/// </summary>
+public sealed class LsPlay : ViewBase
+{
+    readonly ContentControl hero = new(), list = new(), clear = new(), gfx = new();
+    static List<string>? found;
+    List<string> installs = [];
+    string? install, exitNote;
+    bool running, searching;
+    DispatcherTimer? poll;
+    List<LongshotGraphics.Row>? rows;
+    /// <summary>The last start's exit code (for the play-check).</summary>
+    public static int? LastExit { get; private set; }
+
+    protected override Control Build()
+    {
+        var left = Ui.Stack(16, hero, list);
+        var right = Ui.Stack(16, clear, gfx);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("6*,5*") };
+        left.Margin = new Thickness(0, 0, 16, 0);
+        grid.Children.Add(left);
+        Grid.SetColumn(right, 1);
+        grid.Children.Add(right);
+        return new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = Ui.Stack(16, Ui.Header("Play"), grid) } };
+    }
+
+    protected override void OnShown(object? arg)
+    {
+        Refresh();
+        poll ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        poll.Tick -= OnPoll; poll.Tick += OnPoll; poll.Start();
+        if (found == null && !searching) _ = Search();
+        _ = ReadGraphics();
+    }
+
+    public override void OnHidden() => poll?.Stop();
+
+    void OnPoll(object? s, EventArgs e)
+    {
+        bool r = LongshotLocks.Running(Ls.P.Profile);
+        if (r != running) { running = r; DrawHero(); }
+    }
+
+    async Task Search()
+    {
+        // (not for --screenshots: pictures for the README must not list folders of the PC they're taken on)
+        if (Program.Args.Contains("--screenshots")) { found = []; return; }
+        searching = true;
+        var cur = Ls.P.Settings.InstallFolder;
+        found = await Task.Run(() => LongshotInstall.FindInstalls(cur, TimeSpan.FromSeconds(6)));
+        searching = false;
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        var st = Ls.P.Settings;
+        var all = new List<string>();
+        void Add(string? d)
+        {
+            if (!LongshotInstall.IsInstall(d)) return;
+            var f = Path.GetFullPath(d!);
+            if (!all.Contains(f, StringComparer.OrdinalIgnoreCase) && !st.HiddenInstalls.Contains(f, StringComparer.OrdinalIgnoreCase)) all.Add(f);
+        }
+        Add(st.InstallFolder);
+        foreach (var d in st.ExtraInstalls) Add(d);
+        foreach (var d in found ?? []) Add(d);
+        installs = all;
+        install = Ls.P.Install;
+        running = LongshotLocks.Running(Ls.P.Profile);
+        DrawHero(); DrawList(); DrawClear(); DrawGraphics();
+    }
+
+    static string NameOf(string dir) => Ls.P.Settings.InstallNames.GetValueOrDefault(dir) is { Length: > 0 } n ? n : "Longshot" + (LongshotInstall.Version(dir) is { } v ? " " + v : "");
+
+    void DrawHero()
+    {
+        var p = Ls.P;
+        var s = Ui.Stack(12);
+        s.Children.Add(LaunchView.Head(Ui.Glyph("launch", 48), "OCARINA OF TIME", install != null ? NameOf(install) : "The Legend of Zelda: Ocarina of Time, on PC with Longshot"));
+        if (install == null || Ls.Program == null)
+        {
+            s.Children.Add(Ls.Wrap(install == null ? "No Longshot install chosen. Add the one you play with below." : "Longshot's program wasn't found in " + Ui.ShortPath(install) + "."));
+            hero.Content = Ui.Panel(s, "panel glow");
+            return;
+        }
+        var tags = new WrapPanel();
+        void T(string t, string kind) { var b = Ui.Tag(t, kind); b.Margin = new Thickness(0, 0, 6, 4); tags.Children.Add(b); }
+        T(LongshotInstall.Version(install) is { } v ? "Version " + v : "Version unknown", "blue");
+        T(LongshotInstall.Built(install) ? "Built" : "Not built yet", LongshotInstall.Built(install) ? "blue" : "orange");
+        if (CsOn) T("With Clear Skies", "blue");
+        if (running) T("Running now", "done");
+        s.Children.Add(tags);
+        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = running ? "Running" : "Play" }), IsEnabled = !running, HorizontalAlignment = HorizontalAlignment.Left };
+        play.Classes.Add("play");
+        play.Click += (_, _) => PlayNow();
+        s.Children.Add(play);
+        s.Children.Add(Ls.Wrap(running ? "Longshot is running for this profile. Save files can't be changed until it closes."
+            : CsOn ? "Starts Longshot through Clear Skies, with the look picked here." : "Starts Longshot with this profile, as Recomp Launcher does."));
+        if (exitNote != null) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(exitNote, "small") });
+        s.Children.Add(Ui.Row(8, Ui.Text("Profile", "faint small"), Ui.Text(Ui.ShortPath(p.Profile), "small mono")));
+        var log = Path.Combine(install, "builds", "default", "diagnostics", "logs");
+        s.Children.Add(Ui.Row(8,
+            Ui.Button("Open folder", () => ErrorWindow.OpenPath(install), "small ghost"),
+            Ui.Button("Its logs", () => ErrorWindow.OpenPath(Directory.Exists(log) ? log : install), "small ghost"),
+            Ui.Button("Profile folder", () => ErrorWindow.OpenPath(p.Profile), "small ghost")));
+        hero.Content = Ui.Panel(s, "panel glow");
+    }
+
+    static bool CsOn => Ls.P.Settings.ClearSkiesLongshot && Ls.P.Settings.UseClearSkies && Cs != null;
+    static ClearSkies? Cs => ClearSkies.At(Ls.P.Settings.ClearSkiesProgram) ?? ClearSkies.Find(App.Progress.Settings);
+
+    void PlayNow()
+    {
+        var p = Ls.P;
+        var program = Ls.Program;
+        if (program == null) return;
+        exitNote = null;
+        if (LongshotLocks.Running(p.Profile)) { exitNote = LongshotInstall.ExitMessage(123); DrawHero(); return; }
+        ProcessStartInfo psi;
+        if (CsOn && Cs is { } cs)
+        {
+            // Clear Skies' launcher with Longshot support takes the game by name and starts it with its look
+            psi = new ProcessStartInfo(cs.Program) { WorkingDirectory = cs.Folder, UseShellExecute = false };
+            foreach (var a in new[] { "--game", "longshot" }) psi.ArgumentList.Add(a);
+            if (!string.IsNullOrEmpty(p.Settings.ClearSkiesPreset)) { psi.ArgumentList.Add("--preset"); psi.ArgumentList.Add(p.Settings.ClearSkiesPreset); }
+            psi.ArgumentList.Add("--play");
+        }
+        else psi = LongshotInstall.StartInfo(program, p.Profile);
+        Log.Info("Play Longshot" + (CsOn ? " with Clear Skies" : ""));
+        try
+        {
+            var proc = Process.Start(psi);
+            if (proc == null) { exitNote = "Longshot didn't start."; DrawHero(); return; }
+            App.Main.Toast("Starting Ocarina of Time…");
+            _ = WatchExit(proc);
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { exitNote = "Longshot didn't start: " + e.Message; DrawHero(); return; }
+        DispatcherTimer.RunOnce(() => { running = LongshotLocks.Running(p.Profile); DrawHero(); }, TimeSpan.FromSeconds(4));
+        if (p.Settings.MinimizeOnPlay) App.Main.WindowState = WindowState.Minimized;
+    }
+
+    /// <summary>When Longshot ends: its exit code in plain words (120 not built, 121 build or start failed, 123 already running).</summary>
+    async Task WatchExit(Process proc)
+    {
+        try
+        {
+            await proc.WaitForExitAsync();
+            int code = proc.ExitCode;
+            LastExit = code;
+            Log.Info($"Longshot ended ({code})");
+            Dispatcher.UIThread.Post(() =>
+            {
+                exitNote = code == 0 ? null : LongshotInstall.ExitMessage(code) ?? $"Longshot stopped with exit code {code}. Its logs may say why.";
+                running = LongshotLocks.Running(Ls.P.Profile);
+                if (App.Main.WindowState == WindowState.Minimized && code != 0) App.Main.WindowState = WindowState.Normal;
+                DrawHero();
+            });
+        }
+        finally { proc.Dispose(); }
+    }
+
+    // ---------------------------------------------------------------- installs
+
+    void DrawList()
+    {
+        var s = Ui.Stack(10, Ui.Text("YOUR COPIES OF LONGSHOT", "h2"));
+        foreach (var i in installs) s.Children.Add(InstallRow(i));
+        if (searching) s.Children.Add(Ui.Text("Looking for more on this computer…", "faint small"));
+        else if (installs.Count == 0) s.Children.Add(Ui.Text("None found on this computer.", "muted small"));
+        s.Children.Add(Ui.Row(8, Ui.Button("Add a copy you have…", ChooseInstall, "small ghost")));
+        list.Content = Ui.Panel(s);
+    }
+
+    Control InstallRow(string dir)
+    {
+        bool chosen = string.Equals(dir, install, StringComparison.OrdinalIgnoreCase);
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        top.Children.Add(Ui.Stack(2, Ls.Wrap(NameOf(dir), "h3"), Ui.Text(Ui.ShortPath(dir), "faint small mono")));
+        if (chosen) { var t = Ui.Tag("Play starts this one", "done"); Grid.SetColumn(t, 1); t.VerticalAlignment = VerticalAlignment.Top; top.Children.Add(t); }
+        var buttons = new WrapPanel();
+        void B(string text, Action a) { var b = Ui.Button(text, a, "small ghost"); b.Margin = new Thickness(0, 4, 6, 0); buttons.Children.Add(b); }
+        if (!chosen) B("Use this one", () => Use(dir));
+        B("Rename", () => Rename(dir));
+        B("Open folder", () => ErrorWindow.OpenPath(dir));
+        B("Remove from list", () =>
+        {
+            Ls.P.SaveSettings(x =>
+            {
+                if (!x.HiddenInstalls.Contains(dir, StringComparer.OrdinalIgnoreCase)) x.HiddenInstalls.Add(dir);
+                x.ExtraInstalls.RemoveAll(e => string.Equals(e, dir, StringComparison.OrdinalIgnoreCase));
+                if (string.Equals(x.InstallFolder, dir, StringComparison.OrdinalIgnoreCase)) x.InstallFolder = null;
+            });
+            App.Main.Toast("Removed from the list (nothing was deleted)");
+            Refresh();
+        });
+        var line = LongshotInstall.Built(dir) ? "Built from your copy of the game" : "Not built yet: Recomp Launcher's Easy Setup builds it";
+        return Ui.Panel(Ui.Stack(4, top, Ui.Text(line, "muted small"), buttons), chosen ? "panel glow" : "panel");
+    }
+
+    void Use(string dir)
+    {
+        Ls.P.SaveSettings(x => { x.InstallFolder = dir; x.HiddenInstalls.RemoveAll(h => string.Equals(h, dir, StringComparison.OrdinalIgnoreCase)); });
+        _ = Ls.P.RefreshAsync();
+        Refresh();
+        _ = ReadGraphics();
+    }
+
+    async void Rename(string dir)
+    {
+        var box = new TextBox { Text = NameOf(dir), Width = 360 };
+        var w = new Window { Title = "Rename", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        var ok = Ui.Button("Save", () => w.Close(true), "primary"); ok.IsDefault = true;
+        var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
+        w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text("A name for this copy", "h3"), box, Ui.Row(8, ok, cancel)) };
+        if (await w.ShowDialog<bool>(App.Main) && box.Text is { } name)
+        {
+            Ls.P.SaveSettings(x => { if (string.IsNullOrWhiteSpace(name)) x.InstallNames.Remove(dir); else x.InstallNames[dir] = name.Trim(); });
+            Refresh();
+        }
+    }
+
+    async void ChooseInstall()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null) return;
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder (the one with recomplauncher.json)" });
+        var path = picked.FirstOrDefault()?.TryGetLocalPath();
+        if (path == null) return;
+        var dir = LongshotInstall.InstallFor(path);
+        if (dir == null) { ErrorWindow.Show("That isn't a Longshot folder", "There's no recomplauncher.json for Longshot next to its program in " + Ui.ShortPath(path) + "."); return; }
+        dir = Path.GetFullPath(dir);
+        Ls.P.SaveSettings(x => { if (!x.ExtraInstalls.Contains(dir, StringComparer.OrdinalIgnoreCase)) x.ExtraInstalls.Add(dir); });
+        Use(dir);
+    }
+
+    // ---------------------------------------------------------------- Clear Skies (behind a switch until its Longshot support is out)
+
+    void DrawClear()
+    {
+        var st = Ls.P.Settings;
+        var s = Ui.Stack(10);
+        var logo = LaunchView.Load("avares://SlateCompanion/Assets/clearskies.png", 96);
+        s.Children.Add(LaunchView.Head(Ui.Img(logo, 52), "CLEAR SKIES", "Clarity looks for Ocarina of Time on Longshot."));
+        if (!st.ClearSkiesLongshot)
+        {
+            s.Children.Add(Ls.Wrap("Clear Skies support for Longshot is coming. Longshot already has its own looks and HDR (below): until then, Play starts Longshot directly."));
+            clear.Content = Ui.Panel(s); return;
+        }
+        var cs = Cs;
+        if (cs == null)
+        {
+            s.Children.Add(Ui.Text("Clear Skies isn't on this computer (or Slate Companion hasn't found it).", "muted small"));
+            s.Children.Add(Ui.Button("Get Clear Skies", () => ErrorWindow.OpenPath(ClearSkies.Page), "primary small"));
+            clear.Content = Ui.Panel(s); return;
+        }
+        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = "Play with Clear Skies", OffContent = "Play with Clear Skies" };
+        use.IsCheckedChanged += (_, _) => { Ls.P.SaveSettings(x => x.UseClearSkies = use.IsChecked == true); DrawHero(); };
+        s.Children.Add(use);
+        var current = st.ClearSkiesPreset ?? cs.SavedPreset ?? "serfrost";
+        var preset = new ComboBox { ItemsSource = ClearSkies.Presets.Select(p => p.name).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(ClearSkies.Presets, p => p.id == current)), MinWidth = 300 };
+        preset.SelectionChanged += (_, _) => { if (preset.SelectedIndex >= 0) Ls.P.SaveSettings(x => x.ClearSkiesPreset = ClearSkies.Presets[preset.SelectedIndex].id); };
+        s.Children.Add(Ui.Row(10, Ui.Text("Look", "muted small"), preset));
+        s.Children.Add(Ui.Text($"Clear Skies {cs.Version ?? "(version unknown)"} · {Ui.ShortPath(cs.Folder)}", "faint small"));
+        clear.Content = Ui.Panel(s);
+    }
+
+    // ---------------------------------------------------------------- graphics and HDR (read only; changed through Longshot)
+
+    async Task ReadGraphics()
+    {
+        var program = Ls.Program;
+        var profile = Ls.P.Profile;
+        rows = await Task.Run(() => LongshotGraphics.Read(program, profile));
+        DrawGraphics();
+    }
+
+    void DrawGraphics()
+    {
+        var s = Ui.Stack(8, Ui.Text("GRAPHICS & HDR", "h2"), Ls.Wrap("This profile's settings, as Longshot reports them. Change one here (it goes through Longshot's own settings tool while the game is closed) or in the game's menu."));
+        if (rows == null) s.Children.Add(Ui.Text("Reading…", "faint small"));
+        else if (rows.Count == 0) s.Children.Add(Ui.Text("No settings found for this profile yet.", "muted small"));
+        else
+            foreach (var r in rows)
+            {
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
+                g.Children.Add(Ui.Text(r.Label, "small"));
+                var v = Ui.Text(r.Value + (r.IsDefault ? "  (default)" : ""), r.IsDefault ? "faint small mono" : "small mono"); v.Margin = new Thickness(10, 0); Grid.SetColumn(v, 1); g.Children.Add(v);
+                var row = r;
+                var b = Ui.Button("Change", () => Change(row), "small ghost"); Grid.SetColumn(b, 2); g.Children.Add(b);
+                b.IsEnabled = !running;
+                s.Children.Add(g);
+            }
+        gfx.Content = Ui.Panel(s);
+    }
+
+    async void Change(LongshotGraphics.Row r)
+    {
+        var box = new TextBox { Text = r.Value, Width = 320 };
+        var err = Ui.Text("", "small"); err.TextWrapping = Avalonia.Media.TextWrapping.Wrap; err.MaxWidth = 360;
+        var w = new Window { Title = r.Label, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        Button? ok = null;
+        ok = Ui.Button("Set", async () =>
+        {
+            ok!.IsEnabled = false;
+            var value = box.Text ?? "";
+            var why = await Task.Run(() => LongshotGraphics.Set(Ls.Program, Ls.P.Profile, r.Mod, r.Key, value));
+            if (why == null) { w.Close(true); return; }
+            err.Text = why; ok.IsEnabled = true;
+        }, "primary");
+        ok.IsDefault = true;
+        var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
+        w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text(r.Label, "h3"), Ui.Text($"{r.Mod} · {r.Key}", "faint small mono"), box, err, Ui.Row(8, ok, cancel)) };
+        if (await w.ShowDialog<bool>(App.Main)) { App.Main.Toast(r.Label + " changed"); await ReadGraphics(); }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- saves
+
+/// <summary>Save files: each slot folder of the save in use backed up, restored or copied whole. Never while Longshot holds the profile.</summary>
+public sealed class LsSaves : ViewBase
+{
+    readonly ContentControl body = new();
+    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
+    protected override void OnShown(object? arg) { App.Longshot.Changed += Draw; Draw(); _ = Ls.P.RefreshAsync(); }
+    public override void OnHidden() => App.Longshot.Changed -= Draw;
+
+    void Draw()
+    {
+        var p = Ls.P;
+        var page = Ui.Stack(16, Ui.Header("Save files", Ui.Button("Open the backups folder", () => { Directory.CreateDirectory(p.BackupRoot); ErrorWindow.OpenPath(p.BackupRoot); }, "small ghost")));
+        page.Children.Add(Ls.Wrap("Longshot keeps up to six slots in each save. Slate Companion copies a slot folder whole: it never opens or changes the files inside. Before a slot is written over, what was in it is backed up."));
+        var busy = LongshotLocks.Busy(p.Profile);
+        if (busy != null) page.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(busy, "small") });
+
+        var accounts = p.Accounts();
+        var head = Ui.Stack(4, Ui.Row(8, Ui.Text("Profile", "faint small"), Ui.Text(Ui.ShortPath(p.Profile), "small mono")));
+        if (accounts.Count > 1)
+        {
+            var pick = new ComboBox { ItemsSource = accounts.Select(Path.GetFileName).ToList(), SelectedIndex = Math.Max(0, accounts.FindIndex(a => Path.GetFileName(a) == p.Settings.SelectedAccount)) };
+            pick.SelectionChanged += (_, _) => { if (pick.SelectedIndex >= 0) { p.SaveSettings(x => x.SelectedAccount = Path.GetFileName(accounts[pick.SelectedIndex])); _ = p.RefreshAsync(); } };
+            head.Children.Add(Ui.Row(8, Ui.Text("Save", "faint small"), pick));
+        }
+        page.Children.Add(head);
+
+        var account = p.Account;
+        if (account == null) { page.Children.Add(Ui.Empty(p.Install == null ? "No Longshot install chosen yet." : "No saves in this profile yet: play once and they show here.")); body.Content = page; return; }
+        var slots = LongshotSaves.Slots(account);
+        var list = Ui.Stack(8, Ui.Text("SLOTS", "h2"));
+        foreach (var name in LongshotSaves.SlotNames)
+        {
+            var sl = slots.FirstOrDefault(x => x.Name == name);
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var label = new LongshotSlot(name, Path.Combine(account, name), default, 0).Label;
+            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? "Empty" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB", "faint small")));
+            var buttons = Ui.Row(6);
+            if (sl != null)
+            {
+                buttons.Children.Add(Ui.Button("Back up", () => Act(() => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual"); return "Backed up " + label; }), "small"));
+                var to = new ComboBox { ItemsSource = LongshotSaves.SlotNames.Where(n => n != name).Select(n => "to " + new LongshotSlot(n, "", default, 0).Label).ToList(), SelectedIndex = 0, MinWidth = 110 };
+                var targets = LongshotSaves.SlotNames.Where(n => n != name).ToList();
+                var copy = Ui.Button("Copy", () => Act(() => { LongshotSaves.Copy(p.BackupRoot, p.Profile, sl.Folder, account, targets[Math.Max(0, to.SelectedIndex)]); return $"{label} copied {to.SelectedItem}"; }), "small ghost");
+                copy.IsEnabled = busy == null;
+                buttons.Children.Add(copy); buttons.Children.Add(to);
+            }
+            Grid.SetColumn(buttons, 1); g.Children.Add(buttons);
+            list.Children.Add(Ui.Panel(g, "panel"));
+        }
+        page.Children.Add(list);
+
+        var backups = LongshotSaves.Backups(p.BackupRoot);
+        var bl = Ui.Stack(8, Ui.Text("BACKUPS", "h2"));
+        if (backups.Count == 0) bl.Children.Add(Ui.Text("None yet. Back up a slot above; one is also made before anything is written over.", "muted small"));
+        foreach (var b in backups.Take(40))
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            g.Children.Add(Ui.Stack(2, Ui.Text($"{new LongshotSlot(b.Slot, "", default, 0).Label} · {b.Label}", "h3"), Ui.Text($"{b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small")));
+            var into = new ComboBox { ItemsSource = LongshotSaves.SlotNames.Select(n => "into " + new LongshotSlot(n, "", default, 0).Label).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(LongshotSaves.SlotNames, b.Slot)), MinWidth = 120 };
+            var backup = b;
+            var restore = Ui.Button("Restore", () => Act(() => { LongshotSaves.Restore(p.BackupRoot, p.Profile, backup.Folder, Path.Combine(account, LongshotSaves.SlotNames[Math.Max(0, into.SelectedIndex)])); return $"Restored {into.SelectedItem}"; }), "small");
+            restore.IsEnabled = busy == null;
+            var right = Ui.Row(6, restore, into, Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
+            Grid.SetColumn(right, 1); g.Children.Add(right);
+            bl.Children.Add(Ui.Panel(g));
+        }
+        page.Children.Add(bl);
+        body.Content = page;
+    }
+
+    void Act(Func<string> work)
+    {
+        try { App.Main.Toast(work()); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { ErrorWindow.Show("Not done", e.Message); }
+        _ = Ls.P.RefreshAsync();
+        Draw();
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- settings
+
+public sealed class LsSettings : ViewBase
+{
+    readonly ContentControl body = new();
+    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
+    protected override void OnShown(object? arg) => Draw();
+
+    void Draw()
+    {
+        var p = Ls.P;
+        var page = Ui.Stack(16, Ui.Header("Saves & settings"));
+
+        var game = Ui.Stack(8, Ui.Text("LONGSHOT", "h2"));
+        game.Children.Add(Ui.Row(8, Ui.Text("Install", "faint small"), Ui.Text(p.Install != null ? Ui.ShortPath(p.Install) : "none chosen", "small mono")));
+        game.Children.Add(Ui.Row(8, Ui.Button("Choose on Play", () => App.Main.Go("launch"), "small ghost")));
+        var profiles = p.Profiles();
+        var prof = new ComboBox { ItemsSource = profiles.Select(Ui.ShortPath).ToList(), SelectedIndex = Math.Max(0, profiles.FindIndex(x => LongshotInstall.SamePath(x, p.Profile))), MinWidth = 320 };
+        prof.SelectionChanged += (_, _) => { if (prof.SelectedIndex >= 0) { p.SaveSettings(x => { x.Profile = profiles[prof.SelectedIndex]; x.SelectedAccount = null; }); _ = p.RefreshAsync(); } };
+        game.Children.Add(Ui.Row(8, Ui.Text("Profile", "faint small"), prof, Ui.Button("Add a profile folder…", AddProfile, "small ghost")));
+        game.Children.Add(Ls.Wrap("The profile is where Longshot keeps its settings, mods and saves. Play starts the game with it, and Save files works on its saves.", "faint small"));
+        page.Children.Add(Ui.Panel(game));
+
+        var look = Ui.Stack(8, Ui.Text("LOOK", "h2"), Ls.Wrap("Three original looks are proposed for Ocarina of Time. Pick the one you like: the window is drawn again in it."));
+        var themes = Ui.Row(8);
+        foreach (var t in LongshotLook.Themes)
+        {
+            var theme = t;
+            var b = Ui.Button(t.Name, () => { p.SaveSettings(x => x.Theme = theme.Id); App.ReloadLook(); }, t == LongshotLook.Current ? "small primary" : "small ghost");
+            themes.Children.Add(b);
+        }
+        look.Children.Add(themes);
+        page.Children.Add(Ui.Panel(look));
+
+        var opts = Ui.Stack(8, Ui.Text("PLAY", "h2"));
+        opts.Children.Add(Switch("Minimize Slate Companion when the game starts", p.Settings.MinimizeOnPlay, v => p.SaveSettings(x => x.MinimizeOnPlay = v)));
+        opts.Children.Add(Switch("Clear Skies for Longshot (needs a Clear Skies that supports it)", p.Settings.ClearSkiesLongshot, v => p.SaveSettings(x => x.ClearSkiesLongshot = v)));
+        page.Children.Add(Ui.Panel(opts));
+
+        var names = Ui.Stack(8, Ui.Text("NAMES FROM YOUR GAME", "h2"));
+        names.Children.Add(Ls.Wrap("Longshot can make a reference of your own game's names and texts on this computer. Slate Companion keeps it in its own folder and never shares it. The checklists work without it."));
+        names.Children.Add(Ui.Text(p.Names.Built ? $"Built: {p.Names.Count} names." : p.Names.State == "error" ? "Not built: " + p.Names.Message : p.Names.State == "building" ? p.Names.Message : "Not built.", "small"));
+        var build = Ui.Button(p.Names.Built ? "Build again" : "Build from your game", async () =>
+        {
+            if (Ls.Program == null) { ErrorWindow.Show("No Longshot install", "Choose your Longshot install on Play first."); return; }
+            Draw();
+            var why = await p.Names.BuildAsync(Ls.Program, p.Profile);
+            App.Main.Toast(why == null ? "Names built from your game" : "Names weren't built");
+            Draw();
+        }, "small");
+        build.IsEnabled = p.Names.State != "building";
+        names.Children.Add(build);
+        page.Children.Add(Ui.Panel(names));
+
+        var ticks = Ui.Stack(8, Ui.Text("YOUR TICKS", "h2"), Ui.Text($"{p.Manual.Count} ticked by hand.", "small"));
+        ticks.Children.Add(Ui.Button("Open the app's Longshot folder", () => ErrorWindow.OpenPath(p.Folder), "small ghost"));
+        page.Children.Add(Ui.Panel(ticks));
+
+        page.Children.Add(Ui.Panel(SettingsView.GamesPanel()));
+        body.Content = page;
+    }
+
+    static Control Switch(string text, bool on, Action<bool> set)
+    {
+        var sw = new ToggleSwitch { IsChecked = on, OnContent = "", OffContent = "" };
+        sw.IsCheckedChanged += (_, _) => set(sw.IsChecked == true);
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        g.Children.Add(Ls.Wrap(text, "small"));
+        Grid.SetColumn(sw, 1); g.Children.Add(sw);
+        return g;
+    }
+
+    async void AddProfile()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null) return;
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose a Longshot profile folder" });
+        var path = picked.FirstOrDefault()?.TryGetLocalPath();
+        if (path == null) return;
+        if (!LongshotInstall.IsProfile(path)) { ErrorWindow.Show("That isn't a Longshot profile", "A profile folder has profile.json or a saves folder."); return; }
+        Ls.P.SaveSettings(x => { if (!x.ExtraProfiles.Any(e => LongshotInstall.SamePath(e, path))) x.ExtraProfiles.Add(path); x.Profile = path; x.SelectedAccount = null; });
+        _ = Ls.P.RefreshAsync();
+        Draw();
+    }
+}

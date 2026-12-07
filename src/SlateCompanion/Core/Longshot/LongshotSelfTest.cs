@@ -1,0 +1,279 @@
+using System.Text.Json;
+
+namespace SlateCompanion.Longshot;
+
+/// <summary>
+/// --longshot-selftest [profile copy]: checks of the Longshot side on made-up trees (no game files: for CI), and,
+/// given a copy of a real profile, slot listing and a backup and restore on that copy. Never on the profile itself.
+/// --longshot-fake &lt;folder&gt;: a stand-in install (a script answering like Longshot: exit codes, "mod settings") and a
+/// profile with made-up saves, set as the app's Longshot (SLATECOMPANION_DATA), for --play-check.
+/// </summary>
+public static class LongshotSelfTest
+{
+    public static int Run(string[] args)
+    {
+        int pass = 0, fail = 0;
+        void Check(string what, bool ok) { if (ok) pass++; else fail++; Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); }
+        var work = Path.Combine(Path.GetTempPath(), "slate-longshot-selftest-" + Environment.ProcessId);
+        try
+        {
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            var (install, profile) = MakeFake(work);
+
+            // ---- install and profile
+            Check("install found by its manifest", LongshotInstall.IsInstall(install));
+            Check("its program", LongshotInstall.Program(install) != null);
+            Check("an install from a folder inside it", LongshotInstall.SamePath(LongshotInstall.InstallFor(Path.Combine(install, "builds")), install));
+            Check("a folder without a manifest isn't one", !LongshotInstall.IsInstall(profile));
+            Check("built: no until longshot_build.json", !LongshotInstall.Built(install));
+            File.WriteAllText(Path.Combine(install, "builds", "default", "longshot_build.json"), "{}");
+            Check("built: yes with it", LongshotInstall.Built(install));
+            File.WriteAllText(Path.Combine(install, "builds", "default", "longshot_version.txt"), "version=v4.0.0\nsource=v4.0.0 (source 0)\n");
+            Check("version from longshot_version.txt", LongshotInstall.Version(install) == "4.0.0");
+            var other = Path.Combine(work, "NotLongshot");
+            Directory.CreateDirectory(other);
+            File.WriteAllText(Path.Combine(other, "recomplauncher.json"), "{\"name\":\"Something else\"}");
+            File.WriteAllText(Path.Combine(other, OperatingSystem.IsWindows() ? "Longshot.exe" : "Longshot"), "");
+            Check("another game's manifest isn't Longshot", !LongshotInstall.IsInstall(other));
+            Check("the profile is one", LongshotInstall.IsProfile(profile));
+            Check("{config} filled in", LongshotInstall.Expand("{config}/Longshot", null) == Path.GetFullPath(Path.Combine(LongshotInstall.ConfigFolder(), "Longshot")));
+            Check("{install} needs an install", LongshotInstall.Expand("{install}/builds", null) == null);
+            var root = LongshotInstall.SaveRoot(profile, install);
+            Check("saves: the manifest's first folder that exists", LongshotInstall.SamePath(root, Path.Combine(profile, "saves", "save")));
+            var bare = Path.Combine(work, "bare-profile");
+            Directory.CreateDirectory(bare);
+            Check("saves: a profile without saves gets the manifest's last folder", LongshotInstall.SamePath(LongshotInstall.SaveRoot(bare, install), Path.Combine(bare, "saves", "save")));
+            foreach (var code in new[] { 120, 121, 123 }) Check($"exit code {code} explained", LongshotInstall.ExitMessage(code) != null);
+            Check("other exit codes aren't", LongshotInstall.ExitMessage(1) == null);
+
+            // ---- saves
+            var accounts = LongshotSaves.Accounts(root);
+            Check("two save ids", accounts.Count == 2);
+            var acc = accounts[0];
+            var slots = LongshotSaves.Slots(acc);
+            Check("three slots in the first", slots.Count == 3 && slots[0].Name == "slot_00");
+            Check("slot_00 is Slot 1", slots[0].Label == "Slot 1");
+
+            // ---- locks
+            var lockFile = Path.Combine(profile, ".longshot.lock");
+            Check("lock files there but not held: not busy", LongshotLocks.Busy(profile) == null && !LongshotLocks.Running(profile));
+            using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Check("held .longshot.lock: busy", LongshotLocks.Busy(profile) != null);
+                Check("held .longshot.lock: running", LongshotLocks.Running(profile));
+            }
+            Check("released: not busy", LongshotLocks.Busy(profile) == null);
+            var workLock = Path.Combine(profile, "saves", "save-work", Path.GetFileName(acc) + ".lock");
+            using (new FileStream(workLock, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check("held save-work lock: busy", LongshotLocks.Busy(profile) != null);
+            using (new FileStream(Path.Combine(profile, ".longshot-save-transfer.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check("held save-transfer lock: busy", LongshotLocks.Busy(profile) != null);
+            File.WriteAllText(Path.Combine(profile, ".longshot.pid"), "999999999");
+            Check("a pid file of no process: not busy", LongshotLocks.Busy(profile) == null);
+            File.WriteAllText(Path.Combine(profile, ".longshot.pid"), Environment.ProcessId.ToString());
+            Check("a pid file of this (not Longshot) process: not busy", LongshotLocks.Busy(profile) == null);
+            File.Delete(Path.Combine(profile, ".longshot.pid"));
+
+            // ---- backup, restore, copy
+            var backups = Path.Combine(work, "app", "backups");
+            var b = LongshotSaves.Backup(backups, slots[0].Folder, "manual");
+            Check("backup: same files", SameFiles(slots[0].Folder, b));
+            var listed = LongshotSaves.Backups(backups);
+            Check("backup listed as Manual", listed.Count == 1 && listed[0].Label == "Manual" && listed[0].Slot == "slot_00" && listed[0].Account == Path.GetFileName(acc));
+            var slot2 = Path.Combine(acc, "slot_02");
+            var before = File.ReadAllBytes(Path.Combine(slot2, "progress.sav"));
+            using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                bool refused = false;
+                try { LongshotSaves.Restore(backups, profile, b, slot2); } catch (IOException) { refused = true; }
+                Check("restore refused while Longshot holds the profile", refused && File.ReadAllBytes(Path.Combine(slot2, "progress.sav")).SequenceEqual(before));
+            }
+            LongshotSaves.Restore(backups, profile, b, slot2);
+            Check("restore: the slot now has the backup's files", SameFiles(b, slot2));
+            Check("restore: what was there was backed up first", LongshotSaves.Backups(backups).Any(x => x.Label == "Before restore" && File.ReadAllBytes(Path.Combine(x.Folder, "progress.sav")).SequenceEqual(before)));
+            Check("restore: no work folders left", !Directory.Exists(slot2 + ".restoring") && !Directory.Exists(slot2 + ".old"));
+            LongshotSaves.Copy(backups, profile, slots[1].Folder, acc, "slot_05");
+            Check("copy into an empty slot", SameFiles(slots[1].Folder, Path.Combine(acc, "slot_05")));
+            bool same = false; try { LongshotSaves.Copy(backups, profile, slots[1].Folder, acc, "slot_01"); } catch (IOException) { same = true; }
+            Check("copy onto itself refused", same);
+            bool notSlot = false; try { LongshotSaves.Restore(backups, profile, work, slot2); } catch (InvalidDataException) { notSlot = true; }
+            Check("a folder without progress.sav refused", notSlot);
+            Check("account and option files untouched", File.Exists(Path.Combine(acc, "account.sav")) && File.Exists(Path.Combine(acc, "option.sav")));
+
+            // ---- graphics rows (read only; set through Longshot)
+            var toml = LongshotGraphics.ParseToml(Path.Combine(profile, "settings", "settings.toml"));
+            Check("settings.toml read", toml.GetValueOrDefault(("system/hdr", "hdr")) == "native" && toml.GetValueOrDefault(("system/graphics", "fullscreen")) == "true");
+            var list = LongshotGraphics.ParseList("hdr = 2\nhdr_peak_brightness = 1000 (default)\n").ToList();
+            Check("mod settings lines read", list.Count == 2 && list[1] is ("hdr_peak_brightness", "1000", true));
+            var program = LongshotInstall.Program(install)!;
+            var rows = LongshotGraphics.Read(program, profile);
+            Check("rows: from Longshot and the file", rows.Any(r => r.Key == "hdr_paper_white" && r.Value == "203" && r.IsDefault) && rows.Any(r => r.Key == "hdr" && r.Value == "native" && !r.IsDefault));
+            Check("a value Longshot refuses: its reason", LongshotGraphics.Set(program, profile, "system/hdr", "hdr_contrast", "bogus") is { } why && why.Contains("number"));
+            Check("a value it takes", LongshotGraphics.Set(program, profile, "system/hdr", "hdr_contrast", "150") == null);
+            using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check("no change while the game holds the profile", LongshotGraphics.Set(program, profile, "system/hdr", "hdr_contrast", "150") != null);
+            Check("the settings file is never written by Slate", File.ReadAllText(Path.Combine(profile, "settings", "settings.toml")).Contains("hdr_contrast = 155"));
+
+            // ---- checklists
+            var c = OotChecklists.Load(Path.Combine(AppContext.BaseDirectory, "Data", "longshot", "checklists.json"));
+            Check("four checklist groups", c.Groups.Length == 4 && c.Groups.Select(g => g.Id).Order().SequenceEqual(new[] { "armor", "koroks", "quests", "shrines" }));
+            int Count(string id) => c.All().Count(x => x.list.Id == id);
+            Check("100 Gold Skulltulas", Count("gs") == 100);
+            Check("36 Pieces of Heart", Count("poh") == 36);
+            Check("8 Heart Containers", Count("hc") == 8);
+            Check("12 songs and the Scarecrow's", Count("song") == 13);
+            Check("6 Great Fairies", Count("gf") == 6);
+            var keys = c.All().Select(x => x.list.Key(x.entry)).ToList();
+            Check("every tick key unique", keys.Count == keys.Distinct().Count());
+
+            // ---- ticks and names
+            var app = Path.Combine(work, "app");
+            using (var p = new LongshotProgress(app)) { p.ToggleManual(keys[0]); p.SetMany(keys.Skip(1).Take(3), true); }
+            using (var p = new LongshotProgress(app)) Check("ticks kept", p.IsDone(keys[0]) && p.IsDone(keys[3]) && !p.IsDone(keys[4]) && !p.FromSave(keys[0]));
+            var names = new LongshotNames(Path.Combine(work, "names"));
+            Directory.CreateDirectory(names.Folder);
+            File.WriteAllText(names.DataFile, "{\"lists\":{\"items\":[{\"id\":\"item_a\",\"name\":\"Made-up item\"},{\"id\":\"item_b\"}]}}");
+            Check("names: indexed from a made-up reference", names.Name("item_a") == "Made-up item" && names.Name("item_b") == null && names.Count == 1);
+
+            // ---- a copy of a real profile (optional)
+            if (args.Length >= 2) RealProfile(args[1], work, Check);
+        }
+        catch (Exception e) { fail++; Console.WriteLine("FAIL " + e); }
+        finally { try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception) { } }
+        Console.WriteLine($"{pass} passed, {fail} failed");
+        return fail == 0 ? 0 : 1;
+    }
+
+    static void RealProfile(string copy, string work, Action<string, bool> check)
+    {
+        copy = Path.GetFullPath(copy);
+        if (LongshotInstall.DefaultProfiles().Any(d => LongshotInstall.SamePath(d, copy)) || copy.Contains(Path.DirectorySeparatorChar + ".config" + Path.DirectorySeparatorChar + "Longshot", StringComparison.Ordinal))
+        {
+            check("refuses the real profile: give a copy of it", false);
+            return;
+        }
+        var root = LongshotInstall.SaveRoot(copy, null);
+        var accounts = LongshotSaves.Accounts(root);
+        check($"copy: {accounts.Count} save id(s)", accounts.Count > 0);
+        if (accounts.Count == 0) return;
+        var slots = LongshotSaves.Slots(accounts[0]);
+        check($"copy: {slots.Count} slot(s)", slots.Count > 0);
+        check("copy: not busy (no Longshot holds it)", LongshotLocks.Busy(copy) == null);
+        if (slots.Count == 0) return;
+        var backups = Path.Combine(work, "real-backups");
+        var b = LongshotSaves.Backup(backups, slots[0].Folder, "manual");
+        check("copy: backup same as the slot", SameFiles(slots[0].Folder, b));
+        var target = Path.Combine(accounts[0], slots.Count < 6 ? LongshotSaves.SlotNames.First(n => slots.All(s => s.Name != n)) : slots[^1].Name);
+        LongshotSaves.RestoreUnchecked(backups, b, target);
+        check($"copy: restored into {Path.GetFileName(target)}", SameFiles(b, target));
+    }
+
+    static bool SameFiles(string a, string b)
+    {
+        var fa = Directory.GetFiles(a).Select(Path.GetFileName).Order().ToList();
+        var fb = Directory.GetFiles(b).Select(Path.GetFileName).Order().ToList();
+        return fa.SequenceEqual(fb) && fa.All(f => File.ReadAllBytes(Path.Combine(a, f!)).SequenceEqual(File.ReadAllBytes(Path.Combine(b, f!))));
+    }
+
+    /// <summary>
+    /// A stand-in install (recomplauncher.json and a script for Longshot: "mod settings" answers like it, Play exits with
+    /// the code in its exitcode file and writes its arguments to args.txt) and a profile with made-up saves.
+    /// </summary>
+    public static (string install, string profile) MakeFake(string folder)
+    {
+        var install = Path.Combine(folder, "Recomp Library", "longshot");
+        var profile = Path.Combine(folder, "config", "Longshot");
+        Directory.CreateDirectory(Path.Combine(install, "builds", "default"));
+        File.WriteAllText(Path.Combine(install, "recomplauncher.json"), JsonSerializer.Serialize(new
+        {
+            format = 1, name = "Longshot",
+            start = new { program = new[] { "Longshot.exe", "Longshot" }, args = new[] { "--profile", "{config}/Longshot" } },
+            folders = new { saves = new object[] { new { path = "{config}/Longshot/saves/save", @if = "{config}/Longshot/saves/save" }, new { path = "{local}/longshot/save", @if = "{local}/longshot/save" }, new { path = "{config}/Longshot/saves/save" } } },
+        }));
+        File.WriteAllText(Path.Combine(install, "exitcode"), "0");
+        if (OperatingSystem.IsWindows())
+        {
+            File.WriteAllText(Path.Combine(install, "Longshot.cmd"), string.Join("\r\n",
+                "@echo off",
+                "echo %* >> \"%~dp0args.txt\"",
+                "if \"%3\"==\"mod\" goto mod",
+                "set /p code=<\"%~dp0exitcode\"",
+                "exit /b %code%",
+                ":mod",
+                "if \"%6\"==\"--set\" goto set",
+                "if \"%5\"==\"system/hdr\" (echo hdr = 2& echo hdr_paper_white = 203 ^(default^)& echo hdr_contrast = 155) else (echo fullscreen = true& echo resolution = 1 ^(default^))",
+                "exit /b 0",
+                ":set",
+                "if \"%8\"==\"bogus\" (echo mod settings: system/hdr: hdr_contrast ^(a slider^): a number from 50 to 200 1>&2& exit /b 2)",
+                "exit /b 0", ""));
+        }
+        else
+        {
+            var sh = Path.Combine(install, "Longshot");
+            File.WriteAllText(sh, string.Join("\n",
+                "#!/bin/sh",
+                "d=$(dirname \"$0\")",
+                "echo \"$@\" >> \"$d/args.txt\"",
+                "if [ \"$3\" = mod ] && [ \"$4\" = settings ]; then",
+                "  if [ \"$6\" = --set ]; then",
+                "    case \"$7\" in *=bogus) echo 'mod settings: system/hdr: hdr_contrast (a slider): a number from 50 to 200' >&2; exit 2;; esac; exit 0; fi",
+                "  if [ \"$5\" = system/hdr ]; then printf 'hdr = 2\\nhdr_paper_white = 203 (default)\\nhdr_contrast = 155\\n'; else printf 'fullscreen = true\\nresolution = 1 (default)\\n'; fi",
+                "  exit 0",
+                "fi",
+                "sleep 1",
+                "exit $(cat \"$d/exitcode\" 2>/dev/null || echo 0)", ""));
+            File.SetUnixFileMode(sh, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute);
+        }
+
+        Directory.CreateDirectory(Path.Combine(profile, "settings"));
+        File.WriteAllText(Path.Combine(profile, "profile.json"), "{\"v\":1,\"name\":\"Default\"}");
+        File.WriteAllText(Path.Combine(profile, "settings", "settings.toml"),
+            "# made up for the self-test\n\n[\"system/graphics\"]\nfullscreen = true\nreshade_preset = \"system/reshade-presets:clarity-base\"\n\n[\"system/hdr\"]\nhdr = \"native\"\nhdr_contrast = 155\n");
+        foreach (var f in new[] { ".longshot.lock", ".longshot-save-transfer.lock", ".longshot-edit.lock" }) File.WriteAllText(Path.Combine(profile, f), "");
+        var rng = new Random(7);
+        var ids = new[] { "00000000000000000000000000000a01", "00000000000000000000000000000b02" };
+        Directory.CreateDirectory(Path.Combine(profile, "saves", "save-work"));
+        foreach (var id in ids)
+        {
+            var acc = Path.Combine(profile, "saves", "save", id);
+            Directory.CreateDirectory(acc);
+            File.WriteAllBytes(Path.Combine(acc, "account.sav"), Fake(rng, 64));
+            File.WriteAllBytes(Path.Combine(acc, "option.sav"), Fake(rng, 64));
+            File.WriteAllText(Path.Combine(profile, "saves", "save-work", id + ".lock"), "");
+            foreach (var slot in new[] { "slot_00", "slot_01", "slot_02" })
+            {
+                var s = Path.Combine(acc, slot);
+                Directory.CreateDirectory(s);
+                File.WriteAllBytes(Path.Combine(s, "progress.sav"), Fake(rng, 4096));
+                File.WriteAllBytes(Path.Combine(s, "caption.sav"), Fake(rng, 1024));
+            }
+        }
+        return (install, profile);
+    }
+
+    /// <summary>A made-up file: the saves' header shape (magic, size) and random bytes. Nothing of a real save.</summary>
+    static byte[] Fake(Random rng, int size)
+    {
+        var b = new byte[size];
+        rng.NextBytes(b);
+        byte[] head = [0x04, 0x03, 0x02, 0x01, 0xeb, 0x80, 0x2d, 0x00];
+        head.CopyTo(b, 0);
+        BitConverter.GetBytes(size - 0x30).CopyTo(b, 8);
+        return b;
+    }
+
+    /// <summary>--longshot-fake &lt;folder&gt;: the stand-in made and set as this data folder's Longshot (install and profile).</summary>
+    public static int Fake(string[] args)
+    {
+        var (install, profile) = MakeFake(Path.GetFullPath(args[1]));
+        var store = new Store();
+        using var p = new LongshotProgress(store.Folder);
+        p.SaveSettings(x => { x.InstallFolder = install; x.Profile = profile; });
+        var st = store.LoadSettings();
+        st.Games = [.. (st.Games ?? []).Append("longshot").Distinct()];
+        store.SaveSettings(st);
+        Console.WriteLine(install);
+        Console.WriteLine(profile);
+        return 0;
+    }
+}

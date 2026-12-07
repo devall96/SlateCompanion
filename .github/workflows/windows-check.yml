@@ -33,6 +33,24 @@ jobs:
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }
 
+      - name: Longshot self-test (made-up saves and a stand-in script, no game)
+        shell: pwsh
+        run: |
+          $env:SLATECOMPANION_DATA = "$PWD\selftest-longshot"; $env:SLATECOMPANION_FAKE_GAMES = '1'
+          $p = Start-Process publish\SlateCompanion.exe -ArgumentList '--longshot-selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput longshot-selftest.txt
+          Get-Content longshot-selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Longshot Play screen (a stand-in script for its exit codes)
+        shell: pwsh
+        run: |
+          $env:SLATECOMPANION_DATA = "$PWD\play-longshot"; $env:SLATECOMPANION_FAKE_GAMES = '1'
+          Start-Process publish\SlateCompanion.exe -ArgumentList '--longshot-fake', "`"$PWD\fake-longshot`"" -NoNewWindow -Wait
+          Start-Process publish\SlateCompanion.exe -ArgumentList '--longshot', '--play-check', "`"$PWD\play-shots`"" -Wait -RedirectStandardOutput play-longshot.txt
+          $out = Get-Content play-longshot.txt -Raw
+          $out
+          if (-not $out.Contains('play-check: all passed')) { exit 1 }
+
       - name: Cooking self-test
         shell: pwsh
         run: |
@@ -92,7 +110,7 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          foreach ($g in 'botw', 'totk') {
+          foreach ($g in 'botw', 'totk', 'longshot') {
             $env:SLATECOMPANION_DATA = "$PWD\profile-$g"
             $p = Start-Process publish\SlateCompanion.exe -ArgumentList "--$g" -PassThru
             Start-Sleep -Seconds 15

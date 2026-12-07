@@ -44,6 +44,10 @@ public static class Program
         if (args.Length >= 3 && args[0] == "--totk-build") return Totk.TotkProbe.Build(args);
         // --totk-selftest [totk data folder] [profile folder]: checks of the TOTK readers (no game files needed without arguments)
         if (args.Length >= 1 && args[0] == "--totk-selftest") return Totk.TotkSelfTest.Run(args);
+        // --longshot-selftest [copy of a Longshot profile]: checks of the Longshot side on made-up trees (no game files needed)
+        if (args.Length >= 1 && args[0] == "--longshot-selftest") return Longshot.LongshotSelfTest.Run(args);
+        // --longshot-fake <folder>: a stand-in Longshot (a script) and profile, set as this data folder's (for --play-check)
+        if (args.Length >= 2 && args[0] == "--longshot-fake") return Longshot.LongshotSelfTest.Fake(args);
         // --cooking-selftest: the Breath of the Wild cooking pot against its recorded in-game results
         if (args.Length >= 1 && args[0] == "--cooking-selftest")
         {

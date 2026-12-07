@@ -1,0 +1,280 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace SlateCompanion.Longshot;
+
+/// <summary>
+/// Longshot (Ocarina of Time, the Switch 2 game recompiled for PC): its install, found by its launcher manifest
+/// (recomplauncher.json, "name": "Longshot"), and its profiles (a folder with profile.json, settings/, saves/ and the
+/// lock files the game holds while it runs). The manifest's {config} and {local} folders, and its "folders" lists,
+/// give the order places are tried in. Nothing here writes to the install or a profile.
+/// </summary>
+public static class LongshotInstall
+{
+    const string Manifest = "recomplauncher.json";
+
+    static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>The manifest's {config}: XDG_CONFIG_HOME or ~/.config; on Windows the roaming AppData folder.</summary>
+    public static string ConfigFolder()
+    {
+        if (OperatingSystem.IsWindows()) return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var x = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        return !string.IsNullOrEmpty(x) && Path.IsPathRooted(x) ? x : Path.Combine(Home, ".config");
+    }
+
+    /// <summary>The manifest's {local}: XDG_DATA_HOME or ~/.local/share; on Windows the local AppData folder.</summary>
+    public static string LocalFolder()
+    {
+        if (OperatingSystem.IsWindows()) return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var x = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        return !string.IsNullOrEmpty(x) && Path.IsPathRooted(x) ? x : Path.Combine(Home, ".local", "share");
+    }
+
+    /// <summary>
+    /// The profile Longshot uses when started as the manifest says (--profile {config}/Longshot). On Windows the
+    /// local AppData folder is tried too, in case the launcher's {config} is that one.
+    /// </summary>
+    public static List<string> DefaultProfiles()
+    {
+        var r = new List<string> { Path.Combine(ConfigFolder(), "Longshot") };
+        if (OperatingSystem.IsWindows()) r.Add(Path.Combine(LocalFolder(), "Longshot"));
+        return r;
+    }
+
+    /// <summary>A manifest path with its {config}, {local} and {install} filled in (other placeholders: null).</summary>
+    public static string? Expand(string template, string? install)
+    {
+        var s = template.Replace("{config}", ConfigFolder()).Replace("{local}", LocalFolder());
+        if (s.Contains("{install}")) { if (install == null) return null; s = s.Replace("{install}", install); }
+        if (s.Contains('{')) return null;
+        return Path.GetFullPath(s.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>A Longshot install: recomplauncher.json naming Longshot, next to its program.</summary>
+    public static bool IsInstall(string? dir)
+    {
+        if (dir == null) return false;
+        try
+        {
+            var m = Path.Combine(dir, Manifest);
+            if (!File.Exists(m) || Program(dir) == null) return false;
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(m));
+            return doc.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() == "Longshot";
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>The game has been built from the player's copy (builds/default/longshot_build.json is there).</summary>
+    public static bool Built(string? dir) => dir != null && File.Exists(Path.Combine(dir, "builds", "default", "longshot_build.json"));
+
+    /// <summary>The program the manifest starts: Longshot.exe on Windows, Longshot elsewhere.</summary>
+    public static string? Program(string? dir)
+    {
+        if (dir == null) return null;
+        // (SLATECOMPANION_FAKE_GAMES=1: the tests' stand-in, a Longshot.cmd script, counts on Windows)
+        foreach (var n in OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable("SLATECOMPANION_FAKE_GAMES") == "1" ? new[] { "Longshot.exe", "Longshot.cmd" } : ["Longshot.exe"] : ["Longshot", "Longshot.exe"])
+            if (File.Exists(Path.Combine(dir, n))) return Path.Combine(dir, n);
+        return null;
+    }
+
+    /// <summary>The install folder for a path the player chose (the folder, its program, or a folder inside it).</summary>
+    public static string? InstallFor(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (File.Exists(path)) path = Path.GetDirectoryName(path);
+        for (var d = path; d != null; d = Path.GetDirectoryName(d))
+            if (IsInstall(d)) return d;
+        return null;
+    }
+
+    /// <summary>The version the install's builder reports in its build folder (longshot_version.txt), or null.</summary>
+    public static string? Version(string? dir)
+    {
+        try
+        {
+            var f = dir == null ? null : Path.Combine(dir, "builds", "default", "longshot_version.txt");
+            if (f == null || !File.Exists(f)) return null;
+            // "version=v4.0.0" (key=value lines); an older file may hold the version alone
+            var lines = File.ReadLines(f).Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var v = lines.FirstOrDefault(l => l.StartsWith("version=", StringComparison.Ordinal))?["version=".Length..] ?? (lines.FirstOrDefault() is { } first && !first.Contains('=') ? first : null);
+            v = v?.TrimStart('v');
+            return string.IsNullOrEmpty(v) ? null : v.Length > 40 ? v[..40] : v;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>
+    /// Longshot installs on this computer: the one set, then Recomp Launcher's library and a walk of the usual places
+    /// (Games, Desktop, Downloads, Documents, other drives).
+    /// </summary>
+    public static List<string> FindInstalls(string? current, TimeSpan budget)
+    {
+        var r = new List<string>();
+        void Add(string? d) { if (IsInstall(d) && !r.Contains(Path.GetFullPath(d!), StringComparer.OrdinalIgnoreCase)) r.Add(Path.GetFullPath(d!)); }
+        Add(current);
+        foreach (var d in GameSearch.Walk(GameSearch.CommonFolders(), IsInstall, budget)) Add(d);
+        return r;
+    }
+
+    /// <summary>A profile folder: profile.json, or a settings or saves folder the game made.</summary>
+    public static bool IsProfile(string? dir) => dir != null && Directory.Exists(dir)
+        && (File.Exists(Path.Combine(dir, "profile.json")) || Directory.Exists(Path.Combine(dir, "saves")) || File.Exists(Path.Combine(dir, ".longshot.lock")));
+
+    /// <summary>
+    /// Where a profile keeps its saves (the folder with one folder per save id): the manifest's "folders"."saves" list,
+    /// first one whose "if" exists, read as for that profile. Falls back to &lt;profile&gt;/saves/save.
+    /// </summary>
+    public static string SaveRoot(string profile, string? install)
+    {
+        var defaultProfile = DefaultProfiles().Any(p => SamePath(p, profile));
+        foreach (var (path, cond) in ManifestSaveFolders(install))
+        {
+            // the manifest names the default profile ({config}/Longshot): another profile has the same layout under it
+            string? Local(string t)
+            {
+                if (t.StartsWith("{config}/Longshot", StringComparison.Ordinal)) return Path.GetFullPath(Path.Combine(profile, t["{config}/Longshot".Length..].TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+                return defaultProfile ? Expand(t, install) : null;  // ({local}/longshot is only the default profile's older place)
+            }
+            var p = Local(path);
+            if (p == null) continue;
+            if (cond == null) return p;
+            if (Local(cond) is { } c && Directory.Exists(c)) return p;
+        }
+        return Path.Combine(profile, "saves", "save");
+    }
+
+    static readonly (string path, string? cond)[] DefaultSaveFolders =
+    [
+        ("{config}/Longshot/saves/save", "{config}/Longshot/saves/save"),
+        ("{local}/longshot/save", "{local}/longshot/save"),
+        ("{config}/Longshot/save", "{config}/Longshot/save"),
+        ("{config}/Longshot/saves/save", null),
+    ];
+
+    static List<(string path, string? cond)> ManifestSaveFolders(string? install)
+    {
+        try
+        {
+            var m = install == null ? null : Path.Combine(install, Manifest);
+            if (m == null || !File.Exists(m)) return [.. DefaultSaveFolders];
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(m));
+            if (!doc.RootElement.TryGetProperty("folders", out var f) || !f.TryGetProperty("saves", out var s) || s.ValueKind != JsonValueKind.Array) return [.. DefaultSaveFolders];
+            var r = new List<(string, string?)>();
+            foreach (var e in s.EnumerateArray())
+                if (e.TryGetProperty("path", out var p) && p.GetString() is { } ps)
+                    r.Add((ps, e.TryGetProperty("if", out var c) ? c.GetString() : null));
+            return r.Count > 0 ? r : [.. DefaultSaveFolders];
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException) { return [.. DefaultSaveFolders]; }
+    }
+
+    public static bool SamePath(string? a, string? b) => a != null && b != null
+        && string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    /// <summary>What an exit code of Longshot's means, in plain words (null: not one it explains).</summary>
+    public static string? ExitMessage(int code) => code switch
+    {
+        120 => "Longshot isn't built yet. Open Recomp Launcher's page for the game and run Easy Setup: it builds the game from your own copy (10 to 20 minutes the first time).",
+        121 => "Longshot couldn't build or update the game, or start it. The reason is in its update log (builds/default/logs/longshot_update.log in the game's folder).",
+        123 => "Longshot is already running for this profile. Close the game, or wait for its build to finish, then press Play again.",
+        _ => null,
+    };
+
+    /// <summary>The command that starts the game: &lt;program&gt; --profile &lt;profile&gt;, from the install folder.</summary>
+    public static ProcessStartInfo StartInfo(string program, string profile)
+    {
+        var psi = new ProcessStartInfo(program) { WorkingDirectory = Path.GetDirectoryName(program)!, UseShellExecute = false };
+        psi.ArgumentList.Add("--profile");
+        psi.ArgumentList.Add(profile);
+        return psi;
+    }
+}
+
+/// <summary>
+/// Is Longshot using a profile? Its lock files (.longshot.lock, .longshot-save-transfer.lock and the save-work
+/// folder's *.lock) are always there; only a held lock counts. Held means: on Linux a lock on the file in /proc/locks
+/// (flock or POSIX) by another process, or a lock this process can't take; on Windows the file can't be opened
+/// alone. Plus .longshot.pid naming a live Longshot process.
+/// </summary>
+public static class LongshotLocks
+{
+    public static IEnumerable<string> LockFiles(string profile)
+    {
+        yield return Path.Combine(profile, ".longshot.lock");
+        yield return Path.Combine(profile, ".longshot-save-transfer.lock");
+        var work = Path.Combine(profile, "saves", "save-work");
+        string[] more = [];
+        try { if (Directory.Exists(work)) more = Directory.GetFiles(work, "*.lock"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        foreach (var f in more) yield return f;
+    }
+
+    /// <summary>Why the profile's saves must not be touched now (Longshot runs, or holds a lock), or null.</summary>
+    public static string? Busy(string? profile)
+    {
+        if (profile == null) return null;
+        if (RunningPid(profile) is int pid) return $"Longshot is running for this profile (process {pid}): close the game first, so it doesn't write over the change.";
+        foreach (var f in LockFiles(profile))
+            if (Held(f)) return $"Longshot holds {Path.GetFileName(f)} in this profile (the game or its builder is using it): close it and try again.";
+        return null;
+    }
+
+    public static bool Running(string? profile) => profile != null && (RunningPid(profile) != null || Held(Path.Combine(profile, ".longshot.lock")));
+
+    /// <summary>The process .longshot.pid names, if it is alive and is Longshot's.</summary>
+    public static int? RunningPid(string profile)
+    {
+        try
+        {
+            var f = Path.Combine(profile, ".longshot.pid");
+            if (!File.Exists(f) || !int.TryParse(File.ReadAllText(f).Trim(), out var pid) || pid <= 0 || pid == Environment.ProcessId) return null;
+            using var p = Process.GetProcessById(pid);
+            if (p.HasExited) return null;
+            return p.ProcessName.Contains("longshot", StringComparison.OrdinalIgnoreCase) ? pid : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
+    }
+
+    /// <summary>Someone holds a lock on this file (a missing file is not held).</summary>
+    public static bool Held(string file)
+    {
+        if (!File.Exists(file)) return false;
+        try
+        {
+            // .NET takes an advisory lock as it opens (shared here): a Longshot holding the file alone makes this fail
+            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, OperatingSystem.IsWindows() ? FileShare.None : FileShare.ReadWrite);
+            if (OperatingSystem.IsLinux() && HeldInProcLocks(fs)) return true;
+            if (OperatingSystem.IsWindows())
+            {
+                try { fs.Lock(0, 1); fs.Unlock(0, 1); }
+                catch (IOException) { return true; }
+            }
+            return false;
+        }
+        catch (IOException) { return true; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Linux: a lock on the open file's inode by another process, in /proc/locks (POSIX or flock).</summary>
+    static bool HeldInProcLocks(FileStream fs)
+    {
+        try
+        {
+            var fd = fs.SafeFileHandle.DangerousGetHandle().ToInt64();
+            var info = File.ReadAllLines($"/proc/self/fdinfo/{fd}");
+            var ino = info.FirstOrDefault(l => l.StartsWith("ino:", StringComparison.Ordinal))?[4..].Trim();
+            if (ino == null) return false;
+            var me = Environment.ProcessId.ToString();
+            foreach (var line in File.ReadLines("/proc/locks"))
+            {
+                // "1: POSIX  ADVISORY  WRITE 3683 103:02:64752218 0 EOF" (a "->" line is one waiting)
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 6 || parts[1] == "->") continue;
+                var id = parts[5].Split(':');
+                if (id.Length == 3 && id[2] == ino && parts[4] != me) return true;
+            }
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+}

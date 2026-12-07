@@ -1,0 +1,1821 @@
+{
+ "note": "Slate Companion's own checklists for Ocarina of Time (the Remake that Longshot recompiles). Written by hand: no game text or art. Entries marked verify aren't confirmed for the Remake yet.",
+ "groups": [
+  {
+   "id": "koroks",
+   "title": "Gold Skulltulas & hearts",
+   "lists": [
+    {
+     "id": "gs",
+     "title": "Gold Skulltulas",
+     "items": [
+      {
+       "id": "gs-kokiri-forest-1",
+       "name": "Kokiri Forest — Gold Skulltula 1 of 3",
+       "where": "Kokiri Forest",
+       "verify": true
+      },
+      {
+       "id": "gs-kokiri-forest-2",
+       "name": "Kokiri Forest — Gold Skulltula 2 of 3",
+       "where": "Kokiri Forest",
+       "verify": true
+      },
+      {
+       "id": "gs-kokiri-forest-3",
+       "name": "Kokiri Forest — Gold Skulltula 3 of 3",
+       "where": "Kokiri Forest",
+       "verify": true
+      },
+      {
+       "id": "gs-lost-woods-1",
+       "name": "Lost Woods — Gold Skulltula 1 of 3",
+       "where": "Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "gs-lost-woods-2",
+       "name": "Lost Woods — Gold Skulltula 2 of 3",
+       "where": "Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "gs-lost-woods-3",
+       "name": "Lost Woods — Gold Skulltula 3 of 3",
+       "where": "Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "gs-sacred-forest-meadow-1",
+       "name": "Sacred Forest Meadow — Gold Skulltula 1 of 1",
+       "where": "Sacred Forest Meadow",
+       "verify": true
+      },
+      {
+       "id": "gs-hyrule-field-1",
+       "name": "Hyrule Field — Gold Skulltula 1 of 2",
+       "where": "Hyrule Field",
+       "verify": true
+      },
+      {
+       "id": "gs-hyrule-field-2",
+       "name": "Hyrule Field — Gold Skulltula 2 of 2",
+       "where": "Hyrule Field",
+       "verify": true
+      },
+      {
+       "id": "gs-market-1",
+       "name": "Market — Gold Skulltula 1 of 1",
+       "where": "Market",
+       "verify": true
+      },
+      {
+       "id": "gs-hyrule-castle-1",
+       "name": "Hyrule Castle — Gold Skulltula 1 of 2",
+       "where": "Hyrule Castle",
+       "verify": true
+      },
+      {
+       "id": "gs-hyrule-castle-2",
+       "name": "Hyrule Castle — Gold Skulltula 2 of 2",
+       "where": "Hyrule Castle",
+       "verify": true
+      },
+      {
+       "id": "gs-outside-ganon-s-castle-1",
+       "name": "Outside Ganon's Castle — Gold Skulltula 1 of 1",
+       "where": "Outside Ganon's Castle",
+       "verify": true
+      },
+      {
+       "id": "gs-lon-lon-ranch-1",
+       "name": "Lon Lon Ranch — Gold Skulltula 1 of 4",
+       "where": "Lon Lon Ranch",
+       "verify": true
+      },
+      {
+       "id": "gs-lon-lon-ranch-2",
+       "name": "Lon Lon Ranch — Gold Skulltula 2 of 4",
+       "where": "Lon Lon Ranch",
+       "verify": true
+      },
+      {
+       "id": "gs-lon-lon-ranch-3",
+       "name": "Lon Lon Ranch — Gold Skulltula 3 of 4",
+       "where": "Lon Lon Ranch",
+       "verify": true
+      },
+      {
+       "id": "gs-lon-lon-ranch-4",
+       "name": "Lon Lon Ranch — Gold Skulltula 4 of 4",
+       "where": "Lon Lon Ranch",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-1",
+       "name": "Kakariko Village — Gold Skulltula 1 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-2",
+       "name": "Kakariko Village — Gold Skulltula 2 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-3",
+       "name": "Kakariko Village — Gold Skulltula 3 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-4",
+       "name": "Kakariko Village — Gold Skulltula 4 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-5",
+       "name": "Kakariko Village — Gold Skulltula 5 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-kakariko-village-6",
+       "name": "Kakariko Village — Gold Skulltula 6 of 6",
+       "where": "Kakariko Village",
+       "verify": true
+      },
+      {
+       "id": "gs-graveyard-1",
+       "name": "Graveyard — Gold Skulltula 1 of 2",
+       "where": "Graveyard",
+       "verify": true
+      },
+      {
+       "id": "gs-graveyard-2",
+       "name": "Graveyard — Gold Skulltula 2 of 2",
+       "where": "Graveyard",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-trail-1",
+       "name": "Death Mountain Trail — Gold Skulltula 1 of 4",
+       "where": "Death Mountain Trail",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-trail-2",
+       "name": "Death Mountain Trail — Gold Skulltula 2 of 4",
+       "where": "Death Mountain Trail",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-trail-3",
+       "name": "Death Mountain Trail — Gold Skulltula 3 of 4",
+       "where": "Death Mountain Trail",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-trail-4",
+       "name": "Death Mountain Trail — Gold Skulltula 4 of 4",
+       "where": "Death Mountain Trail",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-crater-1",
+       "name": "Death Mountain Crater — Gold Skulltula 1 of 2",
+       "where": "Death Mountain Crater",
+       "verify": true
+      },
+      {
+       "id": "gs-death-mountain-crater-2",
+       "name": "Death Mountain Crater — Gold Skulltula 2 of 2",
+       "where": "Death Mountain Crater",
+       "verify": true
+      },
+      {
+       "id": "gs-goron-city-1",
+       "name": "Goron City — Gold Skulltula 1 of 2",
+       "where": "Goron City",
+       "verify": true
+      },
+      {
+       "id": "gs-goron-city-2",
+       "name": "Goron City — Gold Skulltula 2 of 2",
+       "where": "Goron City",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-river-1",
+       "name": "Zora's River — Gold Skulltula 1 of 4",
+       "where": "Zora's River",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-river-2",
+       "name": "Zora's River — Gold Skulltula 2 of 4",
+       "where": "Zora's River",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-river-3",
+       "name": "Zora's River — Gold Skulltula 3 of 4",
+       "where": "Zora's River",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-river-4",
+       "name": "Zora's River — Gold Skulltula 4 of 4",
+       "where": "Zora's River",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-domain-1",
+       "name": "Zora's Domain — Gold Skulltula 1 of 1",
+       "where": "Zora's Domain",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-fountain-1",
+       "name": "Zora's Fountain — Gold Skulltula 1 of 3",
+       "where": "Zora's Fountain",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-fountain-2",
+       "name": "Zora's Fountain — Gold Skulltula 2 of 3",
+       "where": "Zora's Fountain",
+       "verify": true
+      },
+      {
+       "id": "gs-zora-s-fountain-3",
+       "name": "Zora's Fountain — Gold Skulltula 3 of 3",
+       "where": "Zora's Fountain",
+       "verify": true
+      },
+      {
+       "id": "gs-lake-hylia-1",
+       "name": "Lake Hylia — Gold Skulltula 1 of 5",
+       "where": "Lake Hylia",
+       "verify": true
+      },
+      {
+       "id": "gs-lake-hylia-2",
+       "name": "Lake Hylia — Gold Skulltula 2 of 5",
+       "where": "Lake Hylia",
+       "verify": true
+      },
+      {
+       "id": "gs-lake-hylia-3",
+       "name": "Lake Hylia — Gold Skulltula 3 of 5",
+       "where": "Lake Hylia",
+       "verify": true
+      },
+      {
+       "id": "gs-lake-hylia-4",
+       "name": "Lake Hylia — Gold Skulltula 4 of 5",
+       "where": "Lake Hylia",
+       "verify": true
+      },
+      {
+       "id": "gs-lake-hylia-5",
+       "name": "Lake Hylia — Gold Skulltula 5 of 5",
+       "where": "Lake Hylia",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-valley-1",
+       "name": "Gerudo Valley — Gold Skulltula 1 of 4",
+       "where": "Gerudo Valley",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-valley-2",
+       "name": "Gerudo Valley — Gold Skulltula 2 of 4",
+       "where": "Gerudo Valley",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-valley-3",
+       "name": "Gerudo Valley — Gold Skulltula 3 of 4",
+       "where": "Gerudo Valley",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-valley-4",
+       "name": "Gerudo Valley — Gold Skulltula 4 of 4",
+       "where": "Gerudo Valley",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-s-fortress-1",
+       "name": "Gerudo's Fortress — Gold Skulltula 1 of 2",
+       "where": "Gerudo's Fortress",
+       "verify": true
+      },
+      {
+       "id": "gs-gerudo-s-fortress-2",
+       "name": "Gerudo's Fortress — Gold Skulltula 2 of 2",
+       "where": "Gerudo's Fortress",
+       "verify": true
+      },
+      {
+       "id": "gs-haunted-wasteland-1",
+       "name": "Haunted Wasteland — Gold Skulltula 1 of 1",
+       "where": "Haunted Wasteland",
+       "verify": true
+      },
+      {
+       "id": "gs-desert-colossus-1",
+       "name": "Desert Colossus — Gold Skulltula 1 of 3",
+       "where": "Desert Colossus",
+       "verify": true
+      },
+      {
+       "id": "gs-desert-colossus-2",
+       "name": "Desert Colossus — Gold Skulltula 2 of 3",
+       "where": "Desert Colossus",
+       "verify": true
+      },
+      {
+       "id": "gs-desert-colossus-3",
+       "name": "Desert Colossus — Gold Skulltula 3 of 3",
+       "where": "Desert Colossus",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-the-deku-tree-1",
+       "name": "Inside the Deku Tree — Gold Skulltula 1 of 4",
+       "where": "Inside the Deku Tree",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-the-deku-tree-2",
+       "name": "Inside the Deku Tree — Gold Skulltula 2 of 4",
+       "where": "Inside the Deku Tree",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-the-deku-tree-3",
+       "name": "Inside the Deku Tree — Gold Skulltula 3 of 4",
+       "where": "Inside the Deku Tree",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-the-deku-tree-4",
+       "name": "Inside the Deku Tree — Gold Skulltula 4 of 4",
+       "where": "Inside the Deku Tree",
+       "verify": true
+      },
+      {
+       "id": "gs-dodongo-s-cavern-1",
+       "name": "Dodongo's Cavern — Gold Skulltula 1 of 5",
+       "where": "Dodongo's Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-dodongo-s-cavern-2",
+       "name": "Dodongo's Cavern — Gold Skulltula 2 of 5",
+       "where": "Dodongo's Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-dodongo-s-cavern-3",
+       "name": "Dodongo's Cavern — Gold Skulltula 3 of 5",
+       "where": "Dodongo's Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-dodongo-s-cavern-4",
+       "name": "Dodongo's Cavern — Gold Skulltula 4 of 5",
+       "where": "Dodongo's Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-dodongo-s-cavern-5",
+       "name": "Dodongo's Cavern — Gold Skulltula 5 of 5",
+       "where": "Dodongo's Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-jabu-jabu-s-belly-1",
+       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 1 of 4",
+       "where": "Inside Jabu-Jabu's Belly",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-jabu-jabu-s-belly-2",
+       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 2 of 4",
+       "where": "Inside Jabu-Jabu's Belly",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-jabu-jabu-s-belly-3",
+       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 3 of 4",
+       "where": "Inside Jabu-Jabu's Belly",
+       "verify": true
+      },
+      {
+       "id": "gs-inside-jabu-jabu-s-belly-4",
+       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 4 of 4",
+       "where": "Inside Jabu-Jabu's Belly",
+       "verify": true
+      },
+      {
+       "id": "gs-forest-temple-1",
+       "name": "Forest Temple — Gold Skulltula 1 of 5",
+       "where": "Forest Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-forest-temple-2",
+       "name": "Forest Temple — Gold Skulltula 2 of 5",
+       "where": "Forest Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-forest-temple-3",
+       "name": "Forest Temple — Gold Skulltula 3 of 5",
+       "where": "Forest Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-forest-temple-4",
+       "name": "Forest Temple — Gold Skulltula 4 of 5",
+       "where": "Forest Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-forest-temple-5",
+       "name": "Forest Temple — Gold Skulltula 5 of 5",
+       "where": "Forest Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-fire-temple-1",
+       "name": "Fire Temple — Gold Skulltula 1 of 5",
+       "where": "Fire Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-fire-temple-2",
+       "name": "Fire Temple — Gold Skulltula 2 of 5",
+       "where": "Fire Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-fire-temple-3",
+       "name": "Fire Temple — Gold Skulltula 3 of 5",
+       "where": "Fire Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-fire-temple-4",
+       "name": "Fire Temple — Gold Skulltula 4 of 5",
+       "where": "Fire Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-fire-temple-5",
+       "name": "Fire Temple — Gold Skulltula 5 of 5",
+       "where": "Fire Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-water-temple-1",
+       "name": "Water Temple — Gold Skulltula 1 of 5",
+       "where": "Water Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-water-temple-2",
+       "name": "Water Temple — Gold Skulltula 2 of 5",
+       "where": "Water Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-water-temple-3",
+       "name": "Water Temple — Gold Skulltula 3 of 5",
+       "where": "Water Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-water-temple-4",
+       "name": "Water Temple — Gold Skulltula 4 of 5",
+       "where": "Water Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-water-temple-5",
+       "name": "Water Temple — Gold Skulltula 5 of 5",
+       "where": "Water Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-shadow-temple-1",
+       "name": "Shadow Temple — Gold Skulltula 1 of 5",
+       "where": "Shadow Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-shadow-temple-2",
+       "name": "Shadow Temple — Gold Skulltula 2 of 5",
+       "where": "Shadow Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-shadow-temple-3",
+       "name": "Shadow Temple — Gold Skulltula 3 of 5",
+       "where": "Shadow Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-shadow-temple-4",
+       "name": "Shadow Temple — Gold Skulltula 4 of 5",
+       "where": "Shadow Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-shadow-temple-5",
+       "name": "Shadow Temple — Gold Skulltula 5 of 5",
+       "where": "Shadow Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-spirit-temple-1",
+       "name": "Spirit Temple — Gold Skulltula 1 of 5",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-spirit-temple-2",
+       "name": "Spirit Temple — Gold Skulltula 2 of 5",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-spirit-temple-3",
+       "name": "Spirit Temple — Gold Skulltula 3 of 5",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-spirit-temple-4",
+       "name": "Spirit Temple — Gold Skulltula 4 of 5",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-spirit-temple-5",
+       "name": "Spirit Temple — Gold Skulltula 5 of 5",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "gs-bottom-of-the-well-1",
+       "name": "Bottom of the Well — Gold Skulltula 1 of 3",
+       "where": "Bottom of the Well",
+       "verify": true
+      },
+      {
+       "id": "gs-bottom-of-the-well-2",
+       "name": "Bottom of the Well — Gold Skulltula 2 of 3",
+       "where": "Bottom of the Well",
+       "verify": true
+      },
+      {
+       "id": "gs-bottom-of-the-well-3",
+       "name": "Bottom of the Well — Gold Skulltula 3 of 3",
+       "where": "Bottom of the Well",
+       "verify": true
+      },
+      {
+       "id": "gs-ice-cavern-1",
+       "name": "Ice Cavern — Gold Skulltula 1 of 3",
+       "where": "Ice Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-ice-cavern-2",
+       "name": "Ice Cavern — Gold Skulltula 2 of 3",
+       "where": "Ice Cavern",
+       "verify": true
+      },
+      {
+       "id": "gs-ice-cavern-3",
+       "name": "Ice Cavern — Gold Skulltula 3 of 3",
+       "where": "Ice Cavern",
+       "verify": true
+      }
+     ]
+    },
+    {
+     "id": "poh",
+     "title": "Pieces of Heart",
+     "items": [
+      {
+       "id": "poh-01",
+       "name": "Storage shed: push the crates and crawl through the gap",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-02",
+       "name": "Play Saria's Song for the Skull Kid on the stump",
+       "where": "Lost Woods",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-03",
+       "name": "Win the Skull Kids' ocarina memory game",
+       "where": "Lost Woods",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-04",
+       "name": "The man on the rooftop (glide over with a Cucco)",
+       "where": "Kakariko Village",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-05",
+       "name": "Roof behind Impa's House",
+       "where": "Kakariko Village",
+       "age": "both",
+       "verify": false
+      },
+      {
+       "id": "poh-06",
+       "name": "Ledge inside the windmill",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-07",
+       "name": "House of Skulltula: reward for 50 tokens",
+       "where": "Kakariko Village",
+       "age": "both",
+       "verify": false
+      },
+      {
+       "id": "poh-08",
+       "name": "Chest under a hidden gravestone",
+       "where": "Graveyard",
+       "age": "both",
+       "verify": true
+      },
+      {
+       "id": "poh-09",
+       "name": "Dampé's gravedigging tour at night",
+       "where": "Graveyard",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-10",
+       "name": "Magic Bean platform to the high ledge",
+       "where": "Graveyard",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-11",
+       "name": "Beat Dampé's race in under a minute",
+       "where": "Graveyard",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-12",
+       "name": "Platform in the middle of the river",
+       "where": "Zora's River",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-13",
+       "name": "Ledge by the waterfall to Zora's Domain",
+       "where": "Zora's River",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-14",
+       "name": "Play the Song of Storms for the frogs",
+       "where": "Zora's River",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-15",
+       "name": "The frogs' song game",
+       "where": "Zora's River",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-16",
+       "name": "Light every torch: chest behind the waterfall",
+       "where": "Zora's Domain",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-17",
+       "name": "On the floating ice",
+       "where": "Zora's Fountain",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-18",
+       "name": "At the bottom of the fountain (Iron Boots)",
+       "where": "Zora's Fountain",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-19",
+       "name": "Cliffside chest (glide with a Cucco)",
+       "where": "Gerudo Valley",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-20",
+       "name": "Behind the waterfall",
+       "where": "Gerudo Valley",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-21",
+       "name": "Fishing Pond: a big fish",
+       "where": "Lake Hylia",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-22",
+       "name": "Roof of the Lakeside Laboratory",
+       "where": "Lake Hylia",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-23",
+       "name": "Lakeside Laboratory diving tank (Golden Scale)",
+       "where": "Lake Hylia",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-24",
+       "name": "Above Dodongo's Cavern (Magic Bean)",
+       "where": "Death Mountain Trail",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-25",
+       "name": "The spinning pot",
+       "where": "Goron City",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-26",
+       "name": "Magic Bean platform",
+       "where": "Death Mountain Crater",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-27",
+       "name": "Ledge below the grating",
+       "where": "Death Mountain Crater",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-28",
+       "name": "Business Scrub (new in the Remake)",
+       "where": "Death Mountain Crater",
+       "age": "child",
+       "verify": true
+      },
+      {
+       "id": "poh-29",
+       "name": "Return the lost dog at night",
+       "where": "Market",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-30",
+       "name": "Treasure Chest Shop at night",
+       "where": "Market",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-31",
+       "name": "Bombchu Bowling prize",
+       "where": "Market",
+       "age": "child",
+       "verify": false
+      },
+      {
+       "id": "poh-32",
+       "name": "Chest on the highest roof",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "poh-33",
+       "name": "Horseback archery: 1,000 points",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "verify": false
+      },
+      {
+       "id": "poh-34",
+       "name": "Magic Bean ride near the Spirit Temple",
+       "where": "Desert Colossus",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "poh-35",
+       "name": "Chest from a note you read as an adult (new in the Remake)",
+       "where": "Hyrule Field",
+       "age": "both",
+       "verify": true
+      },
+      {
+       "id": "poh-36",
+       "name": "Business Scrub in a grotto near the castle (new in the Remake)",
+       "where": "Hyrule Field",
+       "age": "child",
+       "verify": true
+      }
+     ]
+    },
+    {
+     "id": "hc",
+     "title": "Heart Containers",
+     "items": [
+      {
+       "id": "hc-gohma",
+       "name": "Heart Container: Gohma",
+       "where": "Inside the Deku Tree"
+      },
+      {
+       "id": "hc-king-dodongo",
+       "name": "Heart Container: King Dodongo",
+       "where": "Dodongo's Cavern"
+      },
+      {
+       "id": "hc-barinade",
+       "name": "Heart Container: Barinade",
+       "where": "Inside Jabu-Jabu's Belly"
+      },
+      {
+       "id": "hc-phantom-ganon",
+       "name": "Heart Container: Phantom Ganon",
+       "where": "Forest Temple"
+      },
+      {
+       "id": "hc-volvagia",
+       "name": "Heart Container: Volvagia",
+       "where": "Fire Temple"
+      },
+      {
+       "id": "hc-morpha",
+       "name": "Heart Container: Morpha",
+       "where": "Water Temple"
+      },
+      {
+       "id": "hc-bongo-bongo",
+       "name": "Heart Container: Bongo Bongo",
+       "where": "Shadow Temple"
+      },
+      {
+       "id": "hc-twinrova",
+       "name": "Heart Container: Twinrova",
+       "where": "Spirit Temple"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shrines",
+   "title": "Dungeons & songs",
+   "lists": [
+    {
+     "id": "dg",
+     "title": "Dungeons & bosses",
+     "items": [
+      {
+       "id": "dg-inside-the-deku-tree",
+       "name": "Inside the Deku Tree",
+       "where": "Inside the Deku Tree",
+       "age": "child",
+       "note": "Boss: Gohma"
+      },
+      {
+       "id": "boss-gohma",
+       "name": "Defeat Gohma",
+       "where": "Inside the Deku Tree",
+       "age": "child",
+       "note": "Kokiri Emerald"
+      },
+      {
+       "id": "dg-dodongo-s-cavern",
+       "name": "Dodongo's Cavern",
+       "where": "Dodongo's Cavern",
+       "age": "child",
+       "note": "Boss: King Dodongo"
+      },
+      {
+       "id": "boss-king-dodongo",
+       "name": "Defeat King Dodongo",
+       "where": "Dodongo's Cavern",
+       "age": "child",
+       "note": "Goron Ruby"
+      },
+      {
+       "id": "dg-inside-jabu-jabu-s-belly",
+       "name": "Inside Jabu-Jabu's Belly",
+       "where": "Inside Jabu-Jabu's Belly",
+       "age": "child",
+       "note": "Boss: Barinade"
+      },
+      {
+       "id": "boss-barinade",
+       "name": "Defeat Barinade",
+       "where": "Inside Jabu-Jabu's Belly",
+       "age": "child",
+       "note": "Zora Sapphire"
+      },
+      {
+       "id": "dg-forest-temple",
+       "name": "Forest Temple",
+       "where": "Forest Temple",
+       "age": "adult",
+       "note": "Boss: Phantom Ganon"
+      },
+      {
+       "id": "boss-phantom-ganon",
+       "name": "Defeat Phantom Ganon",
+       "where": "Forest Temple",
+       "age": "adult",
+       "note": "Forest Medallion"
+      },
+      {
+       "id": "dg-fire-temple",
+       "name": "Fire Temple",
+       "where": "Fire Temple",
+       "age": "adult",
+       "note": "Boss: Volvagia"
+      },
+      {
+       "id": "boss-volvagia",
+       "name": "Defeat Volvagia",
+       "where": "Fire Temple",
+       "age": "adult",
+       "note": "Fire Medallion"
+      },
+      {
+       "id": "dg-water-temple",
+       "name": "Water Temple",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Boss: Morpha"
+      },
+      {
+       "id": "boss-morpha",
+       "name": "Defeat Morpha",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Water Medallion"
+      },
+      {
+       "id": "dg-shadow-temple",
+       "name": "Shadow Temple",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Boss: Bongo Bongo"
+      },
+      {
+       "id": "boss-bongo-bongo",
+       "name": "Defeat Bongo Bongo",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Shadow Medallion"
+      },
+      {
+       "id": "dg-spirit-temple",
+       "name": "Spirit Temple",
+       "where": "Spirit Temple",
+       "age": "both",
+       "note": "Boss: Twinrova"
+      },
+      {
+       "id": "boss-twinrova",
+       "name": "Defeat Twinrova",
+       "where": "Spirit Temple",
+       "age": "both",
+       "note": "Spirit Medallion"
+      },
+      {
+       "id": "dg-ganon-s-castle",
+       "name": "Ganon's Castle",
+       "where": "Ganon's Castle",
+       "age": "adult",
+       "note": "Boss: Ganondorf and Ganon"
+      },
+      {
+       "id": "boss-ganondorf-and-ganon",
+       "name": "Defeat Ganondorf and Ganon",
+       "where": "Ganon's Castle",
+       "age": "adult",
+       "note": "The end"
+      },
+      {
+       "id": "dg-bottom-of-the-well",
+       "name": "Bottom of the Well",
+       "where": "Bottom of the Well",
+       "age": "child",
+       "note": "Lens of Truth"
+      },
+      {
+       "id": "dg-ice-cavern",
+       "name": "Ice Cavern",
+       "where": "Ice Cavern",
+       "age": "adult",
+       "note": "Iron Boots"
+      },
+      {
+       "id": "dg-gerudo-training-ground",
+       "name": "Gerudo Training Ground",
+       "where": "Gerudo Training Ground",
+       "age": "adult",
+       "note": "Ice Arrows"
+      },
+      {
+       "id": "dg-thieves-hideout",
+       "name": "Thieves' Hideout",
+       "where": "Thieves' Hideout",
+       "age": "adult",
+       "note": "Rescue the four carpenters (Gerudo's Card)"
+      }
+     ]
+    },
+    {
+     "id": "st",
+     "title": "Spiritual Stones & Medallions",
+     "items": [
+      {
+       "id": "st-kokiri-emerald",
+       "name": "Kokiri Emerald"
+      },
+      {
+       "id": "st-goron-ruby",
+       "name": "Goron Ruby"
+      },
+      {
+       "id": "st-zora-sapphire",
+       "name": "Zora Sapphire"
+      },
+      {
+       "id": "st-forest-medallion",
+       "name": "Forest Medallion"
+      },
+      {
+       "id": "st-fire-medallion",
+       "name": "Fire Medallion"
+      },
+      {
+       "id": "st-water-medallion",
+       "name": "Water Medallion"
+      },
+      {
+       "id": "st-shadow-medallion",
+       "name": "Shadow Medallion"
+      },
+      {
+       "id": "st-spirit-medallion",
+       "name": "Spirit Medallion"
+      },
+      {
+       "id": "st-light-medallion",
+       "name": "Light Medallion"
+      }
+     ]
+    },
+    {
+     "id": "song",
+     "title": "Songs",
+     "items": [
+      {
+       "id": "song-zelda-s-lullaby",
+       "name": "Zelda's Lullaby",
+       "where": "Impa, Hyrule Castle",
+       "age": "child"
+      },
+      {
+       "id": "song-epona-s-song",
+       "name": "Epona's Song",
+       "where": "Malon, Lon Lon Ranch",
+       "age": "child"
+      },
+      {
+       "id": "song-saria-s-song",
+       "name": "Saria's Song",
+       "where": "Saria, Sacred Forest Meadow",
+       "age": "child"
+      },
+      {
+       "id": "song-sun-s-song",
+       "name": "Sun's Song",
+       "where": "The Royal Family's Tomb",
+       "age": "child"
+      },
+      {
+       "id": "song-song-of-storms",
+       "name": "Song of Storms",
+       "where": "The man in the windmill",
+       "age": "both"
+      },
+      {
+       "id": "song-song-of-time",
+       "name": "Song of Time",
+       "where": "Zelda, Hyrule Field",
+       "age": "child"
+      },
+      {
+       "id": "song-minuet-of-forest",
+       "name": "Minuet of Forest",
+       "where": "Sheik, Sacred Forest Meadow",
+       "age": "adult"
+      },
+      {
+       "id": "song-bolero-of-fire",
+       "name": "Bolero of Fire",
+       "where": "Sheik, Death Mountain Crater",
+       "age": "adult"
+      },
+      {
+       "id": "song-serenade-of-water",
+       "name": "Serenade of Water",
+       "where": "Sheik, Ice Cavern",
+       "age": "adult"
+      },
+      {
+       "id": "song-nocturne-of-shadow",
+       "name": "Nocturne of Shadow",
+       "where": "Sheik, Kakariko Village",
+       "age": "adult"
+      },
+      {
+       "id": "song-requiem-of-spirit",
+       "name": "Requiem of Spirit",
+       "where": "Sheik, Desert Colossus",
+       "age": "child"
+      },
+      {
+       "id": "song-prelude-of-light",
+       "name": "Prelude of Light",
+       "where": "Sheik, Temple of Time",
+       "age": "adult"
+      },
+      {
+       "id": "song-scarecrow-s-song",
+       "name": "Scarecrow's Song",
+       "where": "The scarecrows at Lake Hylia (optional)",
+       "age": "both"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "armor",
+   "title": "Items & equipment",
+   "lists": [
+    {
+     "id": "it",
+     "title": "Items",
+     "items": [
+      {
+       "id": "it-deku-sticks",
+       "name": "Deku Sticks"
+      },
+      {
+       "id": "it-deku-nuts",
+       "name": "Deku Nuts"
+      },
+      {
+       "id": "it-bombs",
+       "name": "Bombs"
+      },
+      {
+       "id": "it-fairy-slingshot",
+       "name": "Fairy Slingshot"
+      },
+      {
+       "id": "it-fairy-ocarina",
+       "name": "Fairy Ocarina"
+      },
+      {
+       "id": "it-ocarina-of-time",
+       "name": "Ocarina of Time"
+      },
+      {
+       "id": "it-boomerang",
+       "name": "Boomerang"
+      },
+      {
+       "id": "it-lens-of-truth",
+       "name": "Lens of Truth"
+      },
+      {
+       "id": "it-magic-beans",
+       "name": "Magic Beans"
+      },
+      {
+       "id": "it-bombchus",
+       "name": "Bombchus"
+      },
+      {
+       "id": "it-hookshot",
+       "name": "Hookshot"
+      },
+      {
+       "id": "it-longshot",
+       "name": "Longshot"
+      },
+      {
+       "id": "it-fairy-bow",
+       "name": "Fairy Bow"
+      },
+      {
+       "id": "it-fire-arrows",
+       "name": "Fire Arrows"
+      },
+      {
+       "id": "it-ice-arrows",
+       "name": "Ice Arrows"
+      },
+      {
+       "id": "it-light-arrows",
+       "name": "Light Arrows"
+      },
+      {
+       "id": "it-megaton-hammer",
+       "name": "Megaton Hammer"
+      },
+      {
+       "id": "it-din-s-fire",
+       "name": "Din's Fire"
+      },
+      {
+       "id": "it-farore-s-wind",
+       "name": "Farore's Wind"
+      },
+      {
+       "id": "it-nayru-s-love",
+       "name": "Nayru's Love"
+      }
+     ]
+    },
+    {
+     "id": "eq",
+     "title": "Equipment",
+     "items": [
+      {
+       "id": "eq-kokiri-sword",
+       "name": "Kokiri Sword"
+      },
+      {
+       "id": "eq-master-sword",
+       "name": "Master Sword"
+      },
+      {
+       "id": "eq-giant-s-knife-or-biggoron-s-sword",
+       "name": "Giant's Knife or Biggoron's Sword"
+      },
+      {
+       "id": "eq-deku-shield",
+       "name": "Deku Shield"
+      },
+      {
+       "id": "eq-hylian-shield",
+       "name": "Hylian Shield"
+      },
+      {
+       "id": "eq-mirror-shield",
+       "name": "Mirror Shield"
+      },
+      {
+       "id": "eq-kokiri-tunic",
+       "name": "Kokiri Tunic"
+      },
+      {
+       "id": "eq-goron-tunic",
+       "name": "Goron Tunic"
+      },
+      {
+       "id": "eq-zora-tunic",
+       "name": "Zora Tunic"
+      },
+      {
+       "id": "eq-kokiri-boots",
+       "name": "Kokiri Boots"
+      },
+      {
+       "id": "eq-iron-boots",
+       "name": "Iron Boots"
+      },
+      {
+       "id": "eq-hover-boots",
+       "name": "Hover Boots"
+      }
+     ]
+    },
+    {
+     "id": "up",
+     "title": "Upgrades",
+     "items": [
+      {
+       "id": "up-bullet-bag-40",
+       "name": "Bullet Bag (40)",
+       "where": "Shooting gallery, Market",
+       "verify": true
+      },
+      {
+       "id": "up-bullet-bag-50",
+       "name": "Bullet Bag (50)",
+       "where": "Deku Scrub contest at the Lost Woods' theater",
+       "verify": true
+      },
+      {
+       "id": "up-bomb-bag",
+       "name": "Bomb Bag",
+       "where": "Goron City",
+       "verify": true
+      },
+      {
+       "id": "up-bomb-bag-30",
+       "name": "Bomb Bag (30)",
+       "where": "Bombchu Bowling",
+       "verify": true
+      },
+      {
+       "id": "up-bomb-bag-40",
+       "name": "Bomb Bag (40)",
+       "where": "Bombchu Bowling",
+       "verify": true
+      },
+      {
+       "id": "up-quiver-40",
+       "name": "Quiver (40)",
+       "where": "Shooting gallery, Kakariko",
+       "verify": true
+      },
+      {
+       "id": "up-quiver-50",
+       "name": "Quiver (50)",
+       "where": "Horseback archery, Gerudo's Fortress",
+       "verify": true
+      },
+      {
+       "id": "up-deku-stick-capacity",
+       "name": "Deku Stick capacity",
+       "where": "Business Scrub, Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "up-deku-nut-capacity",
+       "name": "Deku Nut capacity",
+       "where": "Lost Woods' theater",
+       "verify": true
+      },
+      {
+       "id": "up-goron-s-bracelet",
+       "name": "Goron's Bracelet",
+       "where": "Darunia, Goron City",
+       "verify": true
+      },
+      {
+       "id": "up-silver-gauntlets",
+       "name": "Silver Gauntlets",
+       "where": "Spirit Temple",
+       "verify": true
+      },
+      {
+       "id": "up-golden-gauntlets",
+       "name": "Golden Gauntlets",
+       "where": "Ganon's Castle",
+       "verify": true
+      },
+      {
+       "id": "up-silver-scale",
+       "name": "Silver Scale",
+       "where": "Diving game, Zora's Domain",
+       "verify": true
+      },
+      {
+       "id": "up-golden-scale",
+       "name": "Golden Scale",
+       "where": "Fishing Pond, as an adult",
+       "verify": true
+      },
+      {
+       "id": "up-adult-s-wallet",
+       "name": "Adult's Wallet",
+       "where": "House of Skulltula: 10 tokens",
+       "verify": true
+      },
+      {
+       "id": "up-giant-s-wallet",
+       "name": "Giant's Wallet",
+       "where": "House of Skulltula: 30 tokens",
+       "verify": true
+      },
+      {
+       "id": "up-stone-of-agony",
+       "name": "Stone of Agony",
+       "where": "House of Skulltula: 20 tokens",
+       "verify": true
+      },
+      {
+       "id": "up-magic-meter",
+       "name": "Magic meter",
+       "where": "Great Fairy on Death Mountain",
+       "verify": true
+      },
+      {
+       "id": "up-double-magic",
+       "name": "Double magic",
+       "where": "Great Fairy in Death Mountain Crater",
+       "verify": true
+      },
+      {
+       "id": "up-double-defense",
+       "name": "Double defense",
+       "where": "Great Fairy outside Ganon's Castle",
+       "verify": true
+      },
+      {
+       "id": "up-gerudo-s-card",
+       "name": "Gerudo's Card",
+       "where": "Rescue the carpenters",
+       "verify": true
+      }
+     ]
+    },
+    {
+     "id": "bt",
+     "title": "Bottles",
+     "items": [
+      {
+       "id": "bt-1",
+       "name": "Bottle: Super Cucco game",
+       "where": "Talon, Lon Lon Ranch",
+       "age": "child"
+      },
+      {
+       "id": "bt-2",
+       "name": "Bottle: the Cucco Lady's lost Cuccos",
+       "where": "Kakariko Village",
+       "age": "child"
+      },
+      {
+       "id": "bt-3",
+       "name": "Bottle: Ruto's Letter",
+       "where": "Inside Jabu-Jabu's Belly",
+       "age": "child"
+      },
+      {
+       "id": "bt-4",
+       "name": "Bottle: ten Big Poes",
+       "where": "Poe collector near the Market",
+       "age": "adult"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quests",
+   "title": "Side quests",
+   "lists": [
+    {
+     "id": "trade",
+     "title": "Trading sequences",
+     "items": [
+      {
+       "id": "tc-weird-egg",
+       "name": "Weird Egg",
+       "age": "child"
+      },
+      {
+       "id": "tc-chicken",
+       "name": "Chicken",
+       "age": "child"
+      },
+      {
+       "id": "tc-zelda-s-letter",
+       "name": "Zelda's Letter",
+       "age": "child"
+      },
+      {
+       "id": "tc-keaton-mask",
+       "name": "Keaton Mask",
+       "age": "child"
+      },
+      {
+       "id": "tc-skull-mask",
+       "name": "Skull Mask",
+       "age": "child"
+      },
+      {
+       "id": "tc-spooky-mask",
+       "name": "Spooky Mask",
+       "age": "child"
+      },
+      {
+       "id": "tc-bunny-hood",
+       "name": "Bunny Hood",
+       "age": "child"
+      },
+      {
+       "id": "tc-mask-of-truth",
+       "name": "Mask of Truth",
+       "age": "child"
+      },
+      {
+       "id": "ta-pocket-egg",
+       "name": "Pocket Egg",
+       "age": "adult"
+      },
+      {
+       "id": "ta-pocket-cucco",
+       "name": "Pocket Cucco",
+       "age": "adult"
+      },
+      {
+       "id": "ta-cojiro",
+       "name": "Cojiro",
+       "age": "adult"
+      },
+      {
+       "id": "ta-odd-mushroom",
+       "name": "Odd Mushroom",
+       "age": "adult"
+      },
+      {
+       "id": "ta-odd-potion",
+       "name": "Odd Potion",
+       "age": "adult"
+      },
+      {
+       "id": "ta-poacher-s-saw",
+       "name": "Poacher's Saw",
+       "age": "adult"
+      },
+      {
+       "id": "ta-broken-goron-s-sword",
+       "name": "Broken Goron's Sword",
+       "age": "adult"
+      },
+      {
+       "id": "ta-prescription",
+       "name": "Prescription",
+       "age": "adult"
+      },
+      {
+       "id": "ta-eyeball-frog",
+       "name": "Eyeball Frog",
+       "age": "adult"
+      },
+      {
+       "id": "ta-world-s-finest-eye-drops",
+       "name": "World's Finest Eye Drops",
+       "age": "adult"
+      },
+      {
+       "id": "ta-claim-check",
+       "name": "Claim Check",
+       "age": "adult"
+      },
+      {
+       "id": "ta-biggoron-s-sword",
+       "name": "Biggoron's Sword",
+       "age": "adult"
+      }
+     ]
+    },
+    {
+     "id": "gf",
+     "title": "Great Fairies",
+     "items": [
+      {
+       "id": "gf-hyrule-castle",
+       "name": "Great Fairy: Hyrule Castle",
+       "where": "Hyrule Castle",
+       "note": "Din's Fire",
+       "age": "child"
+      },
+      {
+       "id": "gf-zora-s-fountain",
+       "name": "Great Fairy: Zora's Fountain",
+       "where": "Zora's Fountain",
+       "note": "Farore's Wind",
+       "age": "child"
+      },
+      {
+       "id": "gf-desert-colossus",
+       "name": "Great Fairy: Desert Colossus",
+       "where": "Desert Colossus",
+       "note": "Nayru's Love",
+       "age": "adult"
+      },
+      {
+       "id": "gf-death-mountain-trail",
+       "name": "Great Fairy: Death Mountain Trail",
+       "where": "Death Mountain Trail",
+       "note": "Magic meter",
+       "age": "child"
+      },
+      {
+       "id": "gf-death-mountain-crater",
+       "name": "Great Fairy: Death Mountain Crater",
+       "where": "Death Mountain Crater",
+       "note": "Double magic",
+       "age": "adult"
+      },
+      {
+       "id": "gf-outside-ganon-s-castle",
+       "name": "Great Fairy: Outside Ganon's Castle",
+       "where": "Outside Ganon's Castle",
+       "note": "Double defense",
+       "age": "adult"
+      }
+     ]
+    },
+    {
+     "id": "sc",
+     "title": "Deku Scrubs",
+     "items": [
+      {
+       "id": "sc-1",
+       "name": "Deku Scrub: Deku Stick capacity, near the bridge",
+       "where": "Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "sc-2",
+       "name": "Deku Scrub: Deku Nut capacity, at the theater",
+       "where": "Lost Woods",
+       "verify": true
+      },
+      {
+       "id": "sc-3",
+       "name": "Deku Scrub: Piece of Heart (see Pieces of Heart)",
+       "where": "Death Mountain Crater",
+       "verify": true
+      },
+      {
+       "id": "sc-4",
+       "name": "Deku Scrub: Piece of Heart, in a grotto (see Pieces of Heart)",
+       "where": "Hyrule Field",
+       "verify": true
+      },
+      {
+       "id": "sc-5",
+       "name": "Deku Scrub: The scrubs' grotto",
+       "where": "Lake Hylia",
+       "verify": true
+      }
+     ]
+    },
+    {
+     "id": "sq",
+     "title": "Other side quests",
+     "items": [
+      {
+       "id": "sq-get-epona",
+       "name": "Get Epona",
+       "where": "Lon Lon Ranch",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-skulltula-rewards-all-100-tokens",
+       "name": "Skulltula rewards: all 100 tokens",
+       "where": "Kakariko Village",
+       "age": "both",
+       "verify": true
+      },
+      {
+       "id": "sq-beat-damp-s-race-hookshot",
+       "name": "Beat Dampé's race (Hookshot)",
+       "where": "Graveyard",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-ten-big-poes",
+       "name": "Ten Big Poes",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-fish-the-hylian-loach",
+       "name": "Fish the Hylian Loach",
+       "where": "Lake Hylia",
+       "age": "both",
+       "verify": true
+      },
+      {
+       "id": "sq-goron-tunic-from-link-the-goron",
+       "name": "Goron Tunic from Link the Goron",
+       "where": "Goron City",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-zora-tunic-from-king-zora",
+       "name": "Zora Tunic from King Zora",
+       "where": "Zora's Domain",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-thaw-king-zora",
+       "name": "Thaw King Zora",
+       "where": "Zora's Domain",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-bombchu-bowling-every-prize",
+       "name": "Bombchu Bowling: every prize",
+       "where": "Market",
+       "age": "child",
+       "verify": true
+      },
+      {
+       "id": "sq-horseback-archery-1-500-points",
+       "name": "Horseback archery: 1,500 points",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "verify": true
+      },
+      {
+       "id": "sq-happy-mask-shop-sell-every-mask",
+       "name": "Happy Mask Shop: sell every mask",
+       "where": "Market",
+       "age": "child",
+       "verify": true
+      },
+      {
+       "id": "sq-lon-lon-ranch-super-cucco-game",
+       "name": "Lon Lon Ranch: Super Cucco game",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "verify": true
+      },
+      {
+       "id": "sq-learn-the-scarecrow-s-song",
+       "name": "Learn the Scarecrow's Song",
+       "where": "Lake Hylia",
+       "age": "both",
+       "verify": true
+      },
+      {
+       "id": "sq-find-the-cow-in-the-grotto-near-lon-lon-ranch",
+       "name": "Find the cow in the grotto near Lon Lon Ranch",
+       "where": "Hyrule Field",
+       "age": "both",
+       "verify": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

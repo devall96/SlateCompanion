@@ -20,7 +20,7 @@ public sealed class GameDef
     /// <summary>What the game is played with: "Savage Wind", "TOTK PC", "Longshot".</summary>
     public required string Port { get; init; }
     /// <summary>The top bar's title.</summary>
-    public required string Brand { get; init; }
+    public required Func<string> Brand { get; init; }
     /// <summary>The first start's line about it (what it needs).</summary>
     public required string SetupBlurb { get; init; }
     public required (string id, string label)[] Nav { get; init; }
@@ -56,14 +56,22 @@ public sealed class GameDef
 /// --play-check's view of a Play screen: its title and copies list, the settings it changes (Clear Skies, its look and
 /// the copy Play starts: read before, put back after) and, for a game checked its own way, that check.
 /// </summary>
-public sealed record PlayHooks(string Title, string Copies, Func<(bool cs, string? preset, string? chosen)> Get, Action<bool, string?> SetCs, Action<string?> Restore);
+public sealed record PlayHooks(string Title, string Copies, Func<(bool cs, string? preset, string? chosen)> Get, Action<bool, string?> SetCs, Action<string?> Restore)
+{
+    /// <summary>A Play screen checked its own way (the general check is skipped).</summary>
+    public Func<PlayCheckKit, Task>? Own { get; init; }
+}
+
+/// <summary>What a Play screen's own check gets from --play-check: reports, a look at the screen, its buttons and pictures.</summary>
+public sealed record PlayCheckKit(Action<string, bool> Report, Func<string, bool> Shows, Func<string, Avalonia.Controls.Button?> Btn,
+    Action<string> Press, Func<Task> Reopen, Action<string> Shot, Func<IEnumerable<Avalonia.Controls.Control>> All);
 
 /// <summary>The games Slate Companion knows, in the order of the switch.</summary>
 public static class Games
 {
     public static readonly GameDef Botw = new()
     {
-        Id = "botw", Name = "Breath of the Wild", Short = "BOTW", Port = "Savage Wind", Brand = "SLATE COMPANION",
+        Id = "botw", Name = "Breath of the Wild", Short = "BOTW", Port = "Savage Wind", Brand = () => "SLATE COMPANION",
         SetupBlurb = "Played with Savage Wind. Needs your Savage Wind folder (or an extracted romfs of the game).",
         Nav =
         [
@@ -120,7 +128,7 @@ public static class Games
 
     public static readonly GameDef Totk = new()
     {
-        Id = "totk", Name = "Tears of the Kingdom", Short = "TOTK", Port = "TOTK PC", Brand = "SLATE COMPANION · PURAH PAD",
+        Id = "totk", Name = "Tears of the Kingdom", Short = "TOTK", Port = "TOTK PC", Brand = () => "SLATE COMPANION · PURAH PAD",
         SetupBlurb = "Played with the TOTK PC port. Needs its install folder (the one with totk-install.json and romfs).",
         Nav =
         [
@@ -154,7 +162,44 @@ public static class Games
         Emblem = Ui.ZonaiEmblem,
     };
 
-    public static readonly GameDef[] All = [Botw, Totk];
+    public static readonly GameDef Longshot = new()
+    {
+        Id = "longshot", Name = "Ocarina of Time", Short = "OOT", Port = "Longshot",
+        Brand = () => "SLATE COMPANION · " + LongshotViews.LongshotLook.Current.Name.ToUpperInvariant(),
+        SetupBlurb = "Played with Longshot. Needs its install folder (the one with recomplauncher.json); your progress is ticked by hand.",
+        Nav =
+        [
+            ("home", "Adventure log"), ("launch", "Play Ocarina of Time"), ("koroks", "Gold Skulltulas & hearts"), ("shrines", "Dungeons & songs"),
+            ("armor", "Items & equipment"), ("quests", "Side quests"), ("saves", "Save files"), ("zeldadungeon", "Zelda Dungeon"),
+        ],
+        Map = c => LongshotViews.LongshotLook.Current.Map(c),
+        Checks = () => App.Longshot,
+        Make = LongshotViews.LongshotScreens.Make,
+        Samples = LongshotViews.LongshotScreens.Samples,
+        Search = LongshotViews.LongshotScreens.SearchIndex,
+        LastView = () => App.Longshot.Settings.LastView,
+        SetLastView = id => { if (App.Longshot.Settings.LastView != id) App.Longshot.SaveSettings(s => s.LastView = id); },
+        Ready = () => App.Longshot.Ready,
+        Refresh = () => App.Longshot.RefreshAsync(),
+        Subscribe = a => App.Longshot.Changed += a,
+        Unsubscribe = a => App.Longshot.Changed -= a,
+        Status = () =>
+        {
+            var l = App.Longshot;
+            if (l.Install == null) return ("No game linked — set it up", "Faint", null);
+            if (l.Newest is not { } n) return ("No save found yet", "Faint", null);
+            return ($"OOT · {n.Label} · saved {Ui.Ago(n.Modified)}", "Glow", n.Modified);
+        },
+        Play = new("OCARINA OF TIME", "YOUR COPIES OF LONGSHOT",
+            () => (App.Longshot.Settings.UseClearSkies, App.Longshot.Settings.ClearSkiesPreset, App.Longshot.Settings.InstallFolder),
+            (cs, preset) => App.Longshot.SaveSettings(x => { x.UseClearSkies = cs; x.ClearSkiesPreset = preset; }),
+            chosen => App.Longshot.SaveSettings(x => { x.HiddenInstalls.Clear(); x.InstallFolder = chosen; }))
+        { Own = LongshotViews.LongshotPlayCheck.Run },
+        Background = (c, b) => LongshotViews.LongshotLook.Current.Background(c, b),
+        Emblem = w => LongshotViews.LongshotLook.Current.Emblem(w),
+    };
+
+    public static readonly GameDef[] All = [Botw, Totk, Longshot];
 
     public static GameDef? Find(string? id) => All.FirstOrDefault(g => g.Id == id);
     public static GameDef Get(string? id) => Find(id) ?? Botw;

@@ -1,5 +1,6 @@
 using Avalonia;
 using TotkNs = SlateCompanion.Totk;
+using LongshotNs = SlateCompanion.Longshot;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
@@ -13,6 +14,7 @@ public partial class App : Application
     public static MapBuilder MapBuilder { get; private set; } = null!;
     public static MainWindow Main { get; private set; } = null!;
     public static TotkNs.TotkProgress Totk { get; private set; } = null!;
+    public static LongshotNs.LongshotProgress Longshot { get; private set; } = null!;
     /// <summary>The checklist of the game on screen.</summary>
     public static TotkNs.IChecks Checks => UI.Look.Current.Checks();
 
@@ -27,6 +29,14 @@ public partial class App : Application
     {
         if (game == UI.Look.Game) return;
         Progress.SaveSettings(s => s.Game = game);
+        Reopen(game);
+    }
+
+    /// <summary>The window made again in the current game's look (after its theme changed).</summary>
+    public static void ReloadLook() => Reopen(UI.Look.Game);
+
+    static void Reopen(string game)
+    {
         UI.Look.Apply(game);
         if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         var old = Main;
@@ -56,17 +66,19 @@ public partial class App : Application
         Progress = new Progress(Store, Data);
         MapBuilder = new MapBuilder(Store.Folder);
         Totk = new TotkNs.TotkProgress(Store.Folder);
+        Longshot = new LongshotNs.LongshotProgress(Store.Folder);
         var game = UI.Games.All.FirstOrDefault(g => Program.Args.Contains("--" + g.Id))?.Id ?? Progress.Settings.Game;
         UI.Look.Apply(game);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Main = new MainWindow();
             desktop.MainWindow = Main;
-            desktop.Exit += (_, _) => { Progress.Dispose(); Totk.Dispose(); };
+            desktop.Exit += (_, _) => { Progress.Dispose(); Totk.Dispose(); Longshot.Dispose(); };
         }
         base.OnFrameworkInitializationCompleted();
         _ = Progress.RefreshAsync();
         _ = Totk.RefreshAsync();
+        _ = Longshot.RefreshAsync();
         FirstRunSearch();
         SyncDesktopEntries();
     }

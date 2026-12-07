@@ -110,6 +110,7 @@ public sealed class SetupOverlay : Border
         switch (Look.Game)
         {
             case "totk": DrawTotk(); break;
+            case "longshot": DrawLongshot(); break;
             default: DrawBotw(); break;
         }
     }
@@ -121,7 +122,7 @@ public sealed class SetupOverlay : Border
         var picked = new HashSet<string>(App.Progress.Settings.Games ?? []);
         if (picked.Count == 0) picked.Add(Look.Game);
         var s = Ui.Stack(14, Ui.Row(14, Ui.Eye(56), Ui.Text("Welcome to Slate Companion", "h1")));
-        s.Children.Add(Ui.Text($"Which games do you play? Pick {(Games.All.Length == 2 ? "one or both" : "one or more")}: each gets its own map, checklists, saves and look, and the switch at the top of the window moves between them. You can add {(Games.All.Length == 2 ? "the other one" : "the others")} later in Settings.", "muted"));
+        s.Children.Add(Ui.Text($"Which games do you play? Pick {(Games.All.Length == 2 ? "one or both" : "one or more")}: each gets its own checklists, saves and look, and the switch at the top of the window moves between them. You can add {(Games.All.Length == 2 ? "the other one" : "the others")} later in Settings.", "muted"));
         var cards = new StackPanel { Spacing = 10 };
         Button? go = null;
         foreach (var (g, title, what) in Games.All.Select(d => (d.Id, d.Name, d.SetupBlurb)))
@@ -191,6 +192,74 @@ public sealed class SetupOverlay : Border
         s.Children.Add(Ui.Stack(4, Ui.Row(10, pick, again), Ui.Text("The folder the TOTK PC setup installed to: it has the totk program, totk-install.json and a romfs folder.", "faint")));
         if (BackButton() is { } back) s.Children.Add(back);
         body.Content = s;
+    }
+
+    // Longshot installs found by the background search (null: not searched yet)
+    static List<string>? longshotFound;
+
+    /// <summary>Ocarina of Time: the Longshot install (nothing is built: the checklists are the app's own, ticked by hand).</summary>
+    void DrawLongshot()
+    {
+        var s = Ui.Stack(14, Ui.Row(14, Ui.Eye(56), Ui.Text("Ocarina of Time: your Longshot", "h1")));
+        s.Children.Add(Ui.Text("Slate Companion starts Longshot for you, backs up its save slots and keeps your Ocarina of Time checklists: Gold Skulltulas, Pieces of Heart, dungeons, songs, items and side quests. It can't read Longshot's saves yet, so you tick things off yourself. Nothing of the game ships with the app, and nothing is sent anywhere.", "muted"));
+        if (error != null) s.Children.Add(new Border { Classes = { "note" }, Child = Ui.Text(error, "small") });
+        if (longshotFound == null && !searching)
+        {
+            if (Program.Args.Contains("--screenshots")) longshotFound = [];
+            else
+            {
+                searching = true;
+                var cur = App.Longshot.Settings.InstallFolder;
+                _ = Task.Run(() =>
+                {
+                    List<string> r = [];
+                    try { r = Longshot.LongshotInstall.FindInstalls(cur, TimeSpan.FromSeconds(8)); } catch (Exception e) { Log.Warn("Longshot search: " + e.Message); }
+                    Dispatcher.UIThread.Post(() => { searching = false; longshotFound = r; if (IsVisible) Draw(); });
+                });
+            }
+        }
+        var found = longshotFound ?? [];
+        if (found.Count > 0)
+        {
+            s.Children.Add(Ui.Text("FOUND ON THIS COMPUTER", "h2"));
+            foreach (var r in found)
+            {
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                g.Children.Add(Ui.Stack(2, Ui.Text("Longshot" + (Longshot.LongshotInstall.Built(r) ? "" : " (not built yet)"), "h3"), Ui.Text(Ui.ShortPath(r), "faint mono")));
+                var dir = r;
+                var use = Ui.Button("Use this", () => UseLongshot(dir), "primary");
+                use.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(use, 1); g.Children.Add(use);
+                s.Children.Add(Ui.Panel(g, "panel glow"));
+            }
+        }
+        else s.Children.Add(Ui.Text(searching ? "Looking for Longshot on this computer (Recomp Launcher's library, Games, Desktop, Downloads, other drives)…" : "No Longshot install found. Choose its folder below.", "faint"));
+        var pick = Ui.Button("Choose your Longshot folder…", PickLongshot, found.Count == 0 && !searching ? "primary" : "");
+        var again = Ui.Button(searching ? "Searching…" : "Search again", () => { longshotFound = null; Draw(); }, "ghost");
+        again.IsEnabled = !searching;
+        s.Children.Add(Ui.Stack(4, Ui.Row(10, pick, again), Ui.Text("The folder Recomp Launcher installed it to: it has recomplauncher.json and the Longshot program.", "faint")));
+        if (BackButton() is { } back) s.Children.Add(back);
+        body.Content = s;
+    }
+
+    async void PickLongshot()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null) return;
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder" });
+        var path = picked.FirstOrDefault()?.TryGetLocalPath();
+        if (path == null) return;
+        var install = Longshot.LongshotInstall.InstallFor(path);
+        if (install == null) { error = "No Longshot install there. Pick the folder with recomplauncher.json and the Longshot program."; Draw(); return; }
+        UseLongshot(install);
+    }
+
+    void UseLongshot(string install)
+    {
+        error = null;
+        App.Longshot.SaveSettings(x => x.InstallFolder = Path.GetFullPath(install));
+        _ = App.Longshot.RefreshAsync();
+        if (Ready("longshot")) Finish(); else Draw();
     }
 
     /// <summary>Back to a game that is set up already (when this one's setup was opened from the switch).</summary>

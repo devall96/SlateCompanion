@@ -285,7 +285,7 @@ public sealed class SettingsView : ViewBase
     }
 
     /// <summary>The games on the switch at the top: the other one can be set up (or taken off the switch) here.</summary>
-    static Control GamesPanel()
+    internal static Control GamesPanel()
     {
         var games = Ui.Stack(8, Ui.Text("GAMES", "h2"), Ui.Text("The switch at the top of the window moves between the games set up here. Each keeps its own settings, saves and look.", "faint"));
         foreach (var def in Games.All)

@@ -15,6 +15,8 @@ public static class Ui
     public static IBrush TodoBrush => GameBrush(todo, "#FF9A3C");
     public static IBrush DoneBrush => GameBrush(done, "#4FD2FF");
     static readonly Dictionary<string, IBrush> todo = [], done = [];
+    /// <summary>The game's look changed: the brushes made for it are made again.</summary>
+    public static void ResetBrushes() { todo.Clear(); done.Clear(); }
     static IBrush GameBrush(Dictionary<string, IBrush> cache, string hex) => cache.TryGetValue(Look.Game, out var b) ? b : cache[Look.Game] = new SolidColorBrush(Look.Parse(hex));
 
     // Line-art rune glyphs on a 32x32 grid (original drawings, not Nintendo artwork).

@@ -100,7 +100,7 @@ public sealed class MainWindow : Window
         };
 
         // top bar
-        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Current.Brand, "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
+        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Current.Brand(), "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
         ((TextBlock)((StackPanel)brand.Children[1]).Children[0]).LetterSpacing = 3;
         var gameSwitch = GameSwitch();
         var searchBtn = new Button { Content = Ui.Row(8, Ui.Glyph("search", 15), Ui.Text("Search", "muted"), Ui.Tag("Ctrl K")), CornerRadius = new CornerRadius(17), Padding = new Thickness(12, 5) };
@@ -222,6 +222,13 @@ public sealed class MainWindow : Window
         void Press(string text) { var b = Btn(text); Report($"button \"{text}\" there", b != null); b?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }
         async Task Reopen() { Go("home"); await Task.Delay(400); Go("launch"); await Task.Delay(1500); }
 
+        if (hooks.Own != null)
+        {
+            await hooks.Own(new UI.PlayCheckKit(Report, Shows, Btn, Press, Reopen, Shot, All));
+            Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
+            Close();
+            return;
+        }
         var (beforeCs, beforePreset, chosen) = hooks.Get();
         await Reopen();
         Shot("play");

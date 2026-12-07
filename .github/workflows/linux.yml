@@ -84,6 +84,17 @@ jobs:
           export SLATECOMPANION_DATA="$PWD/profile-totk"
           xvfb-run -a -s "-screen 0 1440x900x24" bash -c "\"$APP\" --totk & pid=\$!; sleep 15; import -window root screenshot-totk.png; kill \$pid || true"
           test -s screenshot-totk.png
+      - name: Longshot self-test, Play screen and first start
+        run: |
+          APP="$(find "$PWD/squashfs-root" -name SlateCompanion -type f -perm -u+x | head -n1)"
+          SLATECOMPANION_DATA="$PWD/selftest-longshot" "$APP" --longshot-selftest
+          export SLATECOMPANION_DATA="$PWD/play-longshot"
+          "$APP" --longshot-fake "$PWD/fake-longshot"
+          xvfb-run -a -s "-screen 0 1440x900x24" "$APP" --longshot --play-check "$PWD/play-shots" | tee play-longshot.txt
+          grep -qF "play-check: all passed" play-longshot.txt
+          export SLATECOMPANION_DATA="$PWD/profile-longshot"
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -c "\"$APP\" --longshot & pid=\$!; sleep 15; import -window root screenshot-longshot.png; kill \$pid || true"
+          test -s screenshot-longshot.png
       - name: Zelda Dungeon tab in the built-in Chromium
         run: |
           APP="$(find "$PWD/squashfs-root" -name SlateCompanion -type f -perm -u+x | head -n1)"
@@ -130,7 +141,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshot-linux
-          path: screenshot*.png
+          path: |
+            screenshot*.png
+            play-shots/*.png
 
   publish:
     needs: [build, test]

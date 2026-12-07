@@ -1,0 +1,81 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using SlateCompanion.Longshot;
+
+namespace SlateCompanion.UI.LongshotViews;
+
+/// <summary>
+/// --play-check for Longshot, on the stand-in made by --longshot-fake (a script, not the game): Play's controls, each
+/// exit code Longshot explains (120, 121, 123) shown in plain words, a clean start, the command line it was given,
+/// "running" while the profile's lock is held, the graphics rows, and the copy taken off the list and back.
+/// </summary>
+public static class LongshotPlayCheck
+{
+    public static async Task Run(PlayCheckKit k)
+    {
+        var p = App.Longshot;
+        var install = p.Install;
+        k.Report("a Longshot install is set (run --longshot-fake first)", install != null);
+        if (install == null) return;
+        var fake = File.Exists(Path.Combine(install, "exitcode"));
+        k.Report("it is the stand-in, not the game", fake);
+        if (!fake) return;
+        string? chosen = p.Settings.InstallFolder;
+
+        await k.Reopen();
+        k.Shot("play");
+        k.Report("title shows OCARINA OF TIME", k.Shows("OCARINA OF TIME"));
+        k.Report("Play button", k.Btn("Play") != null);
+        k.Report("copies list", k.Shows("YOUR COPIES OF LONGSHOT"));
+        k.Report("chosen copy marked", k.Shows("Play starts this one"));
+        foreach (var b in new[] { "Open folder", "Its logs", "Profile folder", "Rename", "Remove from list", "Add a copy you have…" }) k.Report($"button \"{b}\" there", k.Btn(b) != null);
+        k.Report("Clear Skies waits behind its switch", k.All().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Clear Skies support for Longshot is coming", StringComparison.Ordinal) == true));
+        await Task.Delay(1500);
+        k.Report("graphics rows from Longshot", k.Shows("HDR paper white (nits)") && k.Shows("203  (default)"));
+        k.Report("graphics rows from the file", k.Shows("Look (ReShade preset)") && k.Shows("system/reshade-presets:clarity-base"));
+
+        var args = Path.Combine(install, "args.txt");
+        foreach (var code in new[] { 120, 121, 123, 0 })
+        {
+            File.WriteAllText(Path.Combine(install, "exitcode"), code.ToString());
+            if (File.Exists(args)) File.Delete(args);
+            k.Press("Play");
+            for (int i = 0; i < 40 && LsPlay.LastExit != code; i++) await Task.Delay(200);
+            await Task.Delay(400);
+            k.Report($"exit {code} seen", LsPlay.LastExit == code);
+            if (code != 0)
+            {
+                k.Report($"exit {code} explained in plain words", k.Shows(LongshotInstall.ExitMessage(code)!));
+                k.Shot($"exit-{code}");
+            }
+            else k.Report("exit 0: no message", new[] { 120, 121, 123 }.All(c => !k.Shows(LongshotInstall.ExitMessage(c)!)));
+            var line = File.Exists(args) ? File.ReadAllText(args).Trim() : "";
+            k.Report($"exit {code}: started with --profile <profile>", line == "--profile " + p.Profile);
+        }
+
+        // the game holds the profile: Play says it's running and can't be pressed
+        using (new FileStream(Path.Combine(p.Profile, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await k.Reopen();
+            k.Report("running: shown", k.Shows("Running now"));
+            var play = k.All().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("play"));
+            k.Report("running: Play can't be pressed", play != null && !play.IsEnabled);
+            k.Shot("running");
+        }
+        await k.Reopen();
+        k.Report("closed: Play again", k.All().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("play"))?.IsEnabled == true);
+
+        // off the list and back
+        var row = k.All().OfType<TextBlock>().FirstOrDefault(t => t.Text == "Play starts this one")?.GetVisualAncestors().OfType<Border>()
+            .FirstOrDefault(r => r.GetVisualDescendants().OfType<Button>().Any(x => x.Content as string == "Remove from list" || x.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Remove from list")));
+        var remove = row?.GetVisualDescendants().OfType<Button>().FirstOrDefault(x => x.Content as string == "Remove from list" || x.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Remove from list"));
+        k.Report("its Remove from list button", remove != null);
+        remove?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(600);
+        k.Report("removed: off the list", !k.Shows("Play starts this one"));
+        p.SaveSettings(x => { x.HiddenInstalls.Clear(); x.InstallFolder = chosen; });
+        await k.Reopen();
+        k.Report("back on the list", k.Shows("Play starts this one"));
+        File.WriteAllText(Path.Combine(install, "exitcode"), "0");
+    }
+}

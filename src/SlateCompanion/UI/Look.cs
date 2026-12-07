@@ -49,6 +49,7 @@ public static class Look
     public static void Apply(string game)
     {
         Game = Games.Get(game).Id;
+        Ui.ResetBrushes();
         var app = Application.Current;
         if (app == null) return;
         var brushes = new HashSet<object>(ReferenceEqualityComparer.Instance);
