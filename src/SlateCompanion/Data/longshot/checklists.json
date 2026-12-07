@@ -1,9 +1,9 @@
 {
- "note": "Slate Companion's own checklists for Ocarina of Time (the Remake that Longshot recompiles). Written by hand: no game text or art. Entries marked verify aren't confirmed for the Remake yet.",
+ "note": "Slate Companion's own checklists for Ocarina of Time (the Remake that Longshot recompiles), in our own words from facts in several Remake walkthroughs; no game text or art. \"to check\" marks entries from one guide only, or where guides disagree.",
  "groups": [
   {
    "id": "koroks",
-   "title": "Gold Skulltulas & hearts",
+   "title": "Skulltulas, hearts & more",
    "lists": [
     {
      "id": "gs",
@@ -11,603 +11,1365 @@
      "items": [
       {
        "id": "gs-kokiri-forest-1",
-       "name": "Kokiri Forest — Gold Skulltula 1 of 3",
+       "name": "Kokiri Forest: Behind the house; appears after meeting Zelda",
        "where": "Kokiri Forest",
-       "verify": true
+       "age": "child",
+       "note": "Know-It-All Brothers' house.",
+       "night": true,
+       "map": "kokiri-forest",
+       "x": 330,
+       "y": 500
       },
       {
        "id": "gs-kokiri-forest-2",
-       "name": "Kokiri Forest — Gold Skulltula 2 of 3",
+       "name": "Kokiri Forest: Soft soil behind the shop",
        "where": "Kokiri Forest",
-       "verify": true
+       "age": "child",
+       "note": "Kokiri Shop.",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "kokiri-forest",
+       "x": 640,
+       "y": 330
       },
       {
        "id": "gs-kokiri-forest-3",
-       "name": "Kokiri Forest — Gold Skulltula 3 of 3",
+       "name": "Kokiri Forest: High on the back wall",
        "where": "Kokiri Forest",
-       "verify": true
+       "age": "adult",
+       "note": "Twins' house.",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "kokiri-forest",
+       "x": 620,
+       "y": 470
       },
       {
        "id": "gs-lost-woods-1",
-       "name": "Lost Woods — Gold Skulltula 1 of 3",
+       "name": "Lost Woods: Soft soil, left of the entrance path",
        "where": "Lost Woods",
-       "verify": true
+       "age": "child",
+       "note": "Near entrance.",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "lost-woods",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "gs-lost-woods-2",
-       "name": "Lost Woods — Gold Skulltula 2 of 3",
+       "name": "Lost Woods: Soft soil near the Deku Scrub",
        "where": "Lost Woods",
-       "verify": true
+       "age": "child",
+       "note": "Business Scrub clearing.",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "lost-woods",
+       "x": 300,
+       "y": 300
       },
       {
        "id": "gs-lost-woods-3",
-       "name": "Lost Woods — Gold Skulltula 3 of 3",
+       "name": "Lost Woods: Ledge above, reached via bean grown in the soil",
        "where": "Lost Woods",
-       "verify": true
+       "age": "adult",
+       "note": "Business Scrub clearing.",
+       "night": true,
+       "needs": [
+        "Magic Beans",
+        "Bottled Bug"
+       ],
+       "verify": true,
+       "map": "lost-woods",
+       "x": 280.8,
+       "y": 317.6
       },
       {
        "id": "gs-sacred-forest-meadow-1",
-       "name": "Sacred Forest Meadow — Gold Skulltula 1 of 1",
+       "name": "Sacred Forest Meadow: High wall over the maze",
        "where": "Sacred Forest Meadow",
-       "verify": true
+       "age": "adult",
+       "note": "Above Moblin maze.",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "verify": true,
+       "map": "sacred-forest-meadow",
+       "x": 500,
+       "y": 540
       },
       {
        "id": "gs-hyrule-field-1",
-       "name": "Hyrule Field — Gold Skulltula 1 of 2",
+       "name": "Hyrule Field: Lone tree",
        "where": "Hyrule Field",
-       "verify": true
+       "age": "child",
+       "note": "East field. Remake: KeenGamer flags this tree spider as new.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 760,
+       "y": 450
       },
       {
        "id": "gs-hyrule-field-2",
-       "name": "Hyrule Field — Gold Skulltula 2 of 2",
+       "name": "Hyrule Field: Grotto with hidden spider, bomb the rock",
        "where": "Hyrule Field",
-       "verify": true
+       "note": "Bombable grotto.",
+       "needs": [
+        "Bombs",
+        "Boomerang or Hookshot"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 700,
+       "y": 600
+      },
+      {
+       "id": "gs-hyrule-field-3",
+       "name": "Hyrule Field: Child clears it first, adult then breaks crate",
+       "where": "Hyrule Field",
+       "note": "South-east marsh grotto. Remake: Now needs child visit then adult crate; both ages involved.",
+       "needs": [
+        "Bombs"
+       ],
+       "remake": "moved",
+       "map": "hyrule-field",
+       "x": 680.8,
+       "y": 617.6
       },
       {
        "id": "gs-market-1",
-       "name": "Market — Gold Skulltula 1 of 1",
+       "name": "Market: Crate inside",
        "where": "Market",
-       "verify": true
+       "age": "child",
+       "note": "Guard house / pot house.",
+       "map": "market",
+       "x": 330,
+       "y": 640
       },
       {
        "id": "gs-hyrule-castle-1",
-       "name": "Hyrule Castle — Gold Skulltula 1 of 2",
+       "name": "Hyrule Castle: Tree in the garden",
        "where": "Hyrule Castle",
-       "verify": true
+       "age": "child",
+       "note": "Castle grounds.",
+       "map": "hyrule-castle",
+       "x": 300,
+       "y": 330
       },
       {
        "id": "gs-hyrule-castle-2",
-       "name": "Hyrule Castle — Gold Skulltula 2 of 2",
+       "name": "Hyrule Castle: Hole by the moat tree",
        "where": "Hyrule Castle",
-       "verify": true
+       "age": "child",
+       "note": "Moat tree.",
+       "needs": [
+        "Song of Storms",
+        "Bombs",
+        "Boomerang"
+       ],
+       "map": "hyrule-castle",
+       "x": 720,
+       "y": 560
       },
       {
-       "id": "gs-outside-ganon-s-castle-1",
-       "name": "Outside Ganon's Castle — Gold Skulltula 1 of 1",
-       "where": "Outside Ganon's Castle",
-       "verify": true
+       "id": "gs-hyrule-castle-3",
+       "name": "Hyrule Castle: Stone arch ruins",
+       "where": "Hyrule Castle",
+       "age": "adult",
+       "note": "Outside Ganon's Castle.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "hyrule-castle",
+       "x": 260,
+       "y": 460
       },
       {
        "id": "gs-lon-lon-ranch-1",
-       "name": "Lon Lon Ranch — Gold Skulltula 1 of 4",
+       "name": "Lon Lon Ranch: Tree behind the main house",
        "where": "Lon Lon Ranch",
-       "verify": true
+       "age": "child",
+       "map": "lon-lon-ranch",
+       "x": 200,
+       "y": 150
       },
       {
        "id": "gs-lon-lon-ranch-2",
-       "name": "Lon Lon Ranch — Gold Skulltula 2 of 4",
+       "name": "Lon Lon Ranch: Wall under Malon's window",
        "where": "Lon Lon Ranch",
-       "verify": true
+       "age": "child",
+       "note": "Main house.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "lon-lon-ranch",
+       "x": 180.8,
+       "y": 167.6
       },
       {
        "id": "gs-lon-lon-ranch-3",
-       "name": "Lon Lon Ranch — Gold Skulltula 3 of 4",
+       "name": "Lon Lon Ranch: Vines on the stone tower",
        "where": "Lon Lon Ranch",
-       "verify": true
-      },
-      {
-       "id": "gs-lon-lon-ranch-4",
-       "name": "Lon Lon Ranch — Gold Skulltula 4 of 4",
-       "where": "Lon Lon Ranch",
-       "verify": true
+       "age": "child",
+       "note": "Racetrack tower.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "lon-lon-ranch",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "gs-kakariko-village-1",
-       "name": "Kakariko Village — Gold Skulltula 1 of 6",
+       "name": "Kakariko Village: Tree in the village by the entrance",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "child",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "gs-kakariko-village-2",
-       "name": "Kakariko Village — Gold Skulltula 2 of 6",
+       "name": "Kakariko Village: Wall beside its door",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "child",
+       "note": "House of Skulltula.",
+       "night": true,
+       "map": "kakariko-village",
+       "x": 735,
+       "y": 520
       },
       {
        "id": "gs-kakariko-village-3",
-       "name": "Kakariko Village — Gold Skulltula 3 of 6",
+       "name": "Kakariko Village: Construction scaffolding wall",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "child",
+       "note": "Unfinished house.",
+       "night": true,
+       "map": "kakariko-village",
+       "x": 710,
+       "y": 225
       },
       {
        "id": "gs-kakariko-village-4",
-       "name": "Kakariko Village — Gold Skulltula 4 of 6",
+       "name": "Kakariko Village: Top of the ladder near the Death Mountain gate",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "child",
+       "note": "Watchtower.",
+       "night": true,
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "map": "kakariko-village",
+       "x": 520,
+       "y": 100
       },
       {
        "id": "gs-kakariko-village-5",
-       "name": "Kakariko Village — Gold Skulltula 5 of 6",
+       "name": "Kakariko Village: House wall before the Death Mountain gate",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "child",
+       "night": true,
+       "map": "kakariko-village",
+       "x": 500.8,
+       "y": 117.6
       },
       {
        "id": "gs-kakariko-village-6",
-       "name": "Kakariko Village — Gold Skulltula 6 of 6",
+       "name": "Kakariko Village: Roof wall, south side",
        "where": "Kakariko Village",
-       "verify": true
+       "age": "adult",
+       "note": "Impa's House.",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "kakariko-village",
+       "x": 690.8,
+       "y": 242.6
       },
       {
        "id": "gs-graveyard-1",
-       "name": "Graveyard — Gold Skulltula 1 of 2",
+       "name": "Graveyard: Soft soil, near north wall",
        "where": "Graveyard",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "graveyard",
+       "x": 860,
+       "y": 300
       },
       {
        "id": "gs-graveyard-2",
-       "name": "Graveyard — Gold Skulltula 2 of 2",
+       "name": "Graveyard: Back wall",
        "where": "Graveyard",
-       "verify": true
+       "age": "child",
+       "note": "Dampe's hut.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "verify": true,
+       "map": "graveyard",
+       "x": 840.8,
+       "y": 317.6
       },
       {
        "id": "gs-death-mountain-trail-1",
-       "name": "Death Mountain Trail — Gold Skulltula 1 of 4",
+       "name": "Death Mountain Trail: Soft soil once the boulder is cleared",
        "where": "Death Mountain Trail",
-       "verify": true
+       "age": "child",
+       "note": "Dodongo's Cavern entrance.",
+       "needs": [
+        "Bombs",
+        "Bottled Bug"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 250,
+       "y": 330
       },
       {
        "id": "gs-death-mountain-trail-2",
-       "name": "Death Mountain Trail — Gold Skulltula 2 of 4",
+       "name": "Death Mountain Trail: Bombable wall on the right of the trail",
        "where": "Death Mountain Trail",
-       "verify": true
+       "needs": [
+        "Bombs"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 330,
+       "y": 420
       },
       {
        "id": "gs-death-mountain-trail-3",
-       "name": "Death Mountain Trail — Gold Skulltula 3 of 4",
+       "name": "Death Mountain Trail: Boulder to smash",
        "where": "Death Mountain Trail",
-       "verify": true
+       "age": "adult",
+       "note": "Summit path.",
+       "needs": [
+        "Megaton Hammer"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 480,
+       "y": 80
       },
       {
        "id": "gs-death-mountain-trail-4",
-       "name": "Death Mountain Trail — Gold Skulltula 4 of 4",
+       "name": "Death Mountain Trail: Boulder to smash",
        "where": "Death Mountain Trail",
-       "verify": true
-      },
-      {
-       "id": "gs-death-mountain-crater-1",
-       "name": "Death Mountain Crater — Gold Skulltula 1 of 2",
-       "where": "Death Mountain Crater",
-       "verify": true
-      },
-      {
-       "id": "gs-death-mountain-crater-2",
-       "name": "Death Mountain Crater — Gold Skulltula 2 of 2",
-       "where": "Death Mountain Crater",
-       "verify": true
+       "age": "adult",
+       "note": "Goron City approach.",
+       "needs": [
+        "Megaton Hammer"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 130,
+       "y": 220
       },
       {
        "id": "gs-goron-city-1",
-       "name": "Goron City — Gold Skulltula 1 of 2",
+       "name": "Goron City: Crate in back corner",
        "where": "Goron City",
-       "verify": true
+       "age": "child",
+       "note": "Top floor.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "goron-city",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "gs-goron-city-2",
-       "name": "Goron City — Gold Skulltula 2 of 2",
+       "name": "Goron City: Above the hanging platform",
        "where": "Goron City",
-       "verify": true
+       "age": "adult",
+       "note": "Central platform.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "goron-city",
+       "x": 480.8,
+       "y": 367.6
       },
       {
-       "id": "gs-zora-s-river-1",
-       "name": "Zora's River — Gold Skulltula 1 of 4",
+       "id": "gs-death-mountain-crater-1",
+       "name": "Death Mountain Crater: Crate by the entrance",
+       "where": "Death Mountain Crater",
+       "age": "child",
+       "note": "Summit entrance.",
+       "map": "death-mountain-crater",
+       "x": 200,
+       "y": 120
+      },
+      {
+       "id": "gs-death-mountain-crater-2",
+       "name": "Death Mountain Crater: Soft soil by the Bolero pad",
+       "where": "Death Mountain Crater",
+       "age": "child",
+       "note": "Fire Temple warp pad.",
+       "needs": [
+        "Bolero of Fire",
+        "Bottled Bug"
+       ],
+       "map": "death-mountain-crater",
+       "x": 500,
+       "y": 420
+      },
+      {
+       "id": "gs-zoras-river-1",
+       "name": "Zora's River: Soft soil beside the salesman",
        "where": "Zora's River",
-       "verify": true
+       "age": "child",
+       "note": "Magic Bean Salesman. Remake: Now a soil spot by the bean seller.",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "remake": "moved",
+       "map": "zoras-river",
+       "x": 290,
+       "y": 520
       },
       {
-       "id": "gs-zora-s-river-2",
-       "name": "Zora's River — Gold Skulltula 2 of 4",
+       "id": "gs-zoras-river-2",
+       "name": "Zora's River: Riverbank rocks at the river bottom",
        "where": "Zora's River",
-       "verify": true
+       "age": "child",
+       "night": true,
+       "map": "zoras-river",
+       "x": 520,
+       "y": 450
       },
       {
-       "id": "gs-zora-s-river-3",
-       "name": "Zora's River — Gold Skulltula 3 of 4",
+       "id": "gs-zoras-river-3",
+       "name": "Zora's River: High spot above the river, west wall",
        "where": "Zora's River",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "verify": true,
+       "map": "zoras-river",
+       "x": 500.8,
+       "y": 467.6
       },
       {
-       "id": "gs-zora-s-river-4",
-       "name": "Zora's River — Gold Skulltula 4 of 4",
+       "id": "gs-zoras-river-4",
+       "name": "Zora's River: Bean-grown ledge or high wall",
        "where": "Zora's River",
-       "verify": true
+       "age": "adult",
+       "note": "Near Zora's Domain.",
+       "night": true,
+       "needs": [
+        "Hookshot",
+        "Magic Beans"
+       ],
+       "verify": true,
+       "map": "zoras-river",
+       "x": 920,
+       "y": 110
       },
       {
-       "id": "gs-zora-s-domain-1",
-       "name": "Zora's Domain — Gold Skulltula 1 of 1",
+       "id": "gs-zoras-domain-1",
+       "name": "Zora's Domain: Wall left of the diving waterfall",
        "where": "Zora's Domain",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "verify": true,
+       "map": "zoras-domain",
+       "x": 500,
+       "y": 420
       },
       {
-       "id": "gs-zora-s-fountain-1",
-       "name": "Zora's Fountain — Gold Skulltula 1 of 3",
+       "id": "gs-zoras-fountain-1",
+       "name": "Zora's Fountain: Tree in the south-east shallows",
        "where": "Zora's Fountain",
-       "verify": true
+       "age": "child",
+       "map": "zoras-fountain",
+       "x": 800,
+       "y": 540
       },
       {
-       "id": "gs-zora-s-fountain-2",
-       "name": "Zora's Fountain — Gold Skulltula 2 of 3",
+       "id": "gs-zoras-fountain-2",
+       "name": "Zora's Fountain: Top of slanted ruin",
        "where": "Zora's Fountain",
-       "verify": true
+       "age": "child",
+       "note": "Jabu-Jabu area.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "zoras-fountain",
+       "x": 500,
+       "y": 380
       },
       {
-       "id": "gs-zora-s-fountain-3",
-       "name": "Zora's Fountain — Gold Skulltula 3 of 3",
+       "id": "gs-zoras-fountain-3",
+       "name": "Zora's Fountain: Cave ceiling",
        "where": "Zora's Fountain",
-       "verify": true
+       "age": "adult",
+       "note": "Under silver boulder.",
+       "needs": [
+        "Silver Gauntlets",
+        "Lens of Truth",
+        "Longshot"
+       ],
+       "verify": true,
+       "map": "zoras-fountain",
+       "x": 150,
+       "y": 170
       },
       {
        "id": "gs-lake-hylia-1",
-       "name": "Lake Hylia — Gold Skulltula 1 of 5",
+       "name": "Lake Hylia: Soft soil near the lab",
        "where": "Lake Hylia",
-       "verify": true
+       "age": "child",
+       "note": "Lakeside Laboratory.",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "lake-hylia",
+       "x": 220,
+       "y": 220
       },
       {
        "id": "gs-lake-hylia-2",
-       "name": "Lake Hylia — Gold Skulltula 2 of 5",
+       "name": "Lake Hylia: Crawlspace gap",
        "where": "Lake Hylia",
-       "verify": true
+       "age": "child",
+       "note": "South-west islet. Remake: Now a crawlspace on a small islet.",
+       "remake": "moved",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 400,
+       "y": 560
       },
       {
        "id": "gs-lake-hylia-3",
-       "name": "Lake Hylia — Gold Skulltula 3 of 5",
+       "name": "Lake Hylia: Lab back wall seen from the bridge",
        "where": "Lake Hylia",
-       "verify": true
+       "age": "child",
+       "note": "Lakeside Laboratory.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "lake-hylia",
+       "x": 200.8,
+       "y": 237.6
       },
       {
        "id": "gs-lake-hylia-4",
-       "name": "Lake Hylia — Gold Skulltula 4 of 5",
+       "name": "Lake Hylia: Crate at the bottom of the tank",
        "where": "Lake Hylia",
-       "verify": true
+       "age": "adult",
+       "note": "Lakeside Laboratory.",
+       "needs": [
+        "Iron Boots",
+        "Hookshot"
+       ],
+       "map": "lake-hylia",
+       "x": 222.3,
+       "y": 194.1
       },
       {
        "id": "gs-lake-hylia-5",
-       "name": "Lake Hylia — Gold Skulltula 5 of 5",
+       "name": "Lake Hylia: Top of the big tree",
        "where": "Lake Hylia",
-       "verify": true
+       "age": "adult",
+       "note": "Central island.",
+       "night": true,
+       "needs": [
+        "Longshot"
+       ],
+       "map": "lake-hylia",
+       "x": 560,
+       "y": 440
       },
       {
        "id": "gs-gerudo-valley-1",
-       "name": "Gerudo Valley — Gold Skulltula 1 of 4",
+       "name": "Gerudo Valley: Soft soil beside the stream under the bridge",
        "where": "Gerudo Valley",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Bottled Bug"
+       ],
+       "map": "gerudo-valley",
+       "x": 500,
+       "y": 360
       },
       {
        "id": "gs-gerudo-valley-2",
-       "name": "Gerudo Valley — Gold Skulltula 2 of 4",
+       "name": "Gerudo Valley: Underside of the bridge",
        "where": "Gerudo Valley",
-       "verify": true
+       "age": "child",
+       "note": "First wooden bridge.",
+       "night": true,
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "gerudo-valley",
+       "x": 480.8,
+       "y": 377.6
       },
       {
        "id": "gs-gerudo-valley-3",
-       "name": "Gerudo Valley — Gold Skulltula 3 of 4",
+       "name": "Gerudo Valley: Wall behind the tent",
        "where": "Gerudo Valley",
-       "verify": true
+       "age": "adult",
+       "note": "Carpenters' tent.",
+       "night": true,
+       "needs": [
+        "Hookshot",
+        "Epona or Longshot"
+       ],
+       "map": "gerudo-valley",
+       "x": 220,
+       "y": 250
       },
       {
        "id": "gs-gerudo-valley-4",
-       "name": "Gerudo Valley — Gold Skulltula 4 of 4",
+       "name": "Gerudo Valley: Top of the big stone arch",
        "where": "Gerudo Valley",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Hookshot"
+       ],
+       "verify": true,
+       "map": "gerudo-valley",
+       "x": 500,
+       "y": 350
       },
       {
-       "id": "gs-gerudo-s-fortress-1",
-       "name": "Gerudo's Fortress — Gold Skulltula 1 of 2",
+       "id": "gs-gerudos-fortress-1",
+       "name": "Gerudo's Fortress: East rooftop wall",
        "where": "Gerudo's Fortress",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Longshot"
+       ],
+       "map": "gerudos-fortress",
+       "x": 800,
+       "y": 350
       },
       {
-       "id": "gs-gerudo-s-fortress-2",
-       "name": "Gerudo's Fortress — Gold Skulltula 2 of 2",
+       "id": "gs-gerudos-fortress-2",
+       "name": "Gerudo's Fortress: Behind the northern target",
        "where": "Gerudo's Fortress",
-       "verify": true
+       "age": "adult",
+       "note": "Archery range.",
+       "night": true,
+       "needs": [
+        "Longshot",
+        "Gerudo Membership Card"
+       ],
+       "map": "gerudos-fortress",
+       "x": 830,
+       "y": 550
       },
       {
        "id": "gs-haunted-wasteland-1",
-       "name": "Haunted Wasteland — Gold Skulltula 1 of 1",
+       "name": "Haunted Wasteland: Basement room below the ruin (called Mirage Desert in Remake)",
        "where": "Haunted Wasteland",
-       "verify": true
+       "age": "adult",
+       "note": "Small building.",
+       "needs": [
+        "Gerudo Membership Card"
+       ],
+       "map": "haunted-wasteland",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "gs-desert-colossus-1",
-       "name": "Desert Colossus — Gold Skulltula 1 of 3",
+       "name": "Desert Colossus: Wall near the Spirit Temple",
        "where": "Desert Colossus",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Longshot"
+       ],
+       "map": "desert-colossus",
+       "x": 500,
+       "y": 140
       },
       {
        "id": "gs-desert-colossus-2",
-       "name": "Desert Colossus — Gold Skulltula 2 of 3",
+       "name": "Desert Colossus: Soft soil left of the entrance",
        "where": "Desert Colossus",
-       "verify": true
+       "age": "child",
+       "note": "Spirit Temple.",
+       "needs": [
+        "Requiem of Spirit",
+        "Bottled Bug"
+       ],
+       "map": "desert-colossus",
+       "x": 600,
+       "y": 420
       },
       {
        "id": "gs-desert-colossus-3",
-       "name": "Desert Colossus — Gold Skulltula 3 of 3",
+       "name": "Desert Colossus: Rock reached with bean grown in the soil",
        "where": "Desert Colossus",
-       "verify": true
+       "age": "adult",
+       "night": true,
+       "needs": [
+        "Magic Beans"
+       ],
+       "map": "desert-colossus",
+       "x": 580.8,
+       "y": 437.6
       },
       {
        "id": "gs-inside-the-deku-tree-1",
-       "name": "Inside the Deku Tree — Gold Skulltula 1 of 4",
+       "name": "Inside the Deku Tree: 3F, alcove wall behind the blocking Skulltula",
        "where": "Inside the Deku Tree",
-       "verify": true
+       "age": "child",
+       "note": "Compass room.",
+       "map": "inside-the-deku-tree",
+       "x": 830.0,
+       "y": 352.0,
+       "floor": "3F"
       },
       {
        "id": "gs-inside-the-deku-tree-2",
-       "name": "Inside the Deku Tree — Gold Skulltula 2 of 4",
+       "name": "Inside the Deku Tree: B1, vine wall",
        "where": "Inside the Deku Tree",
-       "verify": true
+       "age": "child",
+       "note": "Basement.",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "map": "inside-the-deku-tree",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "B1"
       },
       {
        "id": "gs-inside-the-deku-tree-3",
-       "name": "Inside the Deku Tree — Gold Skulltula 3 of 4",
+       "name": "Inside the Deku Tree: B1, webbed barred gate",
        "where": "Inside the Deku Tree",
-       "verify": true
+       "age": "child",
+       "note": "Basement.",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "map": "inside-the-deku-tree",
+       "x": 510.8,
+       "y": 369.6,
+       "floor": "B1"
       },
       {
        "id": "gs-inside-the-deku-tree-4",
-       "name": "Inside the Deku Tree — Gold Skulltula 4 of 4",
+       "name": "Inside the Deku Tree: Vines reached by burning the web",
        "where": "Inside the Deku Tree",
-       "verify": true
+       "age": "child",
+       "note": "Gohma larva room. Remake: Now vines behind a web that must be burned.",
+       "needs": [
+        "Deku Stick",
+        "Fairy Slingshot"
+       ],
+       "remake": "moved",
+       "map": "inside-the-deku-tree",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "B2"
       },
       {
-       "id": "gs-dodongo-s-cavern-1",
-       "name": "Dodongo's Cavern — Gold Skulltula 1 of 5",
+       "id": "gs-dodongos-cavern-1",
+       "name": "Dodongo's Cavern: 1F, south-east bombable room",
        "where": "Dodongo's Cavern",
-       "verify": true
+       "needs": [
+        "Bombs"
+       ],
+       "verify": true,
+       "map": "dodongos-cavern",
+       "x": 800,
+       "y": 540,
+       "floor": "1F"
       },
       {
-       "id": "gs-dodongo-s-cavern-2",
-       "name": "Dodongo's Cavern — Gold Skulltula 2 of 5",
+       "id": "gs-dodongos-cavern-2",
+       "name": "Dodongo's Cavern: 2F, climbing net on the stairs",
        "where": "Dodongo's Cavern",
-       "verify": true
+       "note": "Staircase.",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "verify": true,
+       "map": "dodongos-cavern",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "2F"
       },
       {
-       "id": "gs-dodongo-s-cavern-3",
-       "name": "Dodongo's Cavern — Gold Skulltula 3 of 5",
+       "id": "gs-dodongos-cavern-3",
+       "name": "Dodongo's Cavern: 2F, central rock",
        "where": "Dodongo's Cavern",
-       "verify": true
+       "age": "child",
+       "note": "Two-Dodongo room.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "dodongos-cavern",
+       "x": 530.0,
+       "y": 147.0,
+       "floor": "2F"
       },
       {
-       "id": "gs-dodongo-s-cavern-4",
-       "name": "Dodongo's Cavern — Gold Skulltula 4 of 5",
+       "id": "gs-dodongos-cavern-4",
+       "name": "Dodongo's Cavern: 1F, north side",
        "where": "Dodongo's Cavern",
-       "verify": true
+       "note": "Armos room.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "dodongos-cavern",
+       "x": 230.0,
+       "y": 147.0,
+       "floor": "1F"
       },
       {
-       "id": "gs-dodongo-s-cavern-5",
-       "name": "Dodongo's Cavern — Gold Skulltula 5 of 5",
+       "id": "gs-dodongos-cavern-5",
+       "name": "Dodongo's Cavern: 1F, high ledge reached with scarecrow",
        "where": "Dodongo's Cavern",
-       "verify": true
+       "age": "adult",
+       "needs": [
+        "Hookshot",
+        "Scarecrow's Song"
+       ],
+       "map": "dodongos-cavern",
+       "x": 500,
+       "y": 350,
+       "floor": "1F"
       },
       {
-       "id": "gs-inside-jabu-jabu-s-belly-1",
-       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 1 of 4",
+       "id": "gs-inside-jabu-jabus-belly-1",
+       "name": "Inside Jabu-Jabu's Belly: B1, west ledge/vines past Ruto's room",
        "where": "Inside Jabu-Jabu's Belly",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "verify": true,
+       "map": "inside-jabu-jabus-belly",
+       "x": 595.0,
+       "y": 352.0,
+       "floor": "B1"
       },
       {
-       "id": "gs-inside-jabu-jabu-s-belly-2",
-       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 2 of 4",
+       "id": "gs-inside-jabu-jabus-belly-2",
+       "name": "Inside Jabu-Jabu's Belly: B1, wall below the east hole",
        "where": "Inside Jabu-Jabu's Belly",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "inside-jabu-jabus-belly",
+       "x": 575.8,
+       "y": 369.6,
+       "floor": "B1"
       },
       {
-       "id": "gs-inside-jabu-jabu-s-belly-3",
-       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 3 of 4",
+       "id": "gs-inside-jabu-jabus-belly-3",
+       "name": "Inside Jabu-Jabu's Belly: B1, second wall below the hole",
        "where": "Inside Jabu-Jabu's Belly",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "inside-jabu-jabus-belly",
+       "x": 597.3,
+       "y": 326.1,
+       "floor": "B1"
       },
       {
-       "id": "gs-inside-jabu-jabu-s-belly-4",
-       "name": "Inside Jabu-Jabu's Belly — Gold Skulltula 4 of 4",
+       "id": "gs-inside-jabu-jabus-belly-4",
+       "name": "Inside Jabu-Jabu's Belly: 2F, vines before the boss, south-east",
        "where": "Inside Jabu-Jabu's Belly",
-       "verify": true
+       "age": "child",
+       "needs": [
+        "Boomerang",
+        "Fairy Slingshot"
+       ],
+       "map": "inside-jabu-jabus-belly",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "2F"
       },
       {
        "id": "gs-forest-temple-1",
-       "name": "Forest Temple — Gold Skulltula 1 of 5",
+       "name": "Forest Temple: East vines",
        "where": "Forest Temple",
-       "verify": true
+       "age": "adult",
+       "note": "First room.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "forest-temple",
+       "x": 800,
+       "y": 350,
+       "floor": "B2"
       },
       {
        "id": "gs-forest-temple-2",
-       "name": "Forest Temple — Gold Skulltula 2 of 5",
+       "name": "Forest Temple: 1F, north-east wall",
        "where": "Forest Temple",
-       "verify": true
+       "age": "adult",
+       "note": "Central hall.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "forest-temple",
+       "x": 595.0,
+       "y": 352.0,
+       "floor": "1F"
       },
       {
        "id": "gs-forest-temple-3",
-       "name": "Forest Temple — Gold Skulltula 3 of 5",
+       "name": "Forest Temple: 1F, ledge under eye-switch floor",
        "where": "Forest Temple",
-       "verify": true
+       "age": "adult",
+       "note": "Courtyard.",
+       "needs": [
+        "Hookshot",
+        "Fairy Bow"
+       ],
+       "map": "forest-temple",
+       "x": 530.0,
+       "y": 557.0,
+       "floor": "1F"
       },
       {
        "id": "gs-forest-temple-4",
-       "name": "Forest Temple — Gold Skulltula 4 of 5",
+       "name": "Forest Temple: 1F, platform over north-east door",
        "where": "Forest Temple",
-       "verify": true
+       "age": "adult",
+       "note": "Courtyard.",
+       "needs": [
+        "Hookshot",
+        "Scarecrow's Song"
+       ],
+       "map": "forest-temple",
+       "x": 510.8,
+       "y": 574.6,
+       "floor": "1F"
       },
       {
        "id": "gs-forest-temple-5",
-       "name": "Forest Temple — Gold Skulltula 5 of 5",
+       "name": "Forest Temple: B2, west wall",
        "where": "Forest Temple",
-       "verify": true
+       "age": "adult",
+       "note": "South room.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "forest-temple",
+       "x": 200,
+       "y": 350,
+       "floor": "B2"
       },
       {
        "id": "gs-fire-temple-1",
-       "name": "Fire Temple — Gold Skulltula 1 of 5",
+       "name": "Fire Temple: 1F, back wall behind Song of Time block",
        "where": "Fire Temple",
-       "verify": true
+       "age": "adult",
+       "needs": [
+        "Song of Time",
+        "Bombs"
+       ],
+       "verify": true,
+       "map": "fire-temple",
+       "x": 830.0,
+       "y": 352.0,
+       "floor": "1F"
       },
       {
        "id": "gs-fire-temple-2",
-       "name": "Fire Temple — Gold Skulltula 2 of 5",
+       "name": "Fire Temple: 3F, fake north wall",
        "where": "Fire Temple",
-       "verify": true
+       "age": "adult",
+       "note": "Boulder maze.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "fire-temple",
+       "x": 530.0,
+       "y": 557.0,
+       "floor": "3F"
       },
       {
        "id": "gs-fire-temple-3",
-       "name": "Fire Temple — Gold Skulltula 3 of 5",
+       "name": "Fire Temple: 5F, reached via scarecrow",
        "where": "Fire Temple",
-       "verify": true
+       "age": "adult",
+       "note": "Secret room.",
+       "needs": [
+        "Hookshot",
+        "Scarecrow's Song"
+       ],
+       "map": "fire-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "5F"
       },
       {
        "id": "gs-fire-temple-4",
-       "name": "Fire Temple — Gold Skulltula 4 of 5",
+       "name": "Fire Temple: 5F, right wall in the next room",
        "where": "Fire Temple",
-       "verify": true
+       "age": "adult",
+       "needs": [
+        "Hookshot"
+       ],
+       "verify": true,
+       "map": "fire-temple",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "5F"
       },
       {
        "id": "gs-fire-temple-5",
-       "name": "Fire Temple — Gold Skulltula 5 of 5",
+       "name": "Fire Temple: 1F, rock to smash",
        "where": "Fire Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-water-temple-1",
-       "name": "Water Temple — Gold Skulltula 1 of 5",
-       "where": "Water Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-water-temple-2",
-       "name": "Water Temple — Gold Skulltula 2 of 5",
-       "where": "Water Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-water-temple-3",
-       "name": "Water Temple — Gold Skulltula 3 of 5",
-       "where": "Water Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-water-temple-4",
-       "name": "Water Temple — Gold Skulltula 4 of 5",
-       "where": "Water Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-water-temple-5",
-       "name": "Water Temple — Gold Skulltula 5 of 5",
-       "where": "Water Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-shadow-temple-1",
-       "name": "Shadow Temple — Gold Skulltula 1 of 5",
-       "where": "Shadow Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-shadow-temple-2",
-       "name": "Shadow Temple — Gold Skulltula 2 of 5",
-       "where": "Shadow Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-shadow-temple-3",
-       "name": "Shadow Temple — Gold Skulltula 3 of 5",
-       "where": "Shadow Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-shadow-temple-4",
-       "name": "Shadow Temple — Gold Skulltula 4 of 5",
-       "where": "Shadow Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-shadow-temple-5",
-       "name": "Shadow Temple — Gold Skulltula 5 of 5",
-       "where": "Shadow Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-spirit-temple-1",
-       "name": "Spirit Temple — Gold Skulltula 1 of 5",
-       "where": "Spirit Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-spirit-temple-2",
-       "name": "Spirit Temple — Gold Skulltula 2 of 5",
-       "where": "Spirit Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-spirit-temple-3",
-       "name": "Spirit Temple — Gold Skulltula 3 of 5",
-       "where": "Spirit Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-spirit-temple-4",
-       "name": "Spirit Temple — Gold Skulltula 4 of 5",
-       "where": "Spirit Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-spirit-temple-5",
-       "name": "Spirit Temple — Gold Skulltula 5 of 5",
-       "where": "Spirit Temple",
-       "verify": true
-      },
-      {
-       "id": "gs-bottom-of-the-well-1",
-       "name": "Bottom of the Well — Gold Skulltula 1 of 3",
-       "where": "Bottom of the Well",
-       "verify": true
-      },
-      {
-       "id": "gs-bottom-of-the-well-2",
-       "name": "Bottom of the Well — Gold Skulltula 2 of 3",
-       "where": "Bottom of the Well",
-       "verify": true
-      },
-      {
-       "id": "gs-bottom-of-the-well-3",
-       "name": "Bottom of the Well — Gold Skulltula 3 of 3",
-       "where": "Bottom of the Well",
-       "verify": true
+       "age": "adult",
+       "note": "Second Like Like room.",
+       "needs": [
+        "Megaton Hammer"
+       ],
+       "map": "fire-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "1F"
       },
       {
        "id": "gs-ice-cavern-1",
-       "name": "Ice Cavern — Gold Skulltula 1 of 3",
+       "name": "Ice Cavern: South wall between red ice and blades",
        "where": "Ice Cavern",
-       "verify": true
+       "age": "adult",
+       "note": "Blade room.",
+       "needs": [
+        "Hookshot"
+       ],
+       "map": "ice-cavern",
+       "x": 500,
+       "y": 540,
+       "floor": "1F"
       },
       {
        "id": "gs-ice-cavern-2",
-       "name": "Ice Cavern — Gold Skulltula 2 of 3",
+       "name": "Ice Cavern: Behind red ice, south-east",
        "where": "Ice Cavern",
-       "verify": true
+       "age": "adult",
+       "note": "Compass chest room.",
+       "needs": [
+        "Blue Fire",
+        "Hookshot"
+       ],
+       "map": "ice-cavern",
+       "x": 530.0,
+       "y": 147.0,
+       "floor": "1F"
       },
       {
        "id": "gs-ice-cavern-3",
-       "name": "Ice Cavern — Gold Skulltula 3 of 3",
+       "name": "Ice Cavern: East wall",
        "where": "Ice Cavern",
-       "verify": true
+       "age": "adult",
+       "note": "West room.",
+       "needs": [
+        "Blue Fire",
+        "Hookshot"
+       ],
+       "map": "ice-cavern",
+       "x": 800,
+       "y": 350,
+       "floor": "1F"
+      },
+      {
+       "id": "gs-water-temple-1",
+       "name": "Water Temple: 2F, wall above the second whirlpool",
+       "where": "Water Temple",
+       "age": "adult",
+       "needs": [
+        "Longshot"
+       ],
+       "map": "water-temple",
+       "x": 230.0,
+       "y": 352.0,
+       "floor": "2F"
+      },
+      {
+       "id": "gs-water-temple-2",
+       "name": "Water Temple: 3F, high north wall",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Central pillar.",
+       "needs": [
+        "Longshot"
+       ],
+       "map": "water-temple",
+       "x": 500,
+       "y": 160,
+       "floor": "3F"
+      },
+      {
+       "id": "gs-water-temple-3",
+       "name": "Water Temple: B1, basement below pillar",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Central pillar.",
+       "needs": [
+        "Iron Boots",
+        "Hookshot"
+       ],
+       "map": "water-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "B1"
+      },
+      {
+       "id": "gs-water-temple-4",
+       "name": "Water Temple: 2F, bombable wall in blue-lit room",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "East room. Remake: Now bombable wall in east room, was Longshot spot.",
+       "needs": [
+        "Iron Boots",
+        "Bombs"
+       ],
+       "remake": "moved",
+       "map": "water-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "2F"
+      },
+      {
+       "id": "gs-water-temple-5",
+       "name": "Water Temple: 1F, behind the waterfall",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Boulder room.",
+       "needs": [
+        "Longshot"
+       ],
+       "map": "water-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "1F"
+      },
+      {
+       "id": "gs-bottom-of-the-well-1",
+       "name": "Bottom of the Well: B1, north-east door",
+       "where": "Bottom of the Well",
+       "age": "child",
+       "note": "Like Like room.",
+       "needs": [
+        "Lens of Truth",
+        "Boomerang"
+       ],
+       "map": "bottom-of-the-well",
+       "x": 530.0,
+       "y": 147.0,
+       "floor": "B1"
+      },
+      {
+       "id": "gs-bottom-of-the-well-2",
+       "name": "Bottom of the Well: B1, locked west door",
+       "where": "Bottom of the Well",
+       "age": "child",
+       "needs": [
+        "Small Key",
+        "Lens of Truth"
+       ],
+       "verify": true,
+       "map": "bottom-of-the-well",
+       "x": 510.8,
+       "y": 164.6,
+       "floor": "B1"
+      },
+      {
+       "id": "gs-bottom-of-the-well-3",
+       "name": "Bottom of the Well: B1, end of hidden east path",
+       "where": "Bottom of the Well",
+       "age": "child",
+       "needs": [
+        "Lens of Truth",
+        "Small Key"
+       ],
+       "map": "bottom-of-the-well",
+       "x": 230.0,
+       "y": 352.0,
+       "floor": "B1"
+      },
+      {
+       "id": "gs-shadow-temple-1",
+       "name": "Shadow Temple: B3, east side",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Invisible platforms.",
+       "needs": [
+        "Lens of Truth",
+        "Hover Boots"
+       ],
+       "verify": true,
+       "map": "shadow-temple",
+       "x": 800,
+       "y": 350,
+       "floor": "B3"
+      },
+      {
+       "id": "gs-shadow-temple-2",
+       "name": "Shadow Temple: B3, near spikes after the block",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Spike room.",
+       "needs": [
+        "Lens of Truth",
+        "Longshot"
+       ],
+       "map": "shadow-temple",
+       "x": 530.0,
+       "y": 352.0,
+       "floor": "B3"
+      },
+      {
+       "id": "gs-shadow-temple-3",
+       "name": "Shadow Temple: B3, north-west, via ceiling hooks",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Fan corridors.",
+       "needs": [
+        "Longshot",
+        "Iron Boots"
+       ],
+       "map": "shadow-temple",
+       "x": 200,
+       "y": 160,
+       "floor": "B3"
+      },
+      {
+       "id": "gs-shadow-temple-4",
+       "name": "Shadow Temple: B4, cage behind scarecrow spot",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Ship dock.",
+       "needs": [
+        "Scarecrow's Song",
+        "Longshot"
+       ],
+       "map": "shadow-temple",
+       "x": 530.0,
+       "y": 557.0,
+       "floor": "B4"
+      },
+      {
+       "id": "gs-shadow-temple-5",
+       "name": "Shadow Temple: B4, behind the spinning pots",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Skull pots.",
+       "needs": [
+        "Lens of Truth",
+        "Bombs"
+       ],
+       "map": "shadow-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "B4"
+      },
+      {
+       "id": "gs-spirit-temple-1",
+       "name": "Spirit Temple: 1F, grate past the crawlspace",
+       "where": "Spirit Temple",
+       "age": "child",
+       "note": "West crawlspace.",
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "spirit-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "1F"
+      },
+      {
+       "id": "gs-spirit-temple-2",
+       "name": "Spirit Temple: 2F, north-east corner",
+       "where": "Spirit Temple",
+       "age": "child",
+       "note": "Statue.",
+       "needs": [
+        "Bombchus"
+       ],
+       "verify": true,
+       "map": "spirit-temple",
+       "x": 800,
+       "y": 160,
+       "floor": "2F"
+      },
+      {
+       "id": "gs-spirit-temple-3",
+       "name": "Spirit Temple: 3F, above the door",
+       "where": "Spirit Temple",
+       "age": "child",
+       "note": "Iron Knuckle hall.",
+       "needs": [
+        "Boomerang"
+       ],
+       "map": "spirit-temple",
+       "x": 830.0,
+       "y": 352.0,
+       "floor": "3F"
+      },
+      {
+       "id": "gs-spirit-temple-4",
+       "name": "Spirit Temple: 1F, alcove behind Song of Time block",
+       "where": "Spirit Temple",
+       "age": "adult",
+       "note": "Blue block.",
+       "needs": [
+        "Silver Gauntlets",
+        "Song of Time"
+       ],
+       "verify": true,
+       "map": "spirit-temple",
+       "x": 830.0,
+       "y": 557.0,
+       "floor": "1F"
+      },
+      {
+       "id": "gs-spirit-temple-5",
+       "name": "Spirit Temple: 3F, wall via scarecrow",
+       "where": "Spirit Temple",
+       "age": "adult",
+       "note": "Statue room.",
+       "needs": [
+        "Hookshot",
+        "Scarecrow's Song"
+       ],
+       "map": "spirit-temple",
+       "x": 500,
+       "y": 350,
+       "floor": "3F"
       }
      ]
     },
@@ -616,256 +1378,479 @@
      "title": "Pieces of Heart",
      "items": [
       {
-       "id": "poh-01",
-       "name": "Storage shed: push the crates and crawl through the gap",
+       "id": "poh-graveyard-tombstone-chamber",
+       "name": "Graveyard tombstone chamber",
+       "where": "Graveyard",
+       "note": "Pull the loose gravestone back and drop into the hole. Right-hand column of graves, near the back. Remake: Two graves over from the original spot; Sun's Song no longer needed.",
+       "remake": "moved",
+       "verify": true,
+       "map": "graveyard",
+       "x": 480,
+       "y": 400
+      },
+      {
+       "id": "poh-damp-gravedigging-tour",
+       "name": "Dampé gravedigging tour",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Pay for digs until he turns up the piece. Graveyard, talk to Dampé.",
+       "night": true,
+       "needs": [
+        "Rupees"
+       ],
+       "verify": true,
+       "map": "graveyard",
+       "x": 220,
+       "y": 200
+      },
+      {
+       "id": "poh-graveyard-bean-ride",
+       "name": "Graveyard bean ride",
+       "where": "Graveyard",
+       "age": "both",
+       "note": "Plant bean as child, ride over wall as adult. Soft soil near the old wall.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "graveyard",
+       "x": 862.3,
+       "y": 274.1
+      },
+      {
+       "id": "poh-damp-s-race",
+       "name": "Dampé's race",
+       "where": "Graveyard",
+       "age": "adult",
+       "note": "Finish ghost race in under a minute. Dampé's tomb racetrack.",
+       "verify": true,
+       "map": "graveyard",
+       "x": 200.8,
+       "y": 217.6
+      },
+      {
+       "id": "poh-windmill-platform",
+       "name": "Windmill platform",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Reach the upper platform via Dampé's tunnel after the race. Inside the windmill, on the high platform.",
+       "needs": [
+        "Dampé's race done"
+       ],
+       "map": "kakariko-village",
+       "x": 235,
+       "y": 315
+      },
+      {
+       "id": "poh-lon-lon-storage-crawlspace",
+       "name": "Lon Lon storage crawlspace",
        "where": "Lon Lon Ranch",
        "age": "child",
-       "verify": false
+       "note": "Shift crates, crawl through gap to hidden room. Ruined stone building, back corner.",
+       "map": "lon-lon-ranch",
+       "x": 480.8,
+       "y": 367.6
       },
       {
-       "id": "poh-02",
-       "name": "Play Saria's Song for the Skull Kid on the stump",
+       "id": "poh-skull-kids-tune-game",
+       "name": "Skull Kids tune game",
        "where": "Lost Woods",
        "age": "child",
-       "verify": false
+       "note": "Copy the Skull Kids' tunes through the rounds. Stumps near the entrance. Remake: Notes are shown on screen; exact rhythm not needed.",
+       "needs": [
+        "Ocarina"
+       ],
+       "map": "lost-woods",
+       "x": 380,
+       "y": 250
       },
       {
-       "id": "poh-03",
-       "name": "Win the Skull Kids' ocarina memory game",
+       "id": "poh-skull-kid-on-lone-stump",
+       "name": "Skull Kid on lone stump",
        "where": "Lost Woods",
        "age": "child",
-       "verify": false
+       "note": "Play Saria's Song to him. Stump with a lone Skull Kid.",
+       "needs": [
+        "Saria's Song"
+       ],
+       "map": "lost-woods",
+       "x": 360.8,
+       "y": 267.6
       },
       {
-       "id": "poh-04",
-       "name": "The man on the rooftop (glide over with a Cucco)",
+       "id": "poh-owl-ride-roof",
+       "name": "Owl-ride roof",
        "where": "Kakariko Village",
        "age": "child",
-       "verify": false
+       "note": "Ride Kaepora Gaebora down from the summit, drop onto roof. Red roof by the cow barn / Impa's house.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 712.3,
+       "y": 199.1
       },
       {
-       "id": "poh-05",
-       "name": "Roof behind Impa's House",
+       "id": "poh-rooftop-man",
+       "name": "Rooftop man",
        "where": "Kakariko Village",
-       "age": "both",
-       "verify": false
+       "note": "Cucco-glide to the roof and talk to him. Blue/purple-roofed house with a man inside.",
+       "needs": [
+        "Cucco (child) or Hookshot (adult)"
+       ],
+       "map": "kakariko-village",
+       "x": 725.8,
+       "y": 245.6
       },
       {
-       "id": "poh-06",
-       "name": "Ledge inside the windmill",
+       "id": "poh-house-of-skulltula-50-tokens",
+       "name": "House of Skulltula 50 tokens",
        "where": "Kakariko Village",
-       "age": "adult",
-       "verify": false
+       "note": "Free the last cursed family member with 50 tokens. House of Skulltula.",
+       "needs": [
+        "50 Gold Skulltula tokens"
+       ],
+       "map": "kakariko-village",
+       "x": 720.3,
+       "y": 491.6
       },
       {
-       "id": "poh-07",
-       "name": "House of Skulltula: reward for 50 tokens",
-       "where": "Kakariko Village",
-       "age": "both",
-       "verify": false
-      },
-      {
-       "id": "poh-08",
-       "name": "Chest under a hidden gravestone",
-       "where": "Graveyard",
-       "age": "both",
-       "verify": true
-      },
-      {
-       "id": "poh-09",
-       "name": "Dampé's gravedigging tour at night",
-       "where": "Graveyard",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-10",
-       "name": "Magic Bean platform to the high ledge",
-       "where": "Graveyard",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-11",
-       "name": "Beat Dampé's race in under a minute",
-       "where": "Graveyard",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-12",
-       "name": "Platform in the middle of the river",
-       "where": "Zora's River",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-13",
-       "name": "Ledge by the waterfall to Zora's Domain",
-       "where": "Zora's River",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-14",
-       "name": "Play the Song of Storms for the frogs",
-       "where": "Zora's River",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-15",
-       "name": "The frogs' song game",
-       "where": "Zora's River",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-16",
-       "name": "Light every torch: chest behind the waterfall",
-       "where": "Zora's Domain",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-17",
-       "name": "On the floating ice",
-       "where": "Zora's Fountain",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-18",
-       "name": "At the bottom of the fountain (Iron Boots)",
-       "where": "Zora's Fountain",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-19",
-       "name": "Cliffside chest (glide with a Cucco)",
-       "where": "Gerudo Valley",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-20",
-       "name": "Behind the waterfall",
-       "where": "Gerudo Valley",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-21",
-       "name": "Fishing Pond: a big fish",
-       "where": "Lake Hylia",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-22",
-       "name": "Roof of the Lakeside Laboratory",
-       "where": "Lake Hylia",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-23",
-       "name": "Lakeside Laboratory diving tank (Golden Scale)",
-       "where": "Lake Hylia",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-24",
-       "name": "Above Dodongo's Cavern (Magic Bean)",
-       "where": "Death Mountain Trail",
-       "age": "adult",
-       "verify": false
-      },
-      {
-       "id": "poh-25",
-       "name": "The spinning pot",
+       "id": "poh-goron-city-spinning-pot",
+       "name": "Goron City spinning pot",
        "where": "Goron City",
        "age": "child",
-       "verify": false
+       "note": "Light all torches, drop a lit bomb in when it shows the smile. Lowest floor, central pot.",
+       "needs": [
+        "Deku Stick",
+        "Bomb"
+       ],
+       "map": "goron-city",
+       "x": 502.3,
+       "y": 324.1
       },
       {
-       "id": "poh-26",
-       "name": "Magic Bean platform",
+       "id": "poh-death-mountain-trail-bean-ledge",
+       "name": "Death Mountain Trail bean ledge",
+       "where": "Death Mountain Trail",
+       "age": "both",
+       "note": "Plant bean as child; as adult ride/jump to the nook. Ledge above Dodongo's Cavern entrance. Remake: Needs a chain of bean rides; early jump trick removed.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 230.8,
+       "y": 347.6
+      },
+      {
+       "id": "poh-crater-net-nook",
+       "name": "Crater net nook",
        "where": "Death Mountain Crater",
+       "age": "child",
+       "note": "Climb down the net quickly in the heat. Hidden nook beneath the climbing net.",
+       "needs": [
+        "Full health"
+       ],
+       "verify": true,
+       "map": "death-mountain-crater",
+       "x": 500,
+       "y": 350
+      },
+      {
+       "id": "poh-crater-scrub",
+       "name": "Crater scrub",
+       "where": "Death Mountain Crater",
+       "age": "child",
+       "note": "Deflect his shot with Deku Shield or stun with Nut, buy it for 100. Lower-left (southwest) ledge. Remake: Replaces the Ice Cavern piece.",
+       "needs": [
+        "Deku Shield",
+        "100 Rupees"
+       ],
+       "remake": "new",
+       "map": "death-mountain-crater",
+       "x": 760,
+       "y": 200
+      },
+      {
+       "id": "poh-crater-bean-island",
+       "name": "Crater bean island",
+       "where": "Death Mountain Crater",
+       "age": "both",
+       "note": "Plant bean as child (Bolero warp), ride as adult. Lava-ringed pillar near the warp pad.",
+       "needs": [
+        "Bolero of Fire",
+        "Magic Bean"
+       ],
+       "map": "death-mountain-crater",
+       "x": 560,
+       "y": 460
+      },
+      {
+       "id": "poh-zoras-river-cucco-islets",
+       "name": "Zora's River Cucco islets",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Take Cucco from grotto, glide to the far platform. Raised platform/islets near vines.",
+       "needs": [
+        "Cucco",
+        "Bomb"
+       ],
+       "map": "zoras-river",
+       "x": 522.3,
+       "y": 424.1
+      },
+      {
+       "id": "poh-zoras-river-cliff-ledge",
+       "name": "Zora's River cliff ledge",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Glide a Cucco along the cliff path. Grassy shelf near Zora's Domain waterfall.",
+       "needs": [
+        "Cucco"
+       ],
+       "map": "zoras-river",
+       "x": 900.8,
+       "y": 127.6
+      },
+      {
+       "id": "poh-frogs-song-of-storms",
+       "name": "Frogs Song of Storms",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Play Song of Storms to the frogs. Frog group, halfway upstream.",
+       "needs": [
+        "Song of Storms"
+       ],
+       "map": "zoras-river",
+       "x": 640,
+       "y": 390
+      },
+      {
+       "id": "poh-frog-choir",
+       "name": "Frog choir",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Grow frogs with songs, then match the notes. Same frog spot.",
+       "needs": [
+        "Ocarina songs"
+       ],
+       "map": "zoras-river",
+       "x": 620.8,
+       "y": 407.6
+      },
+      {
+       "id": "poh-zoras-domain-torches",
+       "name": "Zora's Domain torches",
+       "where": "Zora's Domain",
+       "age": "child",
+       "note": "Light every torch with a Deku Stick. Throne hall torches, chest behind.",
+       "needs": [
+        "Deku Stick"
+       ],
+       "map": "zoras-domain",
+       "x": 300,
+       "y": 250
+      },
+      {
+       "id": "poh-ice-floe-ledge",
+       "name": "Ice floe ledge",
+       "where": "Zora's Fountain",
        "age": "adult",
-       "verify": false
+       "note": "Hop across the floating ice. Far ledge across ice blocks.",
+       "map": "zoras-fountain",
+       "x": 560,
+       "y": 330
       },
       {
-       "id": "poh-27",
-       "name": "Ledge below the grating",
-       "where": "Death Mountain Crater",
+       "id": "poh-fountain-floor-dive",
+       "name": "Fountain floor dive",
+       "where": "Zora's Fountain",
        "age": "adult",
-       "verify": false
+       "note": "Dive and sink with Iron Boots. Bottom of the fountain under ice.",
+       "needs": [
+        "Zora Tunic",
+        "Iron Boots"
+       ],
+       "map": "zoras-fountain",
+       "x": 420,
+       "y": 470
       },
       {
-       "id": "poh-28",
-       "name": "Business Scrub (new in the Remake)",
-       "where": "Death Mountain Crater",
+       "id": "poh-fishing-pond-big-fish",
+       "name": "Fishing pond big fish",
+       "where": "Lake Hylia",
        "age": "child",
-       "verify": true
+       "note": "Catch a big fish and have it weighed. Fishing pond.",
+       "needs": [
+        "10 Rupees"
+       ],
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 860,
+       "y": 205
       },
       {
-       "id": "poh-29",
-       "name": "Return the lost dog at night",
-       "where": "Market",
+       "id": "poh-lab-roof-bean",
+       "name": "Lab roof bean",
+       "where": "Lake Hylia",
+       "age": "both",
+       "note": "Plant bean as child, ride as adult. Lakeside Laboratory roof / tower.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 235.8,
+       "y": 240.6
+      },
+      {
+       "id": "poh-lab-tank-dive",
+       "name": "Lab tank dive",
+       "where": "Lake Hylia",
+       "age": "adult",
+       "note": "Dive to bottom without boots. Deep tank in the laboratory.",
+       "needs": [
+        "Golden Scale"
+       ],
+       "map": "lake-hylia",
+       "x": 194.4,
+       "y": 215.5
+      },
+      {
+       "id": "poh-gerudo-valley-rock-shelf-chest",
+       "name": "Gerudo Valley rock shelf chest",
+       "where": "Gerudo Valley",
        "age": "child",
-       "verify": false
+       "note": "Cucco-glide from the bridge side. Rock shelf with a chest across a gap.",
+       "needs": [
+        "Cucco"
+       ],
+       "map": "gerudo-valley",
+       "x": 480.8,
+       "y": 367.6
       },
       {
-       "id": "poh-30",
-       "name": "Treasure Chest Shop at night",
-       "where": "Market",
+       "id": "poh-gerudo-valley-wooden-room",
+       "name": "Gerudo Valley wooden room",
+       "where": "Gerudo Valley",
        "age": "child",
-       "verify": false
+       "note": "Glide down then follow path/stairs. Small wooden room behind waterfall steps.",
+       "needs": [
+        "Cucco"
+       ],
+       "map": "gerudo-valley",
+       "x": 560,
+       "y": 140
       },
       {
-       "id": "poh-31",
-       "name": "Bombchu Bowling prize",
-       "where": "Market",
-       "age": "child",
-       "verify": false
-      },
-      {
-       "id": "poh-32",
-       "name": "Chest on the highest roof",
+       "id": "poh-fortress-rooftop-chest",
+       "name": "Fortress rooftop chest",
        "where": "Gerudo's Fortress",
        "age": "adult",
-       "verify": true
+       "note": "Call scarecrow, Longshot across. High terrace chest.",
+       "needs": [
+        "Scarecrow's Song",
+        "Longshot"
+       ],
+       "map": "gerudos-fortress",
+       "x": 500,
+       "y": 250
       },
       {
-       "id": "poh-33",
-       "name": "Horseback archery: 1,000 points",
+       "id": "poh-horseback-archery",
+       "name": "Horseback archery",
        "where": "Gerudo's Fortress",
        "age": "adult",
-       "verify": false
+       "note": "Reach the target score in a round. Archery range.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Rupees"
+       ],
+       "verify": true,
+       "map": "gerudos-fortress",
+       "x": 810.8,
+       "y": 567.6
       },
       {
-       "id": "poh-34",
-       "name": "Magic Bean ride near the Spirit Temple",
+       "id": "poh-colossus-arch-bean",
+       "name": "Colossus arch bean",
        "where": "Desert Colossus",
-       "age": "adult",
-       "verify": true
+       "age": "both",
+       "note": "Plant bean as child, ride as adult. Ledge under stone arch near Spirit Temple.",
+       "needs": [
+        "Requiem of Spirit",
+        "Magic Bean"
+       ],
+       "map": "desert-colossus",
+       "x": 480.8,
+       "y": 157.6
       },
       {
-       "id": "poh-35",
-       "name": "Chest from a note you read as an adult (new in the Remake)",
+       "id": "poh-richard-the-dog",
+       "name": "Richard the dog",
+       "where": "Market",
+       "age": "child",
+       "note": "Lead the right dog to the owner. Back alley; white dog among several.",
+       "night": true,
+       "map": "market",
+       "x": 75,
+       "y": 200
+      },
+      {
+       "id": "poh-treasure-chest-game",
+       "name": "Treasure chest game",
+       "where": "Market",
+       "age": "child",
+       "note": "Pick the key chest in five rooms; last chest has piece. Treasure chest game building.",
+       "night": true,
+       "needs": [
+        "Lens of Truth",
+        "Rupees"
+       ],
+       "verify": true,
+       "map": "market",
+       "x": 770,
+       "y": 540
+      },
+      {
+       "id": "poh-bombchu-bowling",
+       "name": "Bombchu bowling",
+       "where": "Market",
+       "age": "child",
+       "note": "Win three levels; prize rotates until heart piece. Bowling alley.",
+       "needs": [
+        "Bombchus",
+        "Rupees"
+       ],
+       "map": "market",
+       "x": 770,
+       "y": 370
+      },
+      {
+       "id": "poh-field-canyon-chest",
+       "name": "Field canyon chest",
        "where": "Hyrule Field",
        "age": "both",
-       "verify": true
+       "note": "Read Fairy Thought as adult, open chest as child. Red-rock canyon toward Gerudo Valley, under arch. Remake: Time-travel hint.",
+       "remake": "new",
+       "map": "hyrule-field",
+       "x": 60,
+       "y": 380
       },
       {
-       "id": "poh-36",
-       "name": "Business Scrub in a grotto near the castle (new in the Remake)",
+       "id": "poh-field-password-scrub",
+       "name": "Field password scrub",
        "where": "Hyrule Field",
-       "age": "child",
-       "verify": true
+       "age": "both",
+       "note": "Learn password from Fairy Thought as adult, buy as child. Grotto by castle moat near drawbridge.",
+       "needs": [
+        "Bomb",
+        "100 Rupees",
+        "password"
+       ],
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 420,
+       "y": 120
       }
      ]
     },
@@ -874,44 +1859,752 @@
      "title": "Heart Containers",
      "items": [
       {
-       "id": "hc-gohma",
-       "name": "Heart Container: Gohma",
-       "where": "Inside the Deku Tree"
+       "id": "hc-gohma-boss-container",
+       "name": "Gohma boss container",
+       "where": "Inside the Deku Tree",
+       "age": "child",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "inside-the-deku-tree",
+       "x": 530.0,
+       "y": 147.0,
+       "floor": "B2"
       },
       {
-       "id": "hc-king-dodongo",
-       "name": "Heart Container: King Dodongo",
-       "where": "Dodongo's Cavern"
+       "id": "hc-king-dodongo-boss-container",
+       "name": "King Dodongo boss container",
+       "where": "Dodongo's Cavern",
+       "age": "child",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "dodongos-cavern",
+       "x": 830.0,
+       "y": 352.0,
+       "floor": "1F"
       },
       {
-       "id": "hc-barinade",
-       "name": "Heart Container: Barinade",
-       "where": "Inside Jabu-Jabu's Belly"
+       "id": "hc-barinade-boss-container",
+       "name": "Barinade boss container",
+       "where": "Inside Jabu-Jabu's Belly",
+       "age": "child",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "inside-jabu-jabus-belly",
+       "x": 500,
+       "y": 350,
+       "floor": "B1"
       },
       {
-       "id": "hc-phantom-ganon",
-       "name": "Heart Container: Phantom Ganon",
-       "where": "Forest Temple"
+       "id": "hc-phantom-ganon-boss-container",
+       "name": "Phantom Ganon boss container",
+       "where": "Forest Temple",
+       "age": "adult",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "forest-temple",
+       "x": 595.0,
+       "y": 147.0,
+       "floor": "B2"
       },
       {
-       "id": "hc-volvagia",
-       "name": "Heart Container: Volvagia",
-       "where": "Fire Temple"
+       "id": "hc-volvagia-boss-container",
+       "name": "Volvagia boss container",
+       "where": "Fire Temple",
+       "age": "adult",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "fire-temple",
+       "x": 230.0,
+       "y": 147.0,
+       "floor": "1F"
       },
       {
-       "id": "hc-morpha",
-       "name": "Heart Container: Morpha",
-       "where": "Water Temple"
+       "id": "hc-morpha-boss-container",
+       "name": "Morpha boss container",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "water-temple",
+       "x": 480.8,
+       "y": 367.6,
+       "floor": "B1"
       },
       {
-       "id": "hc-bongo-bongo",
-       "name": "Heart Container: Bongo Bongo",
-       "where": "Shadow Temple"
+       "id": "hc-bongo-bongo-boss-container",
+       "name": "Bongo Bongo boss container",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "shadow-temple",
+       "x": 595.0,
+       "y": 147.0,
+       "floor": "B4"
       },
       {
-       "id": "hc-twinrova",
-       "name": "Heart Container: Twinrova",
-       "where": "Spirit Temple"
+       "id": "hc-twinrova-boss-container",
+       "name": "Twinrova boss container",
+       "where": "Spirit Temple",
+       "age": "adult",
+       "note": "Defeat boss, step into blue warp light.",
+       "verify": true,
+       "map": "spirit-temple",
+       "x": 480.8,
+       "y": 367.6,
+       "floor": "1F"
+      }
+     ]
+    },
+    {
+     "id": "ft",
+     "title": "Fairy Thoughts",
+     "items": [
+      {
+       "id": "ft-mossy-wall-tree-hint",
+       "name": "Mossy wall tree hint",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Hints to shake the tree nearby. By a mossy wall.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 300,
+       "y": 220
+      },
+      {
+       "id": "ft-cart-weeds-joke",
+       "name": "Cart weeds joke",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Humour only. Overturned cart.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 500,
+       "y": 350
+      },
+      {
+       "id": "ft-trail-storm-leaves",
+       "name": "Trail storm leaves",
+       "where": "Death Mountain Trail",
+       "age": "child",
+       "note": "Flavour only. Night spot.",
+       "remake": "new",
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 500,
+       "y": 350
+      },
+      {
+       "id": "ft-cliff-path-bugs",
+       "name": "Cliff path bugs",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Hints bugs and soft soil. Cliff path.",
+       "remake": "new",
+       "verify": true,
+       "map": "zoras-river",
+       "x": 500,
+       "y": 350
+      },
+      {
+       "id": "ft-damp-blue-hall",
+       "name": "Damp blue hall",
+       "where": "Forest Temple",
+       "age": "adult",
+       "note": "Flavour only. Blue hall.",
+       "remake": "new",
+       "verify": true,
+       "map": "forest-temple",
+       "x": 530.0,
+       "y": 147.0,
+       "floor": "3F"
+      },
+      {
+       "id": "ft-cold-corridor",
+       "name": "Cold corridor",
+       "where": "Ice Cavern",
+       "age": "adult",
+       "note": "Flavour only. Late corridor.",
+       "remake": "new",
+       "verify": true,
+       "map": "ice-cavern",
+       "x": 500,
+       "y": 350,
+       "floor": "1F"
+      },
+      {
+       "id": "ft-humid-brick-room",
+       "name": "Humid brick room",
+       "where": "Water Temple",
+       "age": "adult",
+       "note": "Flavour only. Dark brick room.",
+       "remake": "new",
+       "verify": true,
+       "map": "water-temple",
+       "x": 595.0,
+       "y": 106.5,
+       "floor": "3F"
+      },
+      {
+       "id": "ft-scrub-password",
+       "name": "Scrub password",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Gives scrub password for Heart Piece. Beside a tree near castle. Remake: Unlocks Heart Piece.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 740.8,
+       "y": 467.6
+      },
+      {
+       "id": "ft-unlocked-chest",
+       "name": "Unlocked chest",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Tells chest is open; take it as child. Red-rock canyon. Remake: Unlocks Heart Piece.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 640,
+       "y": 540
+      },
+      {
+       "id": "ft-peahat-fear-fire",
+       "name": "Peahat fear fire",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Hint: Peahats weak to fire. NW rock nook.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 480.8,
+       "y": 367.6
+      },
+      {
+       "id": "ft-poison-room-song",
+       "name": "Poison room song",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Points toward Sun's Song. Poison room, Royal Family's Tomb.",
+       "remake": "new",
+       "verify": true,
+       "map": "graveyard",
+       "x": 500,
+       "y": 170
+      },
+      {
+       "id": "ft-brighter-lava-wish",
+       "name": "Brighter lava wish",
+       "where": "Fire Temple",
+       "age": "adult",
+       "note": "Hints at fire use. Right of Megaton Hammer chest.",
+       "remake": "new",
+       "verify": true,
+       "map": "fire-temple",
+       "x": 830.0,
+       "y": 352.0,
+       "floor": "5F"
+      },
+      {
+       "id": "ft-wind-wish",
+       "name": "Wind wish",
+       "where": "Shadow Temple",
+       "age": "adult",
+       "note": "Wants strong wind. Barred hall.",
+       "remake": "new",
+       "verify": true,
+       "map": "shadow-temple",
+       "x": 530.0,
+       "y": 557.0,
+       "floor": "B3"
+      },
+      {
+       "id": "ft-pillar-by-pond",
+       "name": "Pillar by pond",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Flavour. South pillar under a tree.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 762.3,
+       "y": 424.1
+      },
+      {
+       "id": "ft-stash-crate",
+       "name": "Stash crate",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Points to a crate with stash. Moat rocks west of drawbridge.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 500,
+       "y": 50
+      },
+      {
+       "id": "ft-rupees-in-odd-places",
+       "name": "Rupees in odd places",
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Hint about hidden rupees. Rock nook south of Zora's River entrance.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 815,
+       "y": 310
+      },
+      {
+       "id": "ft-ranch-song-for-health",
+       "name": "Ranch song for health",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Points toward Sun's Song. Southwest ruins.",
+       "remake": "new",
+       "verify": true,
+       "map": "lon-lon-ranch",
+       "x": 202.3,
+       "y": 124.1
+      },
+      {
+       "id": "ft-golden-bug",
+       "name": "Golden bug",
+       "where": "Hyrule Field",
+       "age": "both",
+       "note": "Gold Skulltula token hint, child then adult. Grotto by pond southeast of ranch.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 500,
+       "y": 420
+      },
+      {
+       "id": "ft-cows-like-a-song",
+       "name": "Cows like a song",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Points to Epona's Song. Ivy wall by cart.",
+       "remake": "new",
+       "verify": true,
+       "map": "lon-lon-ranch",
+       "x": 502.3,
+       "y": 324.1
+      },
+      {
+       "id": "ft-redead-song",
+       "name": "ReDead song",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Sun's Song vs ReDeads. Broken stones by tomb.",
+       "remake": "new",
+       "verify": true,
+       "map": "graveyard",
+       "x": 480.8,
+       "y": 187.6
+      },
+      {
+       "id": "ft-pots-with-fairy",
+       "name": "Pots with fairy",
+       "where": "Lake Hylia",
+       "age": "child",
+       "note": "Pots hold fairy and rupees. West shore pot alcove.",
+       "remake": "new",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 520,
+       "y": 660
+      },
+      {
+       "id": "ft-old-mans-song",
+       "name": "Old man's song",
+       "where": "Bottom of the Well",
+       "age": "child",
+       "note": "Points to Song of Storms. Coffin in Gibdo room.",
+       "remake": "new",
+       "verify": true,
+       "map": "bottom-of-the-well",
+       "x": 500,
+       "y": 350,
+       "floor": "B2"
+      },
+      {
+       "id": "ft-storm-hint",
+       "name": "Storm hint",
+       "where": "Desert Colossus",
+       "note": "Points to Song of Storms. Ledge near Spirit Temple.",
+       "remake": "new",
+       "verify": true,
+       "map": "desert-colossus",
+       "x": 502.3,
+       "y": 114.1
+      }
+     ]
+    },
+    {
+     "id": "poe",
+     "title": "Big Poes",
+     "items": [
+      {
+       "id": "poe-big-poe-1",
+       "name": "Big Poe 1",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 480.8,
+       "y": 67.6
+      },
+      {
+       "id": "poe-big-poe-2",
+       "name": "Big Poe 2",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 502.3,
+       "y": 24.1
+      },
+      {
+       "id": "poe-big-poe-3",
+       "name": "Big Poe 3",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 480.8,
+       "y": 437.6
+      },
+      {
+       "id": "poe-big-poe-4",
+       "name": "Big Poe 4",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 502.3,
+       "y": 394.1
+      },
+      {
+       "id": "poe-big-poe-5",
+       "name": "Big Poe 5",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 40.8,
+       "y": 397.6
+      },
+      {
+       "id": "poe-big-poe-6",
+       "name": "Big Poe 6",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 62.3,
+       "y": 354.1
+      },
+      {
+       "id": "poe-big-poe-7",
+       "name": "Big Poe 7",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 515.8,
+       "y": 440.6
+      },
+      {
+       "id": "poe-big-poe-8",
+       "name": "Big Poe 8",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 500,
+       "y": 660
+      },
+      {
+       "id": "poe-big-poe-9",
+       "name": "Big Poe 9",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 850,
+       "y": 600
+      },
+      {
+       "id": "poe-big-poe-10",
+       "name": "Big Poe 10",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Jump Epona over the purple-lit obstacle, shoot twice, bottle the soul. Remake: Remake marks spawn points with purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Empty Bottle"
+       ],
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 474.4,
+       "y": 415.5
+      }
+     ]
+    },
+    {
+     "id": "bean",
+     "title": "Magic Bean spots",
+     "items": [
+      {
+       "id": "bean-soft-soil-zoras-river",
+       "name": "Soft soil: Zora's River",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Beside the bean seller, past bombable boulders. Remake: Quick river-side platform.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "verify": true,
+       "map": "zoras-river",
+       "x": 240,
+       "y": 500
+      },
+      {
+       "id": "bean-soft-soil-kokiri-forest",
+       "name": "Soft soil: Kokiri Forest",
+       "where": "Kokiri Forest",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Behind the shop. Remake: Raised local route.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "kokiri-forest",
+       "x": 620.8,
+       "y": 347.6
+      },
+      {
+       "id": "bean-soft-soil-lost-woods",
+       "name": "Soft soil: Lost Woods",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Bridge-side clearing. Remake: Platform by the bridge.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "lost-woods",
+       "x": 200,
+       "y": 610
+      },
+      {
+       "id": "bean-soft-soil-lost-woods-2",
+       "name": "Soft soil: Lost Woods",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Forest Stage clearing, behind a scrub. Remake: High ledge, night token.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "lost-woods",
+       "x": 302.3,
+       "y": 274.1
+      },
+      {
+       "id": "bean-soft-soil-graveyard",
+       "name": "Soft soil: Graveyard",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Near the old wall. Remake: Heart Piece over the wall.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "graveyard",
+       "x": 875.8,
+       "y": 320.6
+      },
+      {
+       "id": "bean-soft-soil-death-mountain-trail",
+       "name": "Soft soil: Death Mountain Trail",
+       "where": "Death Mountain Trail",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Outside Dodongo's Cavern entrance. Remake: Heart Piece ledge.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "death-mountain-trail",
+       "x": 252.3,
+       "y": 304.1
+      },
+      {
+       "id": "bean-soft-soil-lake-hylia",
+       "name": "Soft soil: Lake Hylia",
+       "where": "Lake Hylia",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. By the laboratory. Remake: Heart Piece on lab roof.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "lake-hylia",
+       "x": 300,
+       "y": 260
+      },
+      {
+       "id": "bean-soft-soil-death-mountain-crater",
+       "name": "Soft soil: Death Mountain Crater",
+       "where": "Death Mountain Crater",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Beside warp pad. Remake: Heart Piece on central pillar.",
+       "needs": [
+        "Magic Bean",
+        "Bolero of Fire"
+       ],
+       "map": "death-mountain-crater",
+       "x": 540.8,
+       "y": 477.6
+      },
+      {
+       "id": "bean-soft-soil-gerudo-valley",
+       "name": "Soft soil: Gerudo Valley",
+       "where": "Gerudo Valley",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Lower bank. Remake: Route out of lower canyon.",
+       "needs": [
+        "Magic Bean"
+       ],
+       "map": "gerudo-valley",
+       "x": 502.3,
+       "y": 324.1
+      },
+      {
+       "id": "bean-soft-soil-desert-colossus",
+       "name": "Soft soil: Desert Colossus",
+       "where": "Desert Colossus",
+       "age": "child",
+       "note": "Plant a bean as child, ride the plant as adult. Outside Spirit Temple. Remake: Heart Piece under arch.",
+       "needs": [
+        "Magic Bean",
+        "Requiem of Spirit"
+       ],
+       "map": "desert-colossus",
+       "x": 602.3,
+       "y": 394.1
+      }
+     ]
+    },
+    {
+     "id": "rw",
+     "title": "Skulltula rewards",
+     "items": [
+      {
+       "id": "rw-10",
+       "name": "10 tokens: Adult's Wallet",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 715.8,
+       "y": 537.6
+      },
+      {
+       "id": "rw-20",
+       "name": "20 tokens: Echo Gem",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 737.3,
+       "y": 494.1
+      },
+      {
+       "id": "rw-30",
+       "name": "30 tokens: Giant's Wallet",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 750.8,
+       "y": 540.6
+      },
+      {
+       "id": "rw-40",
+       "name": "40 tokens: 20 Bombchus",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 709.4,
+       "y": 515.5
+      },
+      {
+       "id": "rw-50",
+       "name": "50 tokens: Piece of Heart",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 756.9,
+       "y": 506.0
+      },
+      {
+       "id": "rw-100",
+       "name": "100 tokens: 200 rupees per visit, repeatable",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula reward.",
+       "map": "kakariko-village",
+       "x": 726.7,
+       "y": 550.9
       }
      ]
     }
@@ -928,9 +2621,12 @@
       {
        "id": "dg-inside-the-deku-tree",
        "name": "Inside the Deku Tree",
-       "where": "Inside the Deku Tree",
+       "where": "Kokiri Forest",
        "age": "child",
-       "note": "Boss: Gohma"
+       "note": "Boss: Gohma. Main item: Fairy Slingshot (found mid-dungeon). Small keys: 0.",
+       "map": "kokiri-forest",
+       "x": 524,
+       "y": 12
       },
       {
        "id": "boss-gohma",
@@ -940,11 +2636,14 @@
        "note": "Kokiri Emerald"
       },
       {
-       "id": "dg-dodongo-s-cavern",
+       "id": "dg-dodongos-cavern",
        "name": "Dodongo's Cavern",
-       "where": "Dodongo's Cavern",
+       "where": "Death Mountain Trail",
        "age": "child",
-       "note": "Boss: King Dodongo"
+       "note": "Boss: King Dodongo. Main item: Bomb Bag (Goron Bracelet is a prerequisite). Small keys: 0.",
+       "map": "death-mountain-trail",
+       "x": 274,
+       "y": 312
       },
       {
        "id": "boss-king-dodongo",
@@ -954,11 +2653,14 @@
        "note": "Goron Ruby"
       },
       {
-       "id": "dg-inside-jabu-jabu-s-belly",
+       "id": "dg-inside-jabu-jabus-belly",
        "name": "Inside Jabu-Jabu's Belly",
-       "where": "Inside Jabu-Jabu's Belly",
+       "where": "Zora's Fountain",
        "age": "child",
-       "note": "Boss: Barinade"
+       "note": "Boss: Barinade. Main item: Boomerang. Small keys: 0.",
+       "map": "zoras-fountain",
+       "x": 524,
+       "y": 312
       },
       {
        "id": "boss-barinade",
@@ -970,9 +2672,12 @@
       {
        "id": "dg-forest-temple",
        "name": "Forest Temple",
-       "where": "Forest Temple",
+       "where": "Sacred Forest Meadow",
        "age": "adult",
-       "note": "Boss: Phantom Ganon"
+       "note": "Boss: Phantom Ganon. Main item: Fairy Bow. Small keys: 5.",
+       "map": "sacred-forest-meadow",
+       "x": 524,
+       "y": 42
       },
       {
        "id": "boss-phantom-ganon",
@@ -984,9 +2689,12 @@
       {
        "id": "dg-fire-temple",
        "name": "Fire Temple",
-       "where": "Fire Temple",
+       "where": "Death Mountain Crater",
        "age": "adult",
-       "note": "Boss: Volvagia"
+       "note": "Boss: Volvagia. Main item: Megaton Hammer. Small keys: 8.",
+       "map": "death-mountain-crater",
+       "x": 524,
+       "y": 452
       },
       {
        "id": "boss-volvagia",
@@ -998,9 +2706,12 @@
       {
        "id": "dg-water-temple",
        "name": "Water Temple",
-       "where": "Water Temple",
+       "where": "Lake Hylia",
        "age": "adult",
-       "note": "Boss: Morpha"
+       "note": "Boss: Morpha. Main item: Longshot. Small keys: 4.",
+       "map": "lake-hylia",
+       "x": 584,
+       "y": 542
       },
       {
        "id": "boss-morpha",
@@ -1012,9 +2723,12 @@
       {
        "id": "dg-shadow-temple",
        "name": "Shadow Temple",
-       "where": "Shadow Temple",
+       "where": "Graveyard",
        "age": "adult",
-       "note": "Boss: Bongo Bongo"
+       "note": "Boss: Bongo Bongo. Main item: Hover Boots (mid-dungeon). Small keys: 5.",
+       "map": "graveyard",
+       "x": 814,
+       "y": 22
       },
       {
        "id": "boss-bongo-bongo",
@@ -1026,9 +2740,12 @@
       {
        "id": "dg-spirit-temple",
        "name": "Spirit Temple",
-       "where": "Spirit Temple",
+       "where": "Desert Colossus",
        "age": "both",
-       "note": "Boss: Twinrova"
+       "note": "Boss: Twinrova. Main item: Silver Gauntlets (child side), Mirror Shield (adult side). Small keys: 5.",
+       "map": "desert-colossus",
+       "x": 524,
+       "y": 182
       },
       {
        "id": "boss-twinrova",
@@ -1038,11 +2755,14 @@
        "note": "Spirit Medallion"
       },
       {
-       "id": "dg-ganon-s-castle",
+       "id": "dg-ganons-castle",
        "name": "Ganon's Castle",
-       "where": "Ganon's Castle",
+       "where": "Hyrule Castle",
        "age": "adult",
-       "note": "Boss: Ganondorf and Ganon"
+       "note": "Boss: Ganondorf and Ganon. Main item: Golden Gauntlets (Shadow trial); Light Arrow beforehand from Zelda. Small keys: 1.",
+       "map": "hyrule-castle",
+       "x": 524,
+       "y": 22
       },
       {
        "id": "boss-ganondorf-and-ganon",
@@ -1054,30 +2774,39 @@
       {
        "id": "dg-bottom-of-the-well",
        "name": "Bottom of the Well",
-       "where": "Bottom of the Well",
+       "where": "Kakariko Village",
        "age": "child",
-       "note": "Lens of Truth"
+       "note": "Main item: Lens of Truth. Small keys: 2.",
+       "map": "kakariko-village",
+       "x": 494,
+       "y": 392
       },
       {
        "id": "dg-ice-cavern",
        "name": "Ice Cavern",
-       "where": "Ice Cavern",
+       "where": "Zora's Fountain",
        "age": "adult",
-       "note": "Iron Boots"
+       "note": "Main item: Iron Boots. Small keys: 0.",
+       "map": "zoras-fountain",
+       "x": 814,
+       "y": 72
       },
       {
        "id": "dg-gerudo-training-ground",
        "name": "Gerudo Training Ground",
-       "where": "Gerudo Training Ground",
+       "where": "Gerudo's Fortress",
        "age": "adult",
-       "note": "Ice Arrows"
+       "note": "Main item: Ice Arrows. Small keys: 9.",
+       "map": "gerudos-fortress",
+       "x": 244,
+       "y": 412
       },
       {
        "id": "dg-thieves-hideout",
-       "name": "Thieves' Hideout",
-       "where": "Thieves' Hideout",
+       "name": "Thieves' Hideout: free the four carpenters",
+       "where": "Gerudo's Fortress",
        "age": "adult",
-       "note": "Rescue the four carpenters (Gerudo's Card)"
+       "note": "Gerudo's Card."
       }
      ]
     },
@@ -1128,82 +2857,146 @@
      "title": "Songs",
      "items": [
       {
-       "id": "song-zelda-s-lullaby",
+       "id": "song-zeldas-lullaby",
        "name": "Zelda's Lullaby",
-       "where": "Impa, Hyrule Castle",
-       "age": "child"
+       "where": "Hyrule Castle",
+       "age": "child",
+       "note": "Impa, courtyard. Taught by Impa after Zelda audience.",
+       "verify": true,
+       "map": "hyrule-castle",
+       "x": 500,
+       "y": 150
       },
       {
-       "id": "song-epona-s-song",
+       "id": "song-eponas-song",
        "name": "Epona's Song",
-       "where": "Malon, Lon Lon Ranch",
-       "age": "child"
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Malon. Taught at paddock.",
+       "verify": true,
+       "map": "lon-lon-ranch",
+       "x": 515.8,
+       "y": 370.6
       },
       {
-       "id": "song-saria-s-song",
+       "id": "song-sarias-song",
        "name": "Saria's Song",
-       "where": "Saria, Sacred Forest Meadow",
-       "age": "child"
+       "where": "Sacred Forest Meadow",
+       "age": "child",
+       "note": "Saria. Taught at meadow.",
+       "verify": true,
+       "map": "sacred-forest-meadow",
+       "x": 430,
+       "y": 230
       },
       {
-       "id": "song-sun-s-song",
+       "id": "song-suns-song",
        "name": "Sun's Song",
-       "where": "The Royal Family's Tomb",
-       "age": "child"
-      },
-      {
-       "id": "song-song-of-storms",
-       "name": "Song of Storms",
-       "where": "The man in the windmill",
-       "age": "both"
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Royal Family's Tomb. Lullaby at tomb.",
+       "verify": true,
+       "map": "graveyard",
+       "x": 502.3,
+       "y": 144.1
       },
       {
        "id": "song-song-of-time",
        "name": "Song of Time",
-       "where": "Zelda, Hyrule Field",
-       "age": "child"
+       "where": "Temple of Time",
+       "age": "child",
+       "note": "Zelda vision. After stones.",
+       "verify": true,
+       "map": "temple-of-time",
+       "x": 500,
+       "y": 150
+      },
+      {
+       "id": "song-song-of-storms",
+       "name": "Song of Storms",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Windmill man. As adult.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 215.8,
+       "y": 332.6
       },
       {
        "id": "song-minuet-of-forest",
        "name": "Minuet of Forest",
-       "where": "Sheik, Sacred Forest Meadow",
-       "age": "adult"
+       "where": "Sacred Forest Meadow",
+       "age": "adult",
+       "note": "Sheik. Before Forest Temple.",
+       "verify": true,
+       "map": "sacred-forest-meadow",
+       "x": 500,
+       "y": 110
       },
       {
        "id": "song-bolero-of-fire",
        "name": "Bolero of Fire",
-       "where": "Sheik, Death Mountain Crater",
-       "age": "adult"
+       "where": "Death Mountain Crater",
+       "age": "adult",
+       "note": "Sheik. Across bridge.",
+       "verify": true,
+       "map": "death-mountain-crater",
+       "x": 480.8,
+       "y": 437.6
       },
       {
        "id": "song-serenade-of-water",
        "name": "Serenade of Water",
-       "where": "Sheik, Ice Cavern",
-       "age": "adult"
-      },
-      {
-       "id": "song-nocturne-of-shadow",
-       "name": "Nocturne of Shadow",
-       "where": "Sheik, Kakariko Village",
-       "age": "adult"
+       "where": "Lake Hylia",
+       "age": "adult",
+       "note": "Sheik at Ice Cavern. After Iron Boots.",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 560,
+       "y": 520
       },
       {
        "id": "song-requiem-of-spirit",
        "name": "Requiem of Spirit",
-       "where": "Sheik, Desert Colossus",
-       "age": "child"
+       "where": "Desert Colossus",
+       "age": "adult",
+       "note": "Sheik. After Spirit Temple entry.",
+       "verify": true,
+       "map": "desert-colossus",
+       "x": 515.8,
+       "y": 160.6
+      },
+      {
+       "id": "song-nocturne-of-shadow",
+       "name": "Nocturne of Shadow",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Sheik. After Water Temple.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 480.8,
+       "y": 367.6
       },
       {
        "id": "song-prelude-of-light",
        "name": "Prelude of Light",
-       "where": "Sheik, Temple of Time",
-       "age": "adult"
+       "where": "Temple of Time",
+       "age": "adult",
+       "note": "Sheik. After Forest Temple.",
+       "verify": true,
+       "map": "temple-of-time",
+       "x": 500,
+       "y": 350
       },
       {
-       "id": "song-scarecrow-s-song",
+       "id": "song-scarecrows-song",
        "name": "Scarecrow's Song",
-       "where": "The scarecrows at Lake Hylia (optional)",
-       "age": "both"
+       "where": "Lake Hylia",
+       "note": "Bonooru. Teach melody, repeat.",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 620,
+       "y": 400
       }
      ]
     }
@@ -1286,16 +3079,20 @@
        "name": "Megaton Hammer"
       },
       {
-       "id": "it-din-s-fire",
+       "id": "it-dins-fire",
        "name": "Din's Fire"
       },
       {
-       "id": "it-farore-s-wind",
+       "id": "it-farores-wind",
        "name": "Farore's Wind"
       },
       {
-       "id": "it-nayru-s-love",
+       "id": "it-nayrus-love",
        "name": "Nayru's Love"
+      },
+      {
+       "id": "it-echo-gem",
+       "name": "Echo Gem"
       }
      ]
     },
@@ -1312,7 +3109,7 @@
        "name": "Master Sword"
       },
       {
-       "id": "eq-giant-s-knife-or-biggoron-s-sword",
+       "id": "eq-giants-knife-or-biggorons-sword",
        "name": "Giant's Knife or Biggoron's Sword"
       },
       {
@@ -1358,130 +3155,367 @@
      "title": "Upgrades",
      "items": [
       {
-       "id": "up-bullet-bag-40",
-       "name": "Bullet Bag (40)",
-       "where": "Shooting gallery, Market",
-       "verify": true
+       "id": "up-adults-wallet-500",
+       "name": "Adult's Wallet (500)",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula. Turn in 10 Gold Skulltula tokens; family member hands it over. Remake: Kokiri Wallet starts at 200 (N64: 99); tiers 200/500/1000.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 765.1,
+       "y": 531.0
       },
       {
-       "id": "up-bullet-bag-50",
-       "name": "Bullet Bag (50)",
-       "where": "Deku Scrub contest at the Lost Woods' theater",
-       "verify": true
+       "id": "up-giants-wallet-1000",
+       "name": "Giant's Wallet (1000)",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula. Turn in 30 Gold Skulltula tokens. Remake: Cap 1000 (N64: 500). Tunics now cost 600, so this wallet gates buying them.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 705.4,
+       "y": 532.2
       },
       {
-       "id": "up-bomb-bag",
-       "name": "Bomb Bag",
+       "id": "up-bigger-bomb-bag-30",
+       "name": "Bigger Bomb Bag (30)",
        "where": "Goron City",
-       "verify": true
+       "age": "child",
+       "note": "Tunnel with the big rolling Goron. Bomb the rolling Goron while he passes inside the covered tunnel, then talk to him.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "goron-city",
+       "x": 500,
+       "y": 560
       },
       {
-       "id": "up-bomb-bag-30",
-       "name": "Bomb Bag (30)",
-       "where": "Bombchu Bowling",
-       "verify": true
+       "id": "up-biggest-bomb-bag-40",
+       "name": "Biggest Bomb Bag (40)",
+       "where": "Market",
+       "age": "child",
+       "note": "Bombchu Bowling Alley. Win Bombchu Bowling (second prize; 10 Rupees a try, 3 stages, 10 or fewer Bombchus).",
+       "needs": [
+        "Bombchus"
+       ],
+       "verify": true,
+       "map": "market",
+       "x": 750.8,
+       "y": 387.6
       },
       {
-       "id": "up-bomb-bag-40",
-       "name": "Bomb Bag (40)",
-       "where": "Bombchu Bowling",
-       "verify": true
+       "id": "up-bigger-deku-seed-bag-40",
+       "name": "Bigger Deku Seed Bag (40)",
+       "where": "Market",
+       "age": "child",
+       "note": "Shooting Gallery (child). Pay 10 Rupees; hit all 10 targets with Slingshot (15 shots).",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "map": "market",
+       "x": 230,
+       "y": 540
       },
       {
-       "id": "up-quiver-40",
-       "name": "Quiver (40)",
-       "where": "Shooting gallery, Kakariko",
-       "verify": true
+       "id": "up-biggest-deku-seed-bag-50",
+       "name": "Biggest Deku Seed Bag (50)",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Hanging target, right-hand route from Kokiri Forest. Hit target bullseye repeatedly with Slingshot; scrub gives the bag.",
+       "needs": [
+        "Fairy Slingshot"
+       ],
+       "verify": true,
+       "map": "lost-woods",
+       "x": 180.8,
+       "y": 627.6
       },
       {
-       "id": "up-quiver-50",
-       "name": "Quiver (50)",
-       "where": "Horseback archery, Gerudo's Fortress",
-       "verify": true
+       "id": "up-bigger-quiver-40",
+       "name": "Bigger Quiver (40)",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Shooting Gallery (adult). Pay 30 Rupees; hit all 10 targets with the bow.",
+       "needs": [
+        "Fairy Bow"
+       ],
+       "map": "kakariko-village",
+       "x": 430,
+       "y": 200
       },
       {
-       "id": "up-deku-stick-capacity",
-       "name": "Deku Stick capacity",
-       "where": "Business Scrub, Lost Woods",
-       "verify": true
+       "id": "up-biggest-quiver-50",
+       "name": "Biggest Quiver (50)",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "note": "Horseback Archery range. Ride Epona; score at least 1400 points. Remake: Threshold 1400 (N64: 1500).",
+       "needs": [
+        "Epona",
+        "Fairy Bow"
+       ],
+       "verify": true,
+       "map": "gerudos-fortress",
+       "x": 832.3,
+       "y": 524.1
       },
       {
-       "id": "up-deku-nut-capacity",
-       "name": "Deku Nut capacity",
-       "where": "Lost Woods' theater",
-       "verify": true
+       "id": "up-bigger-deku-stick-bag-20",
+       "name": "Bigger Deku Stick Bag (20)",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Business Scrub near the bridge. Block the scrub's shot with shield, then buy for 40 Rupees. Remake: Sticks and nuts now separate named bags.",
+       "needs": [
+        "Deku Shield"
+       ],
+       "map": "lost-woods",
+       "x": 315.8,
+       "y": 320.6
       },
       {
-       "id": "up-goron-s-bracelet",
-       "name": "Goron's Bracelet",
-       "where": "Darunia, Goron City",
-       "verify": true
+       "id": "up-biggest-deku-stick-bag-30",
+       "name": "Biggest Deku Stick Bag (30)",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Forest Stage (hidden Deku theatre). Wear Skull Mask on the stage; talk to the large scrub.",
+       "needs": [
+        "Skull Mask"
+       ],
+       "map": "lost-woods",
+       "x": 202.3,
+       "y": 584.1
       },
       {
-       "id": "up-silver-gauntlets",
-       "name": "Silver Gauntlets",
-       "where": "Spirit Temple",
-       "verify": true
+       "id": "up-bigger-deku-nut-bag-30",
+       "name": "Bigger Deku Nut Bag (30)",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Grotto near Sacred Forest Meadow entrance. Bomb the boulder, reflect scrub shots, buy for 40 Rupees. Remake: Grotto scrubs reworked vs N64.",
+       "needs": [
+        "Bombs"
+       ],
+       "map": "lost-woods",
+       "x": 274.4,
+       "y": 295.5
       },
       {
-       "id": "up-golden-gauntlets",
-       "name": "Golden Gauntlets",
-       "where": "Ganon's Castle",
-       "verify": true
+       "id": "up-biggest-deku-nut-bag-40",
+       "name": "Biggest Deku Nut Bag (40)",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Forest Stage. Wear Mask of Truth on the stage; talk to the large scrub.",
+       "needs": [
+        "Mask of Truth"
+       ],
+       "verify": true,
+       "map": "lost-woods",
+       "x": 215.8,
+       "y": 630.6
       },
       {
        "id": "up-silver-scale",
        "name": "Silver Scale",
-       "where": "Diving game, Zora's Domain",
-       "verify": true
+       "where": "Zora's Domain",
+       "age": "child",
+       "note": "Diving game near King Zora. Retrieve 10 shells in time (10 Rupees/try). Remake: Free diving without scales; scales now mostly gate objects.",
+       "verify": true,
+       "map": "zoras-domain",
+       "x": 500,
+       "y": 105
       },
       {
        "id": "up-golden-scale",
        "name": "Golden Scale",
-       "where": "Fishing Pond, as an adult",
-       "verify": true
+       "where": "Lake Hylia",
+       "age": "adult",
+       "note": "Fishing Pond. Catch a big fish as adult (about 60-70 cm).",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 840.8,
+       "y": 222.6
       },
       {
-       "id": "up-adult-s-wallet",
-       "name": "Adult's Wallet",
-       "where": "House of Skulltula: 10 tokens",
-       "verify": true
+       "id": "up-gorons-bracelet",
+       "name": "Goron's Bracelet",
+       "where": "Goron City",
+       "age": "child",
+       "note": "Darunia's room. Play Zelda's Lullaby then Saria's Song for Darunia.",
+       "needs": [
+        "Zelda's Lullaby",
+        "Saria's Song"
+       ],
+       "map": "goron-city",
+       "x": 500,
+       "y": 110
       },
       {
-       "id": "up-giant-s-wallet",
-       "name": "Giant's Wallet",
-       "where": "House of Skulltula: 30 tokens",
-       "verify": true
+       "id": "up-silver-gauntlets",
+       "name": "Silver Gauntlets",
+       "where": "Desert Colossus",
+       "age": "adult",
+       "note": "Spirit Temple. Dungeon reward (Spirit Temple).",
+       "map": "desert-colossus",
+       "x": 474.4,
+       "y": 135.5
       },
       {
-       "id": "up-stone-of-agony",
-       "name": "Stone of Agony",
-       "where": "House of Skulltula: 20 tokens",
-       "verify": true
+       "id": "up-golden-gauntlets",
+       "name": "Golden Gauntlets",
+       "where": "Hyrule Castle",
+       "age": "adult",
+       "note": "Ganon's Castle Shadow Trial. Chest in Shadow Trial.",
+       "map": "hyrule-castle",
+       "x": 500,
+       "y": 130
+      },
+      {
+       "id": "up-fairy-slingshot",
+       "name": "Fairy Slingshot",
+       "where": "Kokiri Forest",
+       "age": "child",
+       "note": "Great Deku Tree. Dungeon reward.",
+       "map": "kokiri-forest",
+       "x": 500,
+       "y": 70
+      },
+      {
+       "id": "up-fairy-bow",
+       "name": "Fairy Bow",
+       "where": "Sacred Forest Meadow",
+       "age": "adult",
+       "note": "Forest Temple. Dungeon reward.",
+       "map": "sacred-forest-meadow",
+       "x": 480.8,
+       "y": 127.6
+      },
+      {
+       "id": "up-bomb-bag-base",
+       "name": "Bomb Bag (base)",
+       "where": "Death Mountain Trail",
+       "age": "child",
+       "note": "Dodongo's Cavern. Dungeon reward.",
+       "map": "death-mountain-trail",
+       "x": 265.8,
+       "y": 350.6
       },
       {
        "id": "up-magic-meter",
-       "name": "Magic meter",
-       "where": "Great Fairy on Death Mountain",
-       "verify": true
+       "name": "Magic Meter",
+       "where": "Death Mountain Trail",
+       "note": "Great Fairy (summit). Pay 25 Rupees, play Zelda's Lullaby. Remake: Great Fairies charge Rupees now; fairy order matters.",
+       "map": "death-mountain-trail",
+       "x": 540.8,
+       "y": 137.6
       },
       {
        "id": "up-double-magic",
-       "name": "Double magic",
-       "where": "Great Fairy in Death Mountain Crater",
-       "verify": true
+       "name": "Double Magic",
+       "where": "Death Mountain Crater",
+       "age": "adult",
+       "note": "Great Fairy (west rocks). Hammer the rocks, pay 200 Rupees. Remake: Costs 200 Rupees.",
+       "needs": [
+        "Megaton Hammer"
+       ],
+       "map": "death-mountain-crater",
+       "x": 830.8,
+       "y": 537.6
       },
       {
-       "id": "up-double-defense",
-       "name": "Double defense",
-       "where": "Great Fairy outside Ganon's Castle",
-       "verify": true
+       "id": "up-gift-of-halved-damage",
+       "name": "Gift of Halved Damage",
+       "where": "Hyrule Castle",
+       "age": "adult",
+       "note": "Great Fairy outside Ganon's Castle. Lift block with Golden Gauntlets, pay 500 Rupees. Remake: Costs 500 Rupees.",
+       "needs": [
+        "Golden Gauntlets"
+       ],
+       "map": "hyrule-castle",
+       "x": 480.8,
+       "y": 147.6
       },
       {
-       "id": "up-gerudo-s-card",
-       "name": "Gerudo's Card",
-       "where": "Rescue the carpenters",
-       "verify": true
+       "id": "up-echo-gem",
+       "name": "Echo Gem",
+       "where": "Kakariko Village",
+       "note": "House of Skulltula. Turn in 20 Gold Skulltula tokens; equip from menu. Remake: Replaces Stone of Agony; detects only skulltulas, no grotto detection.",
+       "remake": "new",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 748.6,
+       "y": 491.0
+      },
+      {
+       "id": "up-big-poe-gold-rupee",
+       "name": "Big Poe Gold Rupee",
+       "where": "Market",
+       "age": "adult",
+       "note": "Poe Collector (ghost shop). Sell all 10 Big Poes.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Bottle"
+       ],
+       "verify": true,
+       "map": "market",
+       "x": 770,
+       "y": 180
+      },
+      {
+       "id": "up-biggoron-sword",
+       "name": "Biggoron Sword",
+       "where": "Death Mountain Trail",
+       "age": "adult",
+       "note": "Biggoron. Complete adult trade sequence. Remake: Timers tweaked; items renamed.",
+       "map": "death-mountain-trail",
+       "x": 480.8,
+       "y": 367.6
+      },
+      {
+       "id": "up-giants-knife-medigoron",
+       "name": "Giant's Knife (Medigoron)",
+       "where": "Goron City",
+       "age": "adult",
+       "note": "Medigoron shop. Buy for 200 Rupees.",
+       "verify": true,
+       "map": "goron-city",
+       "x": 480.8,
+       "y": 577.6
+      },
+      {
+       "id": "up-spin-attack-great-fairy",
+       "name": "Spin Attack Great Fairy",
+       "where": "Hyrule Castle",
+       "age": "child",
+       "note": "Fountain behind castle gate vines. Bomb rock; pay 50 Rupees. Remake: Din's Fire and Spin Attack swapped fountains; charged spin no longer uses magic.",
+       "map": "hyrule-castle",
+       "x": 780,
+       "y": 470
+      },
+      {
+       "id": "up-dins-fire",
+       "name": "Din's Fire",
+       "where": "Death Mountain Trail",
+       "note": "Great Fairy summit. 25 Rupees. Remake: Real-time, no world freeze.",
+       "map": "death-mountain-trail",
+       "x": 562.3,
+       "y": 94.1
+      },
+      {
+       "id": "up-farores-wind",
+       "name": "Farore's Wind",
+       "where": "Zora's Fountain",
+       "age": "child",
+       "note": "Great Fairy behind Jabu-Jabu. Bomb boulder SE; pay 100 Rupees. Remake: Costs 100 Rupees.",
+       "map": "zoras-fountain",
+       "x": 180.8,
+       "y": 577.6
+      },
+      {
+       "id": "up-nayrus-love",
+       "name": "Nayru's Love",
+       "where": "Desert Colossus",
+       "age": "adult",
+       "note": "Great Fairy north side. Bomb cracked wall; 300 Rupees. Remake: Costs 300 Rupees.",
+       "map": "desert-colossus",
+       "x": 180.8,
+       "y": 537.6
       }
      ]
     },
@@ -1490,28 +3524,67 @@
      "title": "Bottles",
      "items": [
       {
-       "id": "bt-1",
-       "name": "Bottle: Super Cucco game",
-       "where": "Talon, Lon Lon Ranch",
-       "age": "child"
+       "id": "bt-potion-shop-bug-bottle",
+       "name": "Potion Shop bug bottle",
+       "where": "Market",
+       "age": "child",
+       "note": "Potion Shop. Take shopkeeper's empty bottle, catch escaped bug, return it; keep bottle with Red Potion. Remake: Fifth bottle slot is new in Remake.",
+       "remake": "new",
+       "map": "market",
+       "x": 230,
+       "y": 370
       },
       {
-       "id": "bt-2",
-       "name": "Bottle: the Cucco Lady's lost Cuccos",
+       "id": "bt-super-cucco-bottle",
+       "name": "Super Cucco bottle",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Talon's Cucco game. Wake Talon with Weird Egg Cucco; win Super Cucco game (find 3 in 30s).",
+       "needs": [
+        "Weird Egg"
+       ],
+       "map": "lon-lon-ranch",
+       "x": 474.4,
+       "y": 345.5
+      },
+      {
+       "id": "bt-cucco-lady-bottle",
+       "name": "Cucco Lady bottle",
        "where": "Kakariko Village",
-       "age": "child"
+       "age": "child",
+       "note": "Cucco Lady's coop. Return 7 stray Cuccos (carry-glide to reach ledges).",
+       "map": "kakariko-village",
+       "x": 502.3,
+       "y": 324.1
       },
       {
-       "id": "bt-3",
-       "name": "Bottle: Ruto's Letter",
-       "where": "Inside Jabu-Jabu's Belly",
-       "age": "child"
+       "id": "bt-rutos-letter-bottle",
+       "name": "Ruto's Letter bottle",
+       "where": "Lake Hylia",
+       "age": "child",
+       "note": "Lakebed bottle. Use Silver Scale, dive Zora route; deliver letter to King Zora. Remake: Story-required bottle.",
+       "needs": [
+        "Silver Scale"
+       ],
+       "map": "lake-hylia",
+       "x": 500,
+       "y": 350
       },
       {
-       "id": "bt-4",
-       "name": "Bottle: ten Big Poes",
-       "where": "Poe collector near the Market",
-       "age": "adult"
+       "id": "bt-big-poe-bottle",
+       "name": "Big Poe bottle",
+       "where": "Market",
+       "age": "adult",
+       "note": "Poe Collector. Sell five Big Poes. Remake: Poe spawns marked by purple glow.",
+       "needs": [
+        "Epona",
+        "Fairy Bow",
+        "Bottle"
+       ],
+       "verify": true,
+       "map": "market",
+       "x": 500,
+       "y": 350
       }
      ]
     }
@@ -1522,108 +3595,515 @@
    "title": "Side quests",
    "lists": [
     {
+     "id": "story",
+     "title": "Story (Threads of Time)",
+     "items": [
+      {
+       "id": "story-01",
+       "name": "Link Wakes Up",
+       "where": "Kokiri Forest",
+       "age": "child"
+      },
+      {
+       "id": "story-02",
+       "name": "The Great Deku Tree",
+       "where": "Kokiri Forest",
+       "age": "child"
+      },
+      {
+       "id": "story-03",
+       "name": "Princess of Hyrule Castle",
+       "where": "Market",
+       "age": "child"
+      },
+      {
+       "id": "story-04",
+       "name": "Three Spiritual Stones",
+       "where": "Hyrule Castle",
+       "age": "child"
+      },
+      {
+       "id": "story-05",
+       "name": "Awakening the Five Sages",
+       "where": "Temple of Time",
+       "age": "adult"
+      },
+      {
+       "id": "story-06",
+       "name": "Forest Temple Mysteries",
+       "where": "Sacred Forest Meadow",
+       "age": "adult"
+      },
+      {
+       "id": "story-07",
+       "name": "Disaster in Goron City",
+       "where": "Goron City",
+       "age": "adult"
+      },
+      {
+       "id": "story-08",
+       "name": "Disaster in Zora Domain",
+       "where": "Zora's Domain",
+       "age": "adult"
+      },
+      {
+       "id": "story-09",
+       "name": "Creature of Darkness",
+       "where": "Kakariko Village",
+       "age": "adult"
+      },
+      {
+       "id": "story-10",
+       "name": "Missing in the Desert",
+       "where": "Gerudo Valley",
+       "age": "adult"
+      },
+      {
+       "id": "story-11",
+       "name": "Light and Darkness",
+       "where": "Hyrule Castle",
+       "age": "adult"
+      }
+     ]
+    },
+    {
+     "id": "sq",
+     "title": "Minigames & side quests",
+     "items": [
+      {
+       "id": "sq-shooting-gallery-child",
+       "name": "Shooting Gallery (child)",
+       "where": "Market",
+       "age": "child",
+       "note": "Shooting Gallery. 10 Rupees; hit all 10. Seed bag 40.",
+       "verify": true,
+       "map": "market",
+       "x": 210.8,
+       "y": 557.6
+      },
+      {
+       "id": "sq-shooting-gallery-adult",
+       "name": "Shooting Gallery (adult)",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Shooting Gallery. 30 Rupees; hit all 10. Quiver 40.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 410.8,
+       "y": 217.6
+      },
+      {
+       "id": "sq-bombchu-bowling",
+       "name": "Bombchu Bowling",
+       "where": "Market",
+       "age": "child",
+       "note": "Bombchu Bowling Alley. 10 Rupees; clear 3 stages with 10 Bombchu. Heart Piece, Bomb Bag 40.",
+       "map": "market",
+       "x": 772.3,
+       "y": 344.1
+      },
+      {
+       "id": "sq-treasure-chest-game",
+       "name": "Treasure Chest Game",
+       "where": "Market",
+       "age": "child",
+       "note": "Treasure Chest Shop. 10 Rupees; once per night; pick key chest in 6 rooms; Lens helps. Heart Piece.",
+       "night": true,
+       "map": "market",
+       "x": 750.8,
+       "y": 557.6
+      },
+      {
+       "id": "sq-fishing-pond",
+       "name": "Fishing Pond",
+       "where": "Lake Hylia",
+       "note": "Fishing Pond. 10/30 Rupees; child fish for Heart Piece, adult for Golden Scale. Heart Piece / Golden Scale.",
+       "map": "lake-hylia",
+       "x": 862.3,
+       "y": 179.1
+      },
+      {
+       "id": "sq-dampes-race",
+       "name": "Dampe's Race",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Dampe's tomb. Follow Dampe in his grave; night entry. Hookshot / Heart Piece / Rupee. Remake: Time Block removed; Hookshot across broken steps.",
+       "night": true,
+       "map": "graveyard",
+       "x": 515.8,
+       "y": 190.6
+      },
+      {
+       "id": "sq-grave-digging-tour",
+       "name": "Grave-Digging Tour",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Dampe's shed. 10 Rupees; dig correct spot. Rupees or Heart Piece. Remake: Dig process quicker.",
+       "night": true,
+       "map": "graveyard",
+       "x": 480.8,
+       "y": 367.6
+      },
+      {
+       "id": "sq-frog-song-game",
+       "name": "Frog Song Game",
+       "where": "Zora's River",
+       "age": "child",
+       "note": "Frogs by log. Play correct songs for frogs. Heart Piece / Rupees.",
+       "verify": true,
+       "map": "zoras-river",
+       "x": 642.3,
+       "y": 364.1
+      },
+      {
+       "id": "sq-cucco-findin-game",
+       "name": "Cucco-Findin' Game",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Talon's Super Cuccos. See bottles. Milk bottle.",
+       "verify": true,
+       "map": "lon-lon-ranch",
+       "x": 521.9,
+       "y": 336.0
+      },
+      {
+       "id": "sq-obstacle-course",
+       "name": "Obstacle Course",
+       "where": "Lon Lon Ranch",
+       "age": "child",
+       "note": "Malon's course. Two laps in 40s; jump fences. Cow (Link's house).",
+       "map": "lon-lon-ranch",
+       "x": 491.7,
+       "y": 380.9
+      },
+      {
+       "id": "sq-horseback-archery",
+       "name": "Horseback Archery",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "note": "Archery range. 30 Rupees; 20 arrows from Epona. Heart Piece / Quiver 50. Remake: Quiver needs 1400.",
+       "needs": [
+        "Epona",
+        "Fairy Bow"
+       ],
+       "verify": true,
+       "map": "gerudos-fortress",
+       "x": 845.8,
+       "y": 570.6
+      },
+      {
+       "id": "sq-marathon-running-man",
+       "name": "Marathon / Running Man",
+       "where": "Gerudo Valley",
+       "age": "child",
+       "note": "Tent. Race to Lost Woods bridge; no warping. 50 Rupees first time.",
+       "verify": true,
+       "map": "gerudo-valley",
+       "x": 200.8,
+       "y": 267.6
+      },
+      {
+       "id": "sq-gerudo-proving-grounds",
+       "name": "Gerudo Proving Grounds",
+       "where": "Gerudo's Fortress",
+       "age": "adult",
+       "note": "Training area. 30 Rupees; collect keys, open chest. Ice Arrow.",
+       "map": "gerudos-fortress",
+       "x": 220,
+       "y": 400
+      },
+      {
+       "id": "sq-skull-kid-session",
+       "name": "Skull Kid Session",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Two Skull Kids. Play songs for Skull Kids. Rupees, Heart Piece.",
+       "verify": true,
+       "map": "lost-woods",
+       "x": 395.8,
+       "y": 270.6
+      },
+      {
+       "id": "sq-richard-the-dog",
+       "name": "Richard the Dog",
+       "where": "Market",
+       "age": "child",
+       "note": "Dog Lady. Pick the dog that follows you. Heart Piece.",
+       "night": true,
+       "verify": true,
+       "map": "market",
+       "x": 75,
+       "y": 385
+      },
+      {
+       "id": "sq-poe-collecting",
+       "name": "Poe collecting",
+       "where": "Hyrule Field",
+       "age": "adult",
+       "note": "Poe Collector. Poe hunt with Epona. Bottle, Gold Rupee. Remake: Purple glow spawn marks.",
+       "map": "hyrule-field",
+       "x": 474.4,
+       "y": 345.5
+      },
+      {
+       "id": "sq-malons-friend",
+       "name": "Malon's Friend",
+       "where": "Lon Lon Ranch",
+       "note": "Malon. Epona's Song and ranch race. Epona.",
+       "verify": true,
+       "map": "lon-lon-ranch",
+       "x": 485.3,
+       "y": 321.6
+      },
+      {
+       "id": "sq-a-song-of-the-royal-family",
+       "name": "A Song of the Royal Family",
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Royal tomb. Play Zelda's Lullaby. Sun's Song.",
+       "verify": true,
+       "map": "graveyard",
+       "x": 474.4,
+       "y": 165.5
+      },
+      {
+       "id": "sq-happy-mask-shopkeeper",
+       "name": "Happy Mask Shopkeeper",
+       "where": "Market",
+       "age": "child",
+       "note": "Happy Mask Shop. See trade_mask. Mask of Truth.",
+       "verify": true,
+       "map": "market",
+       "x": 744.4,
+       "y": 175.5
+      },
+      {
+       "id": "sq-to-the-great-fairy",
+       "name": "To the Great Fairy",
+       "where": "Death Mountain Trail",
+       "note": "Darunia. Visit six fairies. Spells, upgrades. Remake: Rupee fees; 1175 total.",
+       "map": "death-mountain-trail",
+       "x": 575.8,
+       "y": 140.6
+      },
+      {
+       "id": "sq-stir-the-scarecrows-soul",
+       "name": "Stir the Scarecrow's Soul!",
+       "where": "Lake Hylia",
+       "note": "Bonooru. Teach melody as child, repeat as adult. Scarecrow Song.",
+       "verify": true,
+       "map": "lake-hylia",
+       "x": 600.8,
+       "y": 417.6
+      },
+      {
+       "id": "sq-from-a-pocket-egg-comes",
+       "name": "From a Pocket Egg Comes",
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Cucco Lady. Adult trade sequence. Biggoron Sword.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 491.7,
+       "y": 380.9
+      },
+      {
+       "id": "sq-broken-windmill-dry-well",
+       "name": "Broken Windmill, Dry Well",
+       "where": "Kakariko Village",
+       "note": "Windmill. Song of Storms; well; Lens. Song of Storms, Lens.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 237.3,
+       "y": 289.1
+      }
+     ]
+    },
+    {
      "id": "trade",
      "title": "Trading sequences",
      "items": [
       {
-       "id": "tc-weird-egg",
-       "name": "Weird Egg",
-       "age": "child"
-      },
-      {
-       "id": "tc-chicken",
-       "name": "Chicken",
-       "age": "child"
-      },
-      {
-       "id": "tc-zelda-s-letter",
-       "name": "Zelda's Letter",
-       "age": "child"
-      },
-      {
        "id": "tc-keaton-mask",
        "name": "Keaton Mask",
-       "age": "child"
+       "where": "Market",
+       "age": "child",
+       "note": "Happy Mask Shop. Show Zelda's Letter then borrow.",
+       "verify": true,
+       "map": "market",
+       "x": 750.8,
+       "y": 197.6
       },
       {
        "id": "tc-skull-mask",
        "name": "Skull Mask",
-       "age": "child"
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Skull Kid. Borrow and sell.",
+       "verify": true,
+       "map": "lost-woods",
+       "x": 382.3,
+       "y": 224.1
       },
       {
        "id": "tc-spooky-mask",
        "name": "Spooky Mask",
-       "age": "child"
+       "where": "Graveyard",
+       "age": "child",
+       "note": "Kid. Sell by day.",
+       "verify": true,
+       "map": "graveyard",
+       "x": 500,
+       "y": 350
       },
       {
        "id": "tc-bunny-hood",
        "name": "Bunny Hood",
-       "age": "child"
+       "where": "Hyrule Field",
+       "age": "child",
+       "note": "Running Man. Sell after third stone.",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 502.3,
+       "y": 324.1
       },
       {
        "id": "tc-mask-of-truth",
        "name": "Mask of Truth",
-       "age": "child"
+       "where": "Market",
+       "age": "child",
+       "note": "Happy Mask Shop. Complete chain. Remake: Masks wearable as adult.",
+       "verify": true,
+       "map": "market",
+       "x": 772.3,
+       "y": 154.1
+      },
+      {
+       "id": "tc-zora-goron-gerudo-masks",
+       "name": "Zora / Goron / Gerudo Masks",
+       "where": "Market",
+       "note": "Happy Mask Shop. After chain.",
+       "verify": true,
+       "map": "market",
+       "x": 785.8,
+       "y": 200.6
       },
       {
        "id": "ta-pocket-egg",
        "name": "Pocket Egg",
-       "age": "adult"
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Cucco Lady. Start sequence.",
+       "map": "kakariko-village",
+       "x": 515.8,
+       "y": 370.6
       },
       {
        "id": "ta-pocket-cucco",
        "name": "Pocket Cucco",
-       "age": "adult"
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Wake Talon. Hatch overnight.",
+       "verify": true,
+       "map": "kakariko-village",
+       "x": 474.4,
+       "y": 345.5
       },
       {
        "id": "ta-cojiro",
        "name": "Cojiro",
-       "age": "adult"
+       "where": "Lost Woods",
+       "age": "adult",
+       "note": "Odd Mushroom man. Cojiro to man.",
+       "verify": true,
+       "map": "lost-woods",
+       "x": 480.8,
+       "y": 367.6
       },
       {
        "id": "ta-odd-mushroom",
        "name": "Odd Mushroom",
-       "age": "adult"
+       "where": "Kakariko Village",
+       "age": "adult",
+       "note": "Granny. Deliver in 4:00. Remake: 4:00 (N64 3:00).",
+       "map": "kakariko-village",
+       "x": 521.9,
+       "y": 336.0
       },
       {
-       "id": "ta-odd-potion",
-       "name": "Odd Potion",
-       "age": "adult"
+       "id": "ta-odd-poultice",
+       "name": "Odd Poultice",
+       "where": "Lost Woods",
+       "age": "adult",
+       "note": "Fado/Kokiri girl. Deliver. Remake: Renamed.",
+       "verify": true,
+       "map": "lost-woods",
+       "x": 174.4,
+       "y": 605.5
       },
       {
-       "id": "ta-poacher-s-saw",
+       "id": "ta-poachers-saw",
        "name": "Poacher's Saw",
-       "age": "adult"
+       "where": "Gerudo Valley",
+       "age": "adult",
+       "note": "Master Craftsman. Deliver. Remake: Renamed.",
+       "verify": true,
+       "map": "gerudo-valley",
+       "x": 515.8,
+       "y": 370.6
       },
       {
-       "id": "ta-broken-goron-s-sword",
-       "name": "Broken Goron's Sword",
-       "age": "adult"
+       "id": "ta-broken-goron-sword",
+       "name": "Broken Goron Sword",
+       "where": "Death Mountain Trail",
+       "age": "adult",
+       "note": "Biggoron. Deliver.",
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 110.8,
+       "y": 237.6
       },
       {
        "id": "ta-prescription",
        "name": "Prescription",
-       "age": "adult"
+       "where": "Zora's Domain",
+       "age": "adult",
+       "note": "King Zora. After thaw; deliver.",
+       "verify": true,
+       "map": "zoras-domain",
+       "x": 480.8,
+       "y": 122.6
       },
       {
        "id": "ta-eyeball-frog",
        "name": "Eyeball Frog",
-       "age": "adult"
+       "where": "Lake Hylia",
+       "age": "adult",
+       "note": "Lakeside Lab. Deliver 2:30. Remake: Timer 2:30.",
+       "map": "lake-hylia",
+       "x": 241.9,
+       "y": 206.0
       },
       {
-       "id": "ta-world-s-finest-eye-drops",
-       "name": "World's Finest Eye Drops",
-       "age": "adult"
+       "id": "ta-specialty-eye-drops",
+       "name": "Specialty Eye Drops",
+       "where": "Death Mountain Trail",
+       "age": "adult",
+       "note": "Biggoron. Deliver 3:30. Remake: Timer 3:30; renamed.",
+       "map": "death-mountain-trail",
+       "x": 502.3,
+       "y": 324.1
       },
       {
-       "id": "ta-claim-check",
-       "name": "Claim Check",
-       "age": "adult"
-      },
-      {
-       "id": "ta-biggoron-s-sword",
-       "name": "Biggoron's Sword",
-       "age": "adult"
+       "id": "ta-biggoron-receipt",
+       "name": "Biggoron Receipt",
+       "where": "Death Mountain Trail",
+       "age": "adult",
+       "note": "Biggoron. Wait 3 days (Sun's Song). Remake: Renamed.",
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 515.8,
+       "y": 370.6
       }
      ]
     },
@@ -1632,46 +4112,92 @@
      "title": "Great Fairies",
      "items": [
       {
-       "id": "gf-hyrule-castle",
-       "name": "Great Fairy: Hyrule Castle",
-       "where": "Hyrule Castle",
-       "note": "Din's Fire",
-       "age": "child"
-      },
-      {
-       "id": "gf-zora-s-fountain",
-       "name": "Great Fairy: Zora's Fountain",
-       "where": "Zora's Fountain",
-       "note": "Farore's Wind",
-       "age": "child"
-      },
-      {
-       "id": "gf-desert-colossus",
-       "name": "Great Fairy: Desert Colossus",
-       "where": "Desert Colossus",
-       "note": "Nayru's Love",
-       "age": "adult"
-      },
-      {
-       "id": "gf-death-mountain-trail",
+       "id": "gf-great-fairy-death-mountain-trail",
        "name": "Great Fairy: Death Mountain Trail",
        "where": "Death Mountain Trail",
-       "note": "Magic meter",
-       "age": "child"
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 25 rupees for Din's Fire. Summit, bomb wall left of the owl. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "25 Rupees"
+       ],
+       "verify": true,
+       "map": "death-mountain-trail",
+       "x": 560,
+       "y": 120
       },
       {
-       "id": "gf-death-mountain-crater",
+       "id": "gf-great-fairy-hyrule-castle",
+       "name": "Great Fairy: Hyrule Castle",
+       "where": "Hyrule Castle",
+       "age": "child",
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 50 rupees for Improved spin attack. Right of the castle gate, bomb dead end. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "50 Rupees"
+       ],
+       "verify": true,
+       "map": "hyrule-castle",
+       "x": 500,
+       "y": 520
+      },
+      {
+       "id": "gf-great-fairy-zoras-fountain",
+       "name": "Great Fairy: Zora's Fountain",
+       "where": "Zora's Fountain",
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 100 rupees for Farore's Wind. Cracked wall behind Jabu-Jabu. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "100 Rupees"
+       ],
+       "verify": true,
+       "map": "zoras-fountain",
+       "x": 200,
+       "y": 560
+      },
+      {
+       "id": "gf-great-fairy-death-mountain-crater",
        "name": "Great Fairy: Death Mountain Crater",
        "where": "Death Mountain Crater",
-       "note": "Double magic",
-       "age": "adult"
+       "age": "adult",
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 200 rupees for Double Magic. West side, hammer rocks; Goron Tunic. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "200 Rupees"
+       ],
+       "verify": true,
+       "map": "death-mountain-crater",
+       "x": 850,
+       "y": 520
       },
       {
-       "id": "gf-outside-ganon-s-castle",
-       "name": "Great Fairy: Outside Ganon's Castle",
-       "where": "Outside Ganon's Castle",
-       "note": "Double defense",
-       "age": "adult"
+       "id": "gf-great-fairy-desert-colossus",
+       "name": "Great Fairy: Desert Colossus",
+       "where": "Desert Colossus",
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 300 rupees for Nayru's Love. Cracked wall between palms north of oasis. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "300 Rupees"
+       ],
+       "verify": true,
+       "map": "desert-colossus",
+       "x": 200,
+       "y": 520
+      },
+      {
+       "id": "gf-great-fairy-ganons-castle",
+       "name": "Great Fairy: Ganon's Castle",
+       "where": "Ganon's Castle",
+       "age": "adult",
+       "note": "Play Zelda's Lullaby on the Triforce mark, pay 500 rupees for Double Defense. Outside castle, lift block with Golden Gauntlets. Remake: Rupee offering added; reward placement differs from N64 per keengamer.",
+       "needs": [
+        "Zelda's Lullaby",
+        "500 Rupees"
+       ],
+       "verify": true,
+       "map": "ganons-castle",
+       "x": 595.0,
+       "y": 352.0,
+       "floor": "1F"
       }
      ]
     },
@@ -1680,138 +4206,59 @@
      "title": "Deku Scrubs",
      "items": [
       {
-       "id": "sc-1",
-       "name": "Deku Scrub: Deku Stick capacity, near the bridge",
+       "id": "sc-lost-woods-stick-scrub",
+       "name": "Lost Woods Stick Scrub",
        "where": "Lost Woods",
-       "verify": true
+       "age": "child",
+       "note": "Bridge area scrub. Shield-block, buy Deku Stick bag 40 Rupees. Stick capacity 20.",
+       "map": "lost-woods",
+       "x": 321.9,
+       "y": 286.0
       },
       {
-       "id": "sc-2",
-       "name": "Deku Scrub: Deku Nut capacity, at the theater",
+       "id": "sc-sacred-forest-meadow-nut-scrub",
+       "name": "Sacred Forest Meadow Nut Scrub",
        "where": "Lost Woods",
-       "verify": true
+       "age": "child",
+       "note": "Grotto near Meadow entrance. Bomb boulder; buy Nut bag 40 Rupees. Nut capacity 30.",
+       "map": "lost-woods",
+       "x": 291.7,
+       "y": 330.9
       },
       {
-       "id": "sc-3",
-       "name": "Deku Scrub: Piece of Heart (see Pieces of Heart)",
-       "where": "Death Mountain Crater",
-       "verify": true
+       "id": "sc-forest-stage-scrub",
+       "name": "Forest Stage scrub",
+       "where": "Lost Woods",
+       "age": "child",
+       "note": "Hidden theatre (Right, Left, Right, Left, Left, drop near butterflies). Wear Skull Mask or Mask of Truth. Stick 30 / Nut 40.",
+       "map": "lost-woods",
+       "x": 285.3,
+       "y": 271.6
       },
       {
-       "id": "sc-4",
-       "name": "Deku Scrub: Piece of Heart, in a grotto (see Pieces of Heart)",
-       "where": "Hyrule Field",
-       "verify": true
-      },
-      {
-       "id": "sc-5",
-       "name": "Deku Scrub: The scrubs' grotto",
-       "where": "Lake Hylia",
-       "verify": true
-      }
-     ]
-    },
-    {
-     "id": "sq",
-     "title": "Other side quests",
-     "items": [
-      {
-       "id": "sq-get-epona",
-       "name": "Get Epona",
-       "where": "Lon Lon Ranch",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-skulltula-rewards-all-100-tokens",
-       "name": "Skulltula rewards: all 100 tokens",
-       "where": "Kakariko Village",
-       "age": "both",
-       "verify": true
-      },
-      {
-       "id": "sq-beat-damp-s-race-hookshot",
-       "name": "Beat Dampé's race (Hookshot)",
-       "where": "Graveyard",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-ten-big-poes",
-       "name": "Ten Big Poes",
-       "where": "Hyrule Field",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-fish-the-hylian-loach",
-       "name": "Fish the Hylian Loach",
-       "where": "Lake Hylia",
-       "age": "both",
-       "verify": true
-      },
-      {
-       "id": "sq-goron-tunic-from-link-the-goron",
-       "name": "Goron Tunic from Link the Goron",
-       "where": "Goron City",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-zora-tunic-from-king-zora",
-       "name": "Zora Tunic from King Zora",
-       "where": "Zora's Domain",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-thaw-king-zora",
-       "name": "Thaw King Zora",
-       "where": "Zora's Domain",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-bombchu-bowling-every-prize",
-       "name": "Bombchu Bowling: every prize",
+       "id": "sc-castle-town-moat-business-scrub",
+       "name": "Castle Town moat Business Scrub",
        "where": "Market",
        "age": "child",
-       "verify": true
+       "note": "Grotto east of gate along moat. Bomb cracked stone; learn password as adult; return as child after Forest Temple; pay 100. Heart Piece. Remake: Password clue on glowing tree; grottos reworked.",
+       "needs": [
+        "Bombs",
+        "Prelude of Light"
+       ],
+       "map": "market",
+       "x": 800,
+       "y": 350
       },
       {
-       "id": "sq-horseback-archery-1-500-points",
-       "name": "Horseback archery: 1,500 points",
-       "where": "Gerudo's Fortress",
-       "age": "adult",
-       "verify": true
-      },
-      {
-       "id": "sq-happy-mask-shop-sell-every-mask",
-       "name": "Happy Mask Shop: sell every mask",
-       "where": "Market",
-       "age": "child",
-       "verify": true
-      },
-      {
-       "id": "sq-lon-lon-ranch-super-cucco-game",
-       "name": "Lon Lon Ranch: Super Cucco game",
-       "where": "Lon Lon Ranch",
-       "age": "child",
-       "verify": true
-      },
-      {
-       "id": "sq-learn-the-scarecrow-s-song",
-       "name": "Learn the Scarecrow's Song",
-       "where": "Lake Hylia",
-       "age": "both",
-       "verify": true
-      },
-      {
-       "id": "sq-find-the-cow-in-the-grotto-near-lon-lon-ranch",
-       "name": "Find the cow in the grotto near Lon Lon Ranch",
+       "id": "sc-business-scrub-seed-amiibo",
+       "name": "Business Scrub Seed (amiibo)",
        "where": "Hyrule Field",
-       "age": "both",
-       "verify": true
+       "note": "Thrown seed summons scrub merchant. Amiibo/items menu item; summons a scrub shop anywhere. Mobile shop.",
+       "remake": "new",
+       "verify": true,
+       "map": "hyrule-field",
+       "x": 515.8,
+       "y": 370.6
       }
      ]
     }

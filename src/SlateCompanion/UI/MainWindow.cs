@@ -372,6 +372,22 @@ public sealed class MainWindow : Window
                     zb.Save(Path.Combine(folder, name + ".png"));
                 }
             }
+            if (id == "map" && this.GetVisualDescendants().OfType<SlateCompanion.UI.LongshotViews.LsMap>().FirstOrDefault() is { } lm)
+            {
+                // Ocarina of Time: the overview and a dungeon floor; with SLATE_MAP_ALL=1 every map and floor
+                var all = Environment.GetEnvironmentVariable("SLATE_MAP_ALL") == "1";
+                var shots = new List<(string? sheet, string? floor)> { (null, null), ("forest-temple", "1F") };
+                if (all) shots.AddRange(SlateCompanion.Longshot.OotMaps.Default.Sheets.SelectMany(s => s.Floors.Select(f => ((string?)s.Id, (string?)f.Id))));
+                foreach (var (sh, fl) in shots)
+                {
+                    lm.Open(sh, fl);
+                    await Task.Delay(500);
+                    using var zb = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
+                    zb.Render(this);
+                    zb.Save(Path.Combine(folder, sh == null ? "map-overview.png" : $"map-{sh}-{fl}.png"));
+                }
+                lm.Open("kokiri-forest");
+            }
         }
         if (Environment.GetEnvironmentVariable("SLATE_TEST_ERROR") == "1")
         {

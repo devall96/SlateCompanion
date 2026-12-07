@@ -17,6 +17,7 @@ public static class LongshotScreens
     public static ViewBase Make(string id) => id switch
     {
         "launch" => new LsPlay(),
+        "map" => new LsMap(),
         "koroks" or "shrines" or "armor" or "quests" => new LsChecklist(id),
         "saves" => new LsSaves(),
         "zeldadungeon" => new ZeldaDungeonView(WalkthroughUrl),
@@ -28,7 +29,7 @@ public static class LongshotScreens
     {
         var c = Ls.C;
         string? First(string g) => c.GroupFor(g)?.Lists.FirstOrDefault()?.Items.FirstOrDefault() is { } e ? c.GroupFor(g)!.Lists[0].Key(e) : null;
-        return new() { ["koroks"] = First("koroks"), ["shrines"] = First("shrines"), ["armor"] = First("armor"), ["quests"] = First("quests") };
+        return new() { ["map"] = "kokiri-forest", ["koroks"] = First("koroks"), ["shrines"] = First("shrines"), ["armor"] = First("armor"), ["quests"] = First("quests") };
     }
 
     public static List<SearchHit> SearchIndex()

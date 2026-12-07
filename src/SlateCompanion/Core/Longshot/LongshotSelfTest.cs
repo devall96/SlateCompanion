@@ -125,6 +125,22 @@ public static class LongshotSelfTest
             Check("6 Great Fairies", Count("gf") == 6);
             var keys = c.All().Select(x => x.list.Key(x.entry)).ToList();
             Check("every tick key unique", keys.Count == keys.Distinct().Count());
+            Check("Fairy Thoughts, Big Poes and bean spots listed", Count("ft") >= 20 && Count("poe") == 10 && Count("bean") >= 10);
+
+            // ---- maps (our own drawings) and the pins on them
+            var m = OotMaps.Load(Path.Combine(AppContext.BaseDirectory, "Data", "longshot", "maps.json"));
+            Check("21 places on the overview", m.Regions.Length == 21 && m.Regions.All(r => m.Get(r.Id)?.Kind == "area"));
+            Check("12 dungeon maps, each in an area", m.Sheets.Count(s => s.Kind == "dungeon") == 12 && m.Sheets.Where(s => s.Kind == "dungeon").All(s => m.Get(s.In)?.Kind == "area"));
+            Check("every map has a floor with shapes", m.Sheets.All(s => s.Floors.Length > 0 && s.Floors.All(f => f.Shapes.Length > 0)));
+            var badLinks = m.Sheets.SelectMany(s => s.Floors.SelectMany(f => f.Links)).Where(l => m.Get(l.To) is not { } t || (l.Floor != null && t.Floors.All(f => f.Id != l.Floor))).ToList();
+            Check("every exit leads to a map that exists", badLinks.Count == 0);
+            var pinned = c.All().Where(x => x.entry.OnMap).ToList();
+            Check("most entries pinned (250+)", pinned.Count >= 250);
+            Check("every Gold Skulltula and Piece of Heart pinned", c.All().Where(x => x.list.Id is "gs" or "poh").All(x => x.entry.OnMap));
+            var badPins = pinned.Where(x => m.Get(x.entry.Map)?.FloorFor(x.entry.Floor) is not { } f || x.entry.X < 0 || x.entry.Y < 0 || x.entry.X > f.W || x.entry.Y > f.H
+                || (x.entry.Floor != null && m.Get(x.entry.Map)!.Floors.All(ff => ff.Id != x.entry.Floor))).Select(x => x.list.Key(x.entry)).ToList();
+            Check("every pin on a map and floor that exist, inside it" + (badPins.Count > 0 ? ": " + string.Join(", ", badPins.Take(5)) : ""), badPins.Count == 0);
+            Check("the overview counts reach every pin", pinned.All(x => m.RegionOf(x.entry.Map) != null));
 
             // ---- ticks and names
             var app = Path.Combine(work, "app");

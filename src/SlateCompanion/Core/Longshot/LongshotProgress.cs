@@ -23,6 +23,11 @@ public sealed class LongshotSettings
     public List<string> ExtraInstalls { get; set; } = [];       // installs added by hand on Play
     public List<string> HiddenInstalls { get; set; } = [];      // installs taken off Play's list (nothing deleted)
     public Dictionary<string, string> InstallNames { get; set; } = [];
+    // the map: categories switched off (list ids), the age shown (null: both), only what's not ticked, the sheet open
+    public List<string> MapOff { get; set; } = [];
+    public string? MapAge { get; set; }
+    public bool MapTodoOnly { get; set; }
+    public string? MapSheet { get; set; }
 }
 
 /// <summary>

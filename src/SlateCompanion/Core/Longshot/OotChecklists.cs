@@ -8,7 +8,22 @@ namespace SlateCompanion.Longshot;
 /// </summary>
 public sealed class OotChecklists
 {
-    public sealed record Entry(string Id, string Name, string? Where, string? Age, string? Note, bool Verify);
+    /// <summary>
+    /// One thing to tick. Where it is (area), as which Link, notes, and for the map: the sheet, floor and x/y it is
+    /// pinned at (our own placement on our own drawing), whether it only shows at night, what it needs, and whether
+    /// the Remake moved it or added it.
+    /// </summary>
+    public sealed record Entry(string Id, string Name, string? Where, string? Age, string? Note, bool Verify)
+    {
+        public string? Map { get; init; }
+        public string? Floor { get; init; }
+        public double X { get; init; }
+        public double Y { get; init; }
+        public bool Night { get; init; }
+        public string[] Needs { get; init; } = [];
+        public string? Remake { get; init; }
+        public bool OnMap => Map != null;
+    }
     public sealed record List(string Id, string Title, Entry[] Items)
     {
         public string Key(Entry e) => Id + ":" + e.Id;
@@ -22,7 +37,8 @@ public sealed class OotChecklists
 
     static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    sealed class FileEntry { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? Where { get; set; } public string? Age { get; set; } public string? Note { get; set; } public bool Verify { get; set; } }
+    sealed class FileEntry { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? Where { get; set; } public string? Age { get; set; } public string? Note { get; set; } public bool Verify { get; set; }
+        public string? Map { get; set; } public string? Floor { get; set; } public double X { get; set; } public double Y { get; set; } public bool Night { get; set; } public string[]? Needs { get; set; } public string? Remake { get; set; } }
     sealed class FileList { public string Id { get; set; } = ""; public string Title { get; set; } = ""; public FileEntry[] Items { get; set; } = []; }
     sealed class FileGroup { public string Id { get; set; } = ""; public string Title { get; set; } = ""; public FileList[] Lists { get; set; } = []; }
     sealed class FileRoot { public FileGroup[] Groups { get; set; } = []; }
@@ -35,7 +51,8 @@ public sealed class OotChecklists
             return new OotChecklists
             {
                 Groups = root.Groups.Select(g => new Group(g.Id, g.Title, g.Lists.Select(l => new List(l.Id, l.Title,
-                    l.Items.Select(e => new Entry(e.Id, e.Name, e.Where, e.Age, e.Note, e.Verify)).ToArray())).ToArray())).ToArray(),
+                    l.Items.Select(e => new Entry(e.Id, e.Name, e.Where, e.Age, e.Note, e.Verify)
+                    { Map = e.Map, Floor = e.Floor, X = e.X, Y = e.Y, Night = e.Night, Needs = e.Needs ?? [], Remake = e.Remake }).ToArray())).ToArray())).ToArray(),
             };
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)

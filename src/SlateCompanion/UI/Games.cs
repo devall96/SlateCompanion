@@ -169,7 +169,7 @@ public static class Games
         SetupBlurb = "Played with Longshot. Needs its install folder (the one with recomplauncher.json); your progress is ticked by hand.",
         Nav =
         [
-            ("home", "Adventure log"), ("launch", "Play Ocarina of Time"), ("koroks", "Gold Skulltulas & hearts"), ("shrines", "Dungeons & songs"),
+            ("home", "Adventure log"), ("launch", "Play Ocarina of Time"), ("map", "Map"), ("koroks", "Skulltulas, hearts & more"), ("shrines", "Dungeons & songs"),
             ("armor", "Items & equipment"), ("quests", "Side quests"), ("saves", "Save files"), ("zeldadungeon", "Zelda Dungeon"),
         ],
         Map = LongshotViews.LongshotLook.Map,
