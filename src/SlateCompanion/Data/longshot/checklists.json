@@ -3795,7 +3795,7 @@
        "id": "sq-marathon-running-man",
        "name": "Marathon / Running Man",
        "where": "Gerudo Valley",
-       "age": "child",
+       "age": "adult",
        "note": "Tent. Race to Lost Woods bridge; no warping. 50 Rupees first time.",
        "verify": true,
        "map": "gerudo-valley",

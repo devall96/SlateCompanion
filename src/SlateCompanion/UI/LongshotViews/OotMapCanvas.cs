@@ -22,6 +22,8 @@ public sealed class OotPin
     public Bitmap? Art { get; set; }
     /// <summary>Placed roughly: the game's own spot for it wasn't found (drawn fainter, with a dashed edge).</summary>
     public bool Rough { get; init; }
+    /// <summary>Drawn smaller (a layer with many: people, silver rupees).</summary>
+    public bool Small { get; init; }
 }
 
 /// <summary>
@@ -231,16 +233,17 @@ public sealed class OotMapCanvas : Control
 
     void DrawPins(DrawingContext ctx)
     {
-        double r0 = PinRadius;
         foreach (var pin in Pins)
         {
             var p = S(pin.X, pin.Y);
+            double r0 = pin.Small ? PinRadius * 0.72 : PinRadius;
             if (p.X < -20 || p.Y < -20 || p.X > Bounds.Width + 20 || p.Y > Bounds.Height + 20) continue;
             if (pin.Art != null)
             {
                 double ra = r0 * 1.35;
-                using (ctx.PushOpacity(pin.Rough ? 0.7 : 1))
+                using (ctx.PushOpacity(pin.Rough ? 0.7 : pin.Done ? 0.5 : 1))
                     ctx.DrawImage(pin.Art, new Rect(p.X - ra, p.Y - ra, 2 * ra, 2 * ra));
+                if (pin.Done) ctx.DrawGeometry(null, new Pen(B("#7CE38B"), 2.4), Geometry.Parse($"M{p.X - ra * 0.45},{p.Y} l{ra * 0.35},{ra * 0.35} l{ra * 0.6},{-ra * 0.7}"));
                 if (pin.Night) ctx.DrawEllipse(B("#E9DCB8"), PinEdge, new Point(p.X + ra * 0.7, p.Y - ra * 0.7), 3, 3);
                 if (pin == Selected) ctx.DrawEllipse(null, SelPen, p, ra + 3, ra + 3);
                 continue;

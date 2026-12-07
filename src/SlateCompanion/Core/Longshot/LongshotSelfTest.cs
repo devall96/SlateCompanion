@@ -66,6 +66,45 @@ public static class LongshotSelfTest
         Check("land mask: on and off the land", img.OnLand(0.1, 0.2) && !img.OnLand(0.9, 0.9));
         var (nx, ny) = img.Nearest(0.9, 0.2);
         Check("land mask: a spot off it moves to the nearest land", Math.Abs(nx - 0.375) < 1e-9 && Math.Abs(ny - 0.25) < 1e-9);
+
+        // the Remake's text: UTF-8 MSBT (TOTK's is UTF-16), a colour tag in it dropped, hard wraps joined
+        var msbt = Msbt8("Npc_Test_Name", [.. "Old "u8, 0x0E, 0, 0, 0, 3, 2, 0, 0xAA, 0xBB, .. "Man\nOf the Lake"u8, 0x0F, 0, 0, 0, 3, .. "é"u8]);
+        var text = GameText.Read(msbt);
+        Check("game text: UTF-8 MSBT read, tags dropped, lines joined", text.GetValueOrDefault("Npc_Test_Name") == "Old Man Of the Lakeé");
+
+        // what the stages' actors are on the maps
+        Check("kinds: a Fairy Thought is <area>_Note_NN", LongshotGameMaps.KindOf("HrlField_Note_12") == "ft" && LongshotGameMaps.KindOf("Note_Board") != "ft");
+        Check("kinds: people, but not the invisible ones", LongshotGameMaps.KindOf("Npc_Hylia_012_Adult") == "npc" && LongshotGameMaps.KindOf("Npc_Invisible_Talk") == null);
+        Check("kinds: soft soil is a bean spot, a silver rupee its own", LongshotGameMaps.KindOf("Obj_SmallFarm_A_01") == "bean" && LongshotGameMaps.KindOf("Obj_RupeeToken_Silver") == "silver");
+
+        // a dungeon's floors told apart by height: B1 low, 1F middle, 2F high (two floors' land overlaps at the middle spots)
+        var hs = new List<double> { 0, 1, 2, 10, 11, 12, 20, 21 };
+        List<List<int>> onF = [[1], [1], [0, 1], [0], [0, 2], [0], [2], [0, 2]];   // floors: 0 = 1F, 1 = B1, 2 = 2F
+        var band = LongshotGameMaps.FloorBands(["1F", "B1", "2F"], hs, onF);
+        Check("floors by height: each height in its floor's band", band(1, 1) == 0 && band(0, 11) == 0 && band(2, 21) == 0 && band(0, 21) > 0 && band(1, 11) > 0);
+
+        Check("map variants named", UI.LongshotViews.LsMap.VariantName("Lv1_State00", "water-temple") == "Low" && UI.LongshotViews.LsMap.VariantName("Lv3_State01", "water-temple") == "High, changed"
+            && UI.LongshotViews.LsMap.VariantName("01", "kakariko-village") == "Later on" && UI.LongshotViews.LsMap.VariantName("State00", "fire-temple") == "As it starts");
+    }
+
+    /// <summary>A one-message MSBT in UTF-8 (labels, then texts), as the Remake has them.</summary>
+    static byte[] Msbt8(string label, byte[] text)
+    {
+        var lbl = new List<byte>();
+        lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(12));
+        lbl.Add((byte)label.Length); lbl.AddRange(System.Text.Encoding.ASCII.GetBytes(label)); lbl.AddRange(BitConverter.GetBytes(0));
+        var txt = new List<byte>();
+        txt.AddRange(BitConverter.GetBytes(1)); txt.AddRange(BitConverter.GetBytes(8)); txt.AddRange(text); txt.Add(0);
+        var d = new List<byte>();
+        d.AddRange("MsgStdBn"u8.ToArray()); d.AddRange(new byte[] { 0xFF, 0xFE, 0, 0, 0, 3, 2, 0 }); d.AddRange(new byte[16]);
+        void Section(string magic, List<byte> body)
+        {
+            d.AddRange(System.Text.Encoding.ASCII.GetBytes(magic)); d.AddRange(BitConverter.GetBytes(body.Count)); d.AddRange(new byte[8]);
+            d.AddRange(body);
+            while (d.Count % 16 != 0) d.Add(0xAB);
+        }
+        Section("LBL1", lbl); Section("TXT2", txt);
+        return d.ToArray();
     }
 
     public static int Run(string[] args)
@@ -184,6 +223,8 @@ public static class LongshotSelfTest
             var keys = c.All().Select(x => x.list.Key(x.entry)).ToList();
             Check("every tick key unique", keys.Count == keys.Distinct().Count());
             Check("Fairy Thoughts, Big Poes and bean spots listed", Count("ft") >= 20 && Count("poe") == 10 && Count("bean") >= 10);
+            var spotIds = UI.LongshotViews.LsMap.ItemSpots.Select(x => x.id).Where(id => !c.All().Any(x => x.entry.Id == id)).ToList();
+            Check("every item the game's files place is in a checklist" + (spotIds.Count > 0 ? ": " + string.Join(", ", spotIds) : ""), spotIds.Count == 0);
 
             // ---- maps (our own drawings) and the pins on them
             var m = OotMaps.Load(Path.Combine(AppContext.BaseDirectory, "Data", "longshot", "maps.json"));

@@ -16,6 +16,7 @@ public static class GameText
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         if (d.Length < 0x20 || Encoding.ASCII.GetString(d, 0, 8) != "MsgStdBn") return result;
         bool le = d[8] == 0xFF && d[9] == 0xFE;
+        bool utf8 = d[0x0C] == 0;   // (TOTK's text is UTF-16; Ocarina of Time's remake keeps it as UTF-8)
         uint U32(int at) => le ? BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(at)) : BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(at));
         ushort U16(int at) => le ? BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(at)) : BinaryPrimitives.ReadUInt16BigEndian(d.AsSpan(at));
         int sections = U16(0x0E), off = 0x20;
@@ -46,13 +47,32 @@ public static class GameText
                 {
                     int start = body + (int)U32(body + 4 + 4 * i);
                     int end = i + 1 < n ? body + (int)U32(body + 8 + 4 * i) : body + size;
-                    texts.Add(Clean(d, start, end, le));
+                    texts.Add(utf8 ? Clean8(d, start, end, le) : Clean(d, start, end, le));
                 }
             }
             off = (body + size + 15) & ~15;
         }
         foreach (var (i, name) in labels) if (i < texts.Count) result[name] = texts[i];
         return result;
+    }
+
+    static string Clean8(byte[] d, int start, int end, bool le)
+    {
+        var bytes = new List<byte>();
+        for (int j = start; j < end;)
+        {
+            byte c = d[j];
+            if (c == 0) break;
+            if (c == 0x0E && j + 6 < end)  // control tag: group, type, parameter size, parameters
+            {
+                int ps = le ? d[j + 5] | d[j + 6] << 8 : d[j + 5] << 8 | d[j + 6];
+                j += 7 + ps;
+                continue;
+            }
+            if (c == 0x0F) { j += 5; continue; }  // end of a tag
+            bytes.Add(c); j++;
+        }
+        return Paragraphs(Encoding.UTF8.GetString(bytes.ToArray()));
     }
 
     static string Clean(byte[] d, int start, int end, bool le)
@@ -72,8 +92,13 @@ public static class GameText
             if (c == 0x0F) { j += 4; continue; }  // end of a tag
             sb.Append((char)c);
         }
+        return Paragraphs(sb.ToString());
+    }
+
+    static string Paragraphs(string text)
+    {
         // The game wraps lines by hand for its text boxes: keep blank lines as paragraph breaks, join the rest.
-        var paras = sb.ToString().Replace("\r", "").Split("\n\n");
+        var paras = text.Replace("\r", "").Split("\n\n");
         return string.Join("\n\n", paras.Select(p => string.Join(' ', p.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)))).Trim();
     }
 

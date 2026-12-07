@@ -378,6 +378,9 @@ public sealed class MainWindow : Window
                 var all = Environment.GetEnvironmentVariable("SLATE_MAP_ALL") == "1";
                 var shots = new List<(string? sheet, string? floor)> { (null, null), ("forest-temple", "1F") };
                 if (all) shots.AddRange(SlateCompanion.Longshot.OotMaps.Default.Sheets.SelectMany(s => s.Floors.Select(f => ((string?)s.Id, (string?)f.Id))));
+                // SLATE_MAP_SHOTS=sheet/floor,sheet/floor...: just those
+                if (Environment.GetEnvironmentVariable("SLATE_MAP_SHOTS") is { Length: > 0 } pick)
+                    shots = pick.Split(',').Select(x => x.Split('/')).Select(x => ((string?)(x[0].Length == 0 ? null : x[0]), (string?)(x.Length > 1 ? x[1] : null))).ToList();
                 foreach (var (sh, fl) in shots)
                 {
                     lm.Open(sh, fl);
@@ -385,6 +388,7 @@ public sealed class MainWindow : Window
                     using var zb = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
                     zb.Render(this);
                     zb.Save(Path.Combine(folder, sh == null ? "map-overview.png" : $"map-{sh}-{fl}.png"));
+                    if (all && sh != null) File.AppendAllText(Path.Combine(folder, "map-rough.txt"), $"{sh}/{fl}: {string.Join(", ", lm.RoughKeys)}\n");
                 }
                 lm.Open("kokiri-forest");
             }
