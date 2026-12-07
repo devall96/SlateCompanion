@@ -477,8 +477,11 @@ public sealed class LsPlay : ViewBase
                 g.Children.Add(Ui.Text(r.Label, "small"));
                 var v = Ui.Text(r.Value + (r.IsDefault ? "  (default)" : ""), r.IsDefault ? "faint small mono" : "small mono"); v.Margin = new Thickness(10, 0); Grid.SetColumn(v, 1); g.Children.Add(v);
                 var row = r;
-                var b = Ui.Button("Change", () => Change(row), "small ghost"); Grid.SetColumn(b, 2); g.Children.Add(b);
-                b.IsEnabled = !running;
+                // (a built-in look can't be chosen offline: Longshot adds them while the game runs)
+                Control right = r.Key == "reshade_preset" ? Ui.Text("in the game's menu", "faint small")
+                    : Ui.Button("Change", () => Change(row), "small ghost");
+                if (right is Button b) b.IsEnabled = !running;
+                Grid.SetColumn(right, 2); right.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(right);
                 s.Children.Add(g);
             }
         gfx.Content = Ui.Panel(s);
