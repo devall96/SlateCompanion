@@ -29,14 +29,6 @@ public partial class App : Application
     {
         if (game == UI.Look.Game) return;
         Progress.SaveSettings(s => s.Game = game);
-        Reopen(game);
-    }
-
-    /// <summary>The window made again in the current game's look (after its theme changed).</summary>
-    public static void ReloadLook() => Reopen(UI.Look.Game);
-
-    static void Reopen(string game)
-    {
         UI.Look.Apply(game);
         if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         var old = Main;

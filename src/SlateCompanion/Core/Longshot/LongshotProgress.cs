@@ -20,7 +20,6 @@ public sealed class LongshotSettings
     /// <summary>Play through Clear Skies' launcher (--game longshot): off until a Clear Skies with Longshot support is out.</summary>
     public bool ClearSkiesLongshot { get; set; }
     public bool MinimizeOnPlay { get; set; }
-    public string? Theme { get; set; }                  // the look picked (timeworn, hearthwood, lantern)
     public List<string> ExtraInstalls { get; set; } = [];       // installs added by hand on Play
     public List<string> HiddenInstalls { get; set; } = [];      // installs taken off Play's list (nothing deleted)
     public Dictionary<string, string> InstallNames { get; set; } = [];

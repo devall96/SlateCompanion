@@ -612,17 +612,6 @@ public sealed class LsSettings : ViewBase
         game.Children.Add(Ls.Wrap("The profile is where Longshot keeps its settings, mods and saves. Play starts the game with it, and Save files works on its saves.", "faint small"));
         page.Children.Add(Ui.Panel(game));
 
-        var look = Ui.Stack(8, Ui.Text("LOOK", "h2"), Ls.Wrap("Three original looks are proposed for Ocarina of Time. Pick the one you like: the window is drawn again in it."));
-        var themes = Ui.Row(8);
-        foreach (var t in LongshotLook.Themes)
-        {
-            var theme = t;
-            var b = Ui.Button(t.Name, () => { p.SaveSettings(x => x.Theme = theme.Id); App.ReloadLook(); }, t == LongshotLook.Current ? "small primary" : "small ghost");
-            themes.Children.Add(b);
-        }
-        look.Children.Add(themes);
-        page.Children.Add(Ui.Panel(look));
-
         var opts = Ui.Stack(8, Ui.Text("PLAY", "h2"));
         opts.Children.Add(Switch("Minimize Slate Companion when the game starts", p.Settings.MinimizeOnPlay, v => p.SaveSettings(x => x.MinimizeOnPlay = v)));
         opts.Children.Add(Switch("Clear Skies for Longshot (needs a Clear Skies that supports it)", p.Settings.ClearSkiesLongshot, v => p.SaveSettings(x => x.ClearSkiesLongshot = v)));

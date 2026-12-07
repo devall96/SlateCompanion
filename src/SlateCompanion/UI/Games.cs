@@ -165,14 +165,14 @@ public static class Games
     public static readonly GameDef Longshot = new()
     {
         Id = "longshot", Name = "Ocarina of Time", Short = "OOT", Port = "Longshot",
-        Brand = () => "SLATE COMPANION · " + LongshotViews.LongshotLook.Current.Name.ToUpperInvariant(),
+        Brand = () => "SLATE COMPANION · " + LongshotViews.LongshotLook.Name.ToUpperInvariant(),
         SetupBlurb = "Played with Longshot. Needs its install folder (the one with recomplauncher.json); your progress is ticked by hand.",
         Nav =
         [
             ("home", "Adventure log"), ("launch", "Play Ocarina of Time"), ("koroks", "Gold Skulltulas & hearts"), ("shrines", "Dungeons & songs"),
             ("armor", "Items & equipment"), ("quests", "Side quests"), ("saves", "Save files"), ("zeldadungeon", "Zelda Dungeon"),
         ],
-        Map = c => LongshotViews.LongshotLook.Current.Map(c),
+        Map = LongshotViews.LongshotLook.Map,
         Checks = () => App.Longshot,
         Make = LongshotViews.LongshotScreens.Make,
         Samples = LongshotViews.LongshotScreens.Samples,
@@ -195,8 +195,8 @@ public static class Games
             (cs, preset) => App.Longshot.SaveSettings(x => { x.UseClearSkies = cs; x.ClearSkiesPreset = preset; }),
             chosen => App.Longshot.SaveSettings(x => { x.HiddenInstalls.Clear(); x.InstallFolder = chosen; }))
         { Own = LongshotViews.LongshotPlayCheck.Run },
-        Background = (c, b) => LongshotViews.LongshotLook.Current.Background(c, b),
-        Emblem = w => LongshotViews.LongshotLook.Current.Emblem(w),
+        Background = LongshotViews.LongshotLook.Background,
+        Emblem = LongshotViews.LongshotLook.Emblem,
     };
 
     public static readonly GameDef[] All = [Botw, Totk, Longshot];
