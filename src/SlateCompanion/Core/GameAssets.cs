@@ -70,7 +70,7 @@ public static class GameAssets
 
     // ------------------------------------------------------------------ BNTX
 
-    public sealed record Texture(string Name, uint Format, int Width, int Height, int BlockHeightLog2, int TileMode, byte[] Data)
+    public sealed record Texture(string Name, uint Format, int Width, int Height, int BlockHeightLog2, int TileMode, byte[] Data, bool Ounce = false)
     {
         public int Kind => (int)(Format >> 8);
     }
@@ -81,6 +81,7 @@ public static class GameAssets
         int b = IndexOf(d, "BNTX"u8, 0);
         if (b < 0) throw new InvalidDataException("no BNTX texture container");
         var list = new List<Texture>();
+        bool ounce = b + 0x24 <= d.Length && d.AsSpan(b + 0x20, 4).SequenceEqual("Ounc"u8);   // the target: "NX  " Switch 1, "Ounc" Switch 2
         int i = b;
         while ((i = IndexOf(d, "BRTI"u8, i + 4)) >= 0)
         {
@@ -98,7 +99,7 @@ public static class GameAssets
             string name = Encoding.ASCII.GetString(d, (int)(b + nameOff + 2), nl);
             long mip0 = (long)BinaryPrimitives.ReadUInt64LittleEndian(s[(int)(b + ptrs)..]);
             if (b + mip0 + size > d.Length) continue;
-            list.Add(new Texture(name, fmt, w, h, layout & 7, tile, d.AsSpan((int)(b + mip0), size).ToArray()));
+            list.Add(new Texture(name, fmt, w, h, layout & 7, tile, d.AsSpan((int)(b + mip0), size).ToArray(), ounce));
         }
         return list;
     }
@@ -109,13 +110,17 @@ public static class GameAssets
     // ------------------------------------------------------------------ Tegra block-linear
 
     /// <summary>Byte offset of element (ex, ey) in a block-linear surface (elements are pixels or 4x4 blocks).</summary>
-    public static int SwizzledOffset(int ex, int ey, int widthElements, int bpe, int blockHeightLog2)
+    public static int SwizzledOffset(int ex, int ey, int widthElements, int bpe, int blockHeightLog2, bool ounce = false)
     {
         int bh = 1 << blockHeightLog2;
         int gobsX = (widthElements * bpe + 63) / 64;
         int x = ex * bpe, y = ey;
         int gob = (y / (8 * bh)) * (512 * bh * gobsX) + (x / 64) * (512 * bh) + ((y % (8 * bh)) / 8) * 512;
         int xx = x % 64, yy = y % 8;
+        // Switch 2's textures (BNTX target "Ounc") order a GOB's 16-byte sectors differently: address bits 4-8 are
+        // y0 y1 x4 y2 x5 there, where Switch 1's are y0 x4 y1 y2 x5 (found on Longshot's maps: the only order that
+        // decodes them smoothly)
+        if (ounce) return gob + (xx % 16) + (yy & 1) * 16 + ((yy >> 1) & 1) * 32 + ((xx >> 4) & 1) * 64 + ((yy >> 2) & 1) * 128 + ((xx >> 5) & 1) * 256;
         return gob + (xx / 32) * 256 + (yy / 2) * 64 + ((xx % 32) / 16) * 32 + (yy % 2) * 16 + (xx % 16);
     }
 
@@ -128,7 +133,7 @@ public static class GameAssets
         for (int y = 0; y < eh; y++)
             for (int x = 0; x < ew; x++)
             {
-                int src = SwizzledOffset(x, y, ew, bpe, t.BlockHeightLog2);
+                int src = SwizzledOffset(x, y, ew, bpe, t.BlockHeightLog2, t.Ounce);
                 if (src + bpe <= t.Data.Length) Buffer.BlockCopy(t.Data, src, o, (y * ew + x) * bpe, bpe);
             }
         return o;

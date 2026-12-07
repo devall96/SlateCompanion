@@ -45,6 +45,16 @@ public sealed class LongshotProgress : IChecks, IDisposable
     public LongshotSettings Settings { get; private set; }
     public HashSet<string> Manual { get; }
     public string Folder => folder;
+    /// <summary>The game's own maps, made from the player's copy of Longshot (on this PC only).</summary>
+    public LongshotGameMaps GameMaps { get; }
+
+    /// <summary>Loads the game's maps, or starts making them if they're missing or the game was updated (SLATE_NO_GAME_MAPS: never).</summary>
+    public void PrepareGameMaps()
+    {
+        if (GameMaps.State == "building" || Environment.GetEnvironmentVariable("SLATE_NO_GAME_MAPS") != null) return;
+        if (GameMaps.Loaded != null && GameMaps.Loaded.Stamp == LongshotGameMaps.StampOf(Install)) return;
+        if (!GameMaps.Load(Install) && Install != null) GameMaps.Start(Install);
+    }
     public string BackupRoot => Path.Combine(folder, "backups");
     public LongshotNames Names { get; }
 
@@ -60,6 +70,7 @@ public sealed class LongshotProgress : IChecks, IDisposable
         Settings = Read<LongshotSettings>("settings") ?? new LongshotSettings();
         Manual = new HashSet<string>(Read<List<string>>("checks") ?? []);
         Names = new LongshotNames(Path.Combine(folder, "names"));
+        GameMaps = new LongshotGameMaps(folder);
         watcher.Changed += () => _ = RefreshAsync();
     }
 

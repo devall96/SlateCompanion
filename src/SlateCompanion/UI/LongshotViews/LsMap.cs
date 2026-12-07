@@ -2,15 +2,18 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using SlateCompanion.Longshot;
 using SlateCompanion.UI.Views;
 
 namespace SlateCompanion.UI.LongshotViews;
 
 /// <summary>
-/// The Ocarina of Time map: Slate Companion's own drawings (an overview of Hyrule, a map per area with child and adult
-/// versions where they differ, and a map per dungeon floor), with the checklists' entries pinned on them. Ticks are the
-/// same as the checklists'. Filters: categories, age, night only, not ticked yet, and search.
+/// The Ocarina of Time map: the game's own maps, made from the player's copy of Longshot (the world map, each area for
+/// young and adult Link, each dungeon floor), with the checklists' entries pinned where the game places them; without
+/// the game's files, Slate Companion's own drawings. Ticks are the same as the checklists'. Filters: categories, age,
+/// night only, not ticked yet, and search.
 /// </summary>
 public sealed class LsMap : ViewBase
 {
@@ -26,6 +29,10 @@ public sealed class LsMap : ViewBase
     string? sheet, floorId, q;
     bool nightOnly;
     OotPin? pick;
+    TextBlock noteText = null!;
+    OotMaps.Floor? artFloor;                                  // the game's picture's floor (null: Slate Companion's drawing)
+    readonly Dictionary<string, (double x, double y, bool rough)> placed = [];
+    bool hooked;
 
     static OotMaps M => OotMaps.Default;
     static LongshotProgress P => Ls.P;
@@ -61,7 +68,8 @@ public sealed class LsMap : ViewBase
         var top = Ui.Row(10, back, title, floors, ages);
         var topBox = new Border { Child = top, Background = new SolidColorBrush(Color.Parse("#D90A0C1C")), CornerRadius = new CornerRadius(16), Padding = new Thickness(10, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14) };
         mapArea.Children.Add(topBox);
-        var note = new Border { Child = Ui.Text("Slate Companion's own drawing: not to scale, places are approximate.", "faint small"), Background = new SolidColorBrush(Color.Parse("#B30A0C1C")), CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14) };
+        noteText = Ui.Text("", "faint small");
+        var note = new Border { Child = noteText, Background = new SolidColorBrush(Color.Parse("#B30A0C1C")), CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14) };
         mapArea.Children.Add(note);
 
         // where to go: every map by name
@@ -108,6 +116,9 @@ public sealed class LsMap : ViewBase
     protected override void OnShown(object? arg)
     {
         App.Longshot.Changed += Redraw;
+        var gm = P.GameMaps;
+        if (!hooked) { hooked = true; gm.Finished += () => Dispatcher.UIThread.Post(() => { Art.Clear(); if (IsVisible) Open(sheet, floorId); }); }
+        P.PrepareGameMaps();
         if (arg is string key && Ls.C.All().FirstOrDefault(t => t.list.Key(t.entry) == key) is { list: not null } hit && hit.entry.OnMap)
         {
             Open(hit.entry.Map, hit.entry.Floor);
@@ -148,7 +159,33 @@ public sealed class LsMap : ViewBase
         var idx = s == null ? 0 : all.IndexOf(s) + 1;
         if (go.SelectedIndex != idx) go.SelectedIndex = idx;
         var fl = s?.FloorFor(floorId) ?? M.Overview;
-        canvas.Show(fl, s == null ? M.Regions : null, s?.Ages == true ? P.Settings.MapAge : null);
+        var regions = s == null ? M.Regions : null;
+        artFloor = null; placed.Clear();
+        canvas.Art = null; canvas.Paper = null; canvas.LinkIcon = null; canvas.Decor.Clear();
+        var gm = P.GameMaps.Loaded;
+        if (gm != null && s == null && gm.World != null && Bmp(gm.World.File) is { } world)
+        {
+            artFloor = new OotMaps.Floor("overview", "Hyrule", 1000, 1000.0 * gm.World.H / gm.World.W, [], [], []);
+            regions = M.Regions.Where(r => WorldSpots.ContainsKey(r.Id)).Select(r => r with { Pts = [], Lx = WorldSpots[r.Id].x * 10, Ly = WorldSpots[r.Id].y * 10 * gm.World.H / gm.World.W * 1000.0 / 1000 }).ToArray();
+            canvas.Art = world;
+        }
+        else if (gm != null && s != null && ImageFor(gm, s, fl.Id) is { } img && Bmp(img.image.File) is { } pic)
+        {
+            artFloor = new OotMaps.Floor(fl.Id, fl.Name, 1000, 1000.0 * img.image.H / img.image.W, [], [], []);
+            canvas.Art = pic;
+            canvas.Paper = gm.Paper != null ? Bmp(gm.Paper) : null;
+            canvas.LinkIcon = gm.Icons.TryGetValue("MapIconDoor_01", out var door) ? Bmp(door) : null;
+            artFloor = artFloor with { Links = PlaceAll(gm, s, fl, img.image, img.age) };
+            canvas.Decor.AddRange(decor);
+        }
+        noteText.Text = artFloor != null
+            ? "The game's own map, made from your copy of Longshot." + (placed.Values.Any(v => v.rough) ? " Dashed pins are placed roughly." : "")
+            : P.GameMaps.State == "building" ? $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}"
+            : P.Install == null ? "Slate Companion's own drawing. Choose your copy of Longshot in Play to see the game's own maps."
+            : P.GameMaps.State == "error" ? "Slate Companion's own drawing (the game's maps couldn't be made: " + P.GameMaps.Message + ")."
+            : "Slate Companion's own drawing: not to scale, places are approximate.";
+        if (P.GameMaps.State == "building") _ = WatchBuild();
+        canvas.Show(artFloor ?? fl, regions, s?.Ages == true ? P.Settings.MapAge : null);
         detail.Content = Ui.Text(s == null ? "Pick a place on Hyrule's map." : "Pick a marker.", "muted");
         Redraw();
     }
@@ -195,7 +232,10 @@ public sealed class LsMap : ViewBase
         {
             var (color, glyph) = KindOf(l.Id);
             var key = l.Key(e);
-            canvas.Pins.Add(new OotPin { Key = key, X = e.X, Y = e.Y, Color = Color.Parse(color), Icon = Icons.Drawn(glyph, Color.Parse("#14172E"), 3.2f), Done = P.IsDone(key), Night = e.Night, Tag = (l, e) });
+            double x = e.X, y = e.Y; bool rough = false;
+            if (artFloor != null) { if (!placed.TryGetValue(key, out var at)) continue; (x, y, rough) = at; }
+            var done = P.IsDone(key);
+            canvas.Pins.Add(new OotPin { Key = key, X = x, Y = y, Rough = rough, Color = Color.Parse(color), Icon = Icons.Drawn(glyph, Color.Parse("#14172E"), 3.2f), Done = done, Night = e.Night, Tag = (l, e), Art = artFloor != null ? GameIcon(l.Id, done) : null });
         }
         if (pick != null) { pick = canvas.Pins.FirstOrDefault(p => p.Key == pick.Key); canvas.Selected = pick; }
         var whole = entries.Where(t => t.e.Map == sheet).ToList();
@@ -214,6 +254,184 @@ public sealed class LsMap : ViewBase
     }
 
     static Control Placed(Control c, int col) { Grid.SetColumn(c, col); return c; }
+
+    // ------------------------------------------------------------------ the game's own maps
+
+    /// <summary>Where the places are on the game's world map (percent across and down), read off the picture.</summary>
+    internal static readonly Dictionary<string, (double x, double y)> WorldSpots = new()
+    {
+        ["desert-colossus"] = (16, 21), ["haunted-wasteland"] = (12, 33), ["gerudos-fortress"] = (19, 41), ["gerudo-valley"] = (23, 52),
+        ["lake-hylia"] = (40, 84), ["lon-lon-ranch"] = (37, 54), ["hyrule-field"] = (48, 63), ["market"] = (40, 38),
+        ["temple-of-time"] = (47, 31), ["hyrule-castle"] = (40, 25), ["death-mountain-trail"] = (57, 25), ["death-mountain-crater"] = (62, 10),
+        ["goron-city"] = (63, 20), ["kakariko-village"] = (61, 43), ["graveyard"] = (76, 36), ["zoras-river"] = (61, 51),
+        ["zoras-domain"] = (70, 46), ["zoras-fountain"] = (84, 44), ["kokiri-forest"] = (65, 69), ["lost-woods"] = (73, 58),
+        ["sacred-forest-meadow"] = (83, 62),
+    };
+
+    /// <summary>The checklists' lists as the game's kinds of marker (a list not here is placed roughly).</summary>
+    static readonly Dictionary<string, string> GameKinds = new()
+    {
+        ["gs"] = "gs", ["poh"] = "poh", ["hc"] = "hc", ["poe"] = "poe", ["sc"] = "scrub", ["gf"] = "gf", ["bean"] = "bean",
+    };
+
+    static readonly Dictionary<string, Bitmap?> Art = [];
+
+    /// <summary>A picture from the game's maps (kept while the app runs).</summary>
+    static Bitmap? Bmp(string file)
+    {
+        if (Art.TryGetValue(file, out var b)) return b;
+        try { b = new Bitmap(P.GameMaps.PathOf(file)); }
+        catch (Exception e) { Log.Warn($"longshot/game/{file} couldn't be read: {e.Message}"); b = null; }
+        return Art[file] = b;
+    }
+
+    Bitmap? GameIcon(string list, bool done) => list switch
+    {
+        "gs" => Icon(done ? "MapIconCollectSkullSignCheck_00" : "MapIconCollectSkullSign_00"),
+        "poh" => Icon(done ? "MapIconCollectHeartPieceCheck_00" : "MapIconCollectHeartPiece_00"),
+        "gf" => Icon("MapIconGreatFairy_00"),
+        "bean" => Icon("MapIconMagicBean_00"),
+        _ => null,
+    };
+    static Bitmap? Icon(string name) => P.GameMaps.Loaded?.Icons.TryGetValue(name, out var f) == true ? Bmp(f) : null;
+
+    /// <summary>The game's picture for a sheet's floor, for the age shown (a field without one for that age: the other).</summary>
+    static (LongshotGameMaps.Image image, string age)? ImageFor(LongshotGameMaps.Data gm, OotMaps.Sheet s, string floor)
+    {
+        if (s.Kind == "dungeon") return gm.Images.TryGetValue($"{s.Id}/{floor}/all", out var d) ? (d, "all") : null;
+        var want = P.Settings.MapAge ?? "child";
+        foreach (var age in new[] { want, want == "child" ? "adult" : "child" })
+            if (gm.Images.TryGetValue($"{s.Id}/main/{age}", out var i)) return (i, age);
+        return null;
+    }
+
+    /// <summary>Facilities (the game's map icons for shops, minigames, fountains) an entry's words point at.</summary>
+    static readonly (System.Text.RegularExpressions.Regex words, int[] types)[] FacilityWords =
+    [
+        (new(@"shooting gallery"), [20, 21]), (new(@"bombchu bowling"), [22]), (new(@"treasure chest (shop|game)|chest game"), [23]),
+        (new(@"house of skulltula|skulltula house|skulltula reward|tokens?\b"), [24]), (new(@"damp[eé] (s )?(race|heart)|race (with )?damp"), [5]),
+        (new(@"grave.?dig|digging|damp[eé]"), [26]), (new(@"diving"), [27]), (new(@"fishing"), [28]), (new(@"granny|potion shop|potion"), [29, 16, 17]),
+        (new(@"skull kid"), [31]), (new(@"running man|marathon"), [32]), (new(@"bean (seller|salesman)|magic beans? from"), [34]),
+        (new(@"carpenter"), [35, 36, 37, 38]), (new(@"\bfrogs?\b"), [6]), (new(@"horseback archery"), [7]), (new(@"cucco|anju"), [8]),
+        (new(@"horse race|\bingo\b"), [9]), (new(@"happy mask|mask shop"), [1]), (new(@"bazaar"), [18, 19]), (new(@"gerudo training"), [3]),
+        (new(@"bombchu shop"), [4]), (new(@"kokiri shop"), [13]), (new(@"goron shop"), [14]), (new(@"zora shop"), [15]),
+        (new(@"great fairy|fairy fountain"), [11]), (new(@"deku theater|forest stage"), [33]),
+    ];
+
+    /// <summary>The game's facility icons on this map (drawn under the pins, as the game shows them).</summary>
+    readonly List<(double x, double y, Bitmap icon)> decor = [];
+
+    /// <summary>
+    /// Where this floor's entries go on the game's picture: each on the nearest of the game's own markers of its kind
+    /// (from where Slate Companion's drawing has it, stretched over the picture's land); a dungeon on its entrance; a
+    /// shop, minigame or fountain on the game's icon for it; a grotto's on the nearest grotto; else roughly, on the land.
+    /// Returns the floor's exits on the game's entrances to where they lead.
+    /// </summary>
+    OotMaps.Link[] PlaceAll(LongshotGameMaps.Data gm, OotMaps.Sheet s, OotMaps.Floor ours, LongshotGameMaps.Image img, string age)
+    {
+        double W = 1000, H = 1000.0 * img.H / img.W;
+        var pts = ours.Shapes.SelectMany(x => x.Pts).Where(p => p.Length >= 2).ToList();
+        double ol = pts.Count > 0 ? pts.Min(p => p[0]) : 0, or = pts.Count > 0 ? pts.Max(p => p[0]) : ours.W;
+        double ot = pts.Count > 0 ? pts.Min(p => p[1]) : 0, ob = pts.Count > 0 ? pts.Max(p => p[1]) : ours.H;
+        if (or - ol < 1) { ol = 0; or = ours.W; }
+        if (ob - ot < 1) { ot = 0; ob = ours.H; }
+        var L = img.Land;
+        (double x, double y) To(double x, double y)
+        {
+            var (nx, ny) = img.Nearest(L[0] + (x - ol) / (or - ol) * (L[2] - L[0]), L[1] + (y - ot) / (ob - ot) * (L[3] - L[1]));
+            return (nx * W, ny * H);
+        }
+        double Dist(LongshotGameMaps.Marker m, double x, double y) => Math.Sqrt((m.X * W - x) * (m.X * W - x) + (m.Y * H - y) * (m.Y * H - y));
+
+        List<LongshotGameMaps.Marker> Pool(string? entryAge)
+        {
+            if (s.Kind == "dungeon") return gm.Markers.GetValueOrDefault($"{s.Id}/{ours.Id}/all") ?? [];
+            var a = entryAge == "adult" ? "adult" : entryAge == "child" ? "child" : age;
+            return gm.Markers.GetValueOrDefault($"{s.Id}/main/{a}") ?? gm.Markers.GetValueOrDefault($"{s.Id}/main/{(a == "child" ? "adult" : "child")}") ?? [];
+        }
+        var shown = Pool(null);
+
+        var first = s.Floors.FirstOrDefault()?.Id;
+        var here = Ls.C.Groups.SelectMany(g => g.Lists).SelectMany(l => l.Items.Where(e => e.OnMap && e.Map == s.Id && (e.Floor ?? first) == ours.Id).Select(e => (l, e))).ToList();
+        var used = new HashSet<LongshotGameMaps.Marker>(ReferenceEqualityComparer.Instance);
+        var pairs = new List<(double d, string key, LongshotGameMaps.Marker m)>();
+        var rough = new List<(OotChecklists.List l, OotChecklists.Entry e, double x, double y)>();
+        foreach (var (l, e) in here)
+        {
+            var (fx, fy) = To(e.X, e.Y);
+            placed[l.Key(e)] = (fx, fy, true);
+            rough.Add((l, e, fx, fy));
+            if (!GameKinds.TryGetValue(l.Id, out var kind)) continue;
+            foreach (var m in Pool(e.Age).Where(m => m.K == kind)) pairs.Add((Dist(m, fx, fy), l.Key(e), m));
+        }
+        foreach (var (d, key, m) in pairs.OrderBy(p => p.d))
+        {
+            if (d > W * 0.45 || !placed[key].rough || used.Contains(m)) continue;
+            used.Add(m);
+            placed[key] = (m.X * W, m.Y * H, false);
+        }
+
+        foreach (var (l, e, fx, fy) in rough)
+        {
+            var key = l.Key(e);
+            if (!placed[key].rough) continue;
+            var pool = Pool(e.Age);
+            var text = Ui.Norm(e.Name + " " + e.Where + " " + e.Note);
+            LongshotGameMaps.Marker? at = null;
+            // a dungeon: its entrance here
+            if (l.Id == "dg")
+                at = pool.Where(m => m.K == "entrance" && m.To != null && M.Get(m.To) is { } to && text.Contains(Ui.Norm(to.Name))).OrderBy(m => Dist(m, fx, fy)).FirstOrDefault();
+            // a shop, minigame, fountain...: the game's icon for it
+            if (at == null)
+                foreach (var (words, types) in FacilityWords)
+                    if (words.IsMatch(text) && pool.Where(m => m.K == "facility" && types.Contains(m.Icon)).OrderBy(m => Dist(m, fx, fy)).FirstOrDefault() is { } fac) { at = fac; break; }
+            // in a grotto: the nearest grotto not taken
+            if (at == null && text.Contains("grotto"))
+                at = pool.Where(m => m.K == "grotto" && !used.Contains(m)).OrderBy(m => Dist(m, fx, fy)).FirstOrDefault();
+            if (at != null) { if (at.K == "grotto") used.Add(at); placed[key] = (at.X * W, at.Y * H, false); }
+        }
+
+        // pins on one spot: fanned out around it
+        foreach (var g in placed.GroupBy(kv => (Math.Round(kv.Value.x / 6), Math.Round(kv.Value.y / 6))).Where(g => g.Count() > 1).ToList())
+        {
+            var list = g.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+            for (int i = 0; i < list.Count; i++)
+            {
+                double a = 2 * Math.PI * i / list.Count - Math.PI / 2, r = 9 + 2.2 * list.Count;
+                var v = list[i].Value;
+                placed[list[i].Key] = (v.x + r * Math.Cos(a), v.y + r * Math.Sin(a), v.rough);
+            }
+        }
+
+        decor.Clear();
+        foreach (var m in shown.Where(m => m.K == "facility"))
+            if (LongshotGameMaps.FacilityIcon(m.Icon) is { } name && Icon(name) is { } bmp) decor.Add((m.X * W, m.Y * H, bmp));
+
+        // exits: on the game's entrance to where each leads
+        var links = new List<OotMaps.Link>();
+        var taken = new HashSet<LongshotGameMaps.Marker>(ReferenceEqualityComparer.Instance);
+        foreach (var lk in ours.Links.Where(x => x.To != s.Id))   // (between floors: the floor buttons; the game marks no stairs)
+        {
+            var (fx, fy) = To(lk.X, lk.Y);
+            var door = Pool(lk.Age).Where(m => m.K == "entrance" && m.To == lk.To && !taken.Contains(m)).OrderBy(m => Dist(m, fx, fy)).FirstOrDefault();
+            if (door != null) { taken.Add(door); (fx, fy) = (door.X * W, door.Y * H); }
+            links.Add(lk with { X = fx, Y = fy });
+        }
+        return links.ToArray();
+    }
+
+    bool watching;
+    async Task WatchBuild()
+    {
+        if (watching) return;
+        watching = true;
+        while (P.GameMaps.State == "building")
+        {
+            await Task.Delay(500);
+            if (artFloor == null && noteText != null) noteText.Text = $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}";
+        }
+        watching = false;
+    }
 
     void ShowDetail()
     {

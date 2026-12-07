@@ -44,6 +44,50 @@ public sealed class TotkFiles : IDisposable
         return new TotkFiles(romfs, null, null);
     }
 
+    /// <summary>
+    /// Longshot's game files (Ocarina of Time's remake, the same engine): its launcher keeps an index of the player's
+    /// own .nup (builds/*/data/longshot_romfs.idx) and the game reads the files in place, so they are read the same way
+    /// here. <paramref name="path"/> is the install, a build folder, or the index itself.
+    /// </summary>
+    public static TotkFiles? OpenLongshot(string? path)
+    {
+        var idx = FindLongshotIndex(path);
+        if (idx == null) return null;
+        var d = File.ReadAllBytes(idx);
+        if (d.Length < 0x41 || Encoding.ASCII.GetString(d, 0, 4) != "LSRI") return null;
+        long count = BinaryPrimitives.ReadInt64LittleEndian(d.AsSpan(8));
+        int plen = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(0x38));
+        if (plen <= 0 || 0x40 + plen >= d.Length) return null;
+        var nup = Encoding.UTF8.GetString(d, 0x40, plen);
+        long e0 = 0x40 + plen + 1, names = e0 + count * 32;
+        if (count <= 0 || names > d.Length || !File.Exists(nup)) return null;
+        var map = new Dictionary<string, (long, int)>((int)count, StringComparer.Ordinal);
+        for (long i = 0; i < count; i++)
+        {
+            var r = d.AsSpan((int)(e0 + i * 32), 32);
+            long off = BinaryPrimitives.ReadInt64LittleEndian(r);
+            long size = BinaryPrimitives.ReadInt64LittleEndian(r[8..]);
+            uint no = BinaryPrimitives.ReadUInt32LittleEndian(r[24..]), nl = BinaryPrimitives.ReadUInt32LittleEndian(r[28..]);
+            if (names + no + nl > d.Length || size > int.MaxValue) continue;
+            map[Encoding.UTF8.GetString(d, (int)(names + no), (int)nl)] = (off, (int)size);
+        }
+        return new TotkFiles(Path.GetDirectoryName(idx)!, nup, map);
+    }
+
+    /// <summary>Longshot's index of the player's .nup under a path (or null).</summary>
+    public static string? FindLongshotIndex(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (File.Exists(path)) return Path.GetFileName(path) == "longshot_romfs.idx" ? path : null;
+        if (!Directory.Exists(path)) return null;
+        foreach (var c in new[] { Path.Combine(path, "data"), Path.Combine(path, "builds", "default", "data") })
+            if (File.Exists(Path.Combine(c, "longshot_romfs.idx"))) return Path.Combine(c, "longshot_romfs.idx");
+        var builds = Path.Combine(path, "builds");
+        return Directory.Exists(builds)
+            ? Directory.EnumerateDirectories(builds).Select(b => Path.Combine(b, "data", "longshot_romfs.idx")).Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+            : null;
+    }
+
     /// <summary>The romfs folder under a path the player chose (or null).</summary>
     public static string? FindRomfs(string? path)
     {
@@ -90,7 +134,7 @@ public sealed class TotkFiles : IDisposable
     {
         var b = Raw(p);
         if (!p.EndsWith(".zs", StringComparison.Ordinal)) return b;
-        return Zstd(b, DictFor(p));
+        return Zstd(b, FrameDictId(b) != 0 ? DictFor(p) : null);   // (the game's dictionaries only for a frame that names one)
     }
 
     byte[]? DictFor(string p)

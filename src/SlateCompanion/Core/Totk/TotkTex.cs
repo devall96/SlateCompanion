@@ -22,7 +22,7 @@ public static class TotkTex
             for (int y = 0; y < eh; y++)
                 for (int x = 0; x < ew; x++)
                 {
-                    int src = GameAssets.SwizzledOffset(x, y, ew, 16, t.BlockHeightLog2);
+                    int src = GameAssets.SwizzledOffset(x, y, ew, 16, t.BlockHeightLog2, t.Ounce);
                     if (src + 16 <= t.Data.Length) Buffer.BlockCopy(t.Data, src, lin, (y * ew + x) * 16, 16);
                 }
         return (lin, blk.bw, blk.bh, (t.Format & 0xFF) == 6);

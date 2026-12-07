@@ -10,6 +10,64 @@ namespace SlateCompanion.Longshot;
 /// </summary>
 public static class LongshotSelfTest
 {
+    /// <summary>
+    /// Longshot's index of the player's .nup and the Switch 2 texture layout, on made-up files: an index (LSRI) of a
+    /// made-up .nup with a plain file and a zstd one, read back; the Switch 2 GOB sector order; a map's land mask.
+    /// </summary>
+    static void GameFiles(string work, Action<string, bool> Check)
+    {
+        var dir = Path.Combine(work, "lsfiles");
+        var data = Path.Combine(dir, "builds", "default", "data");
+        Directory.CreateDirectory(data);
+        var nup = Path.Combine(dir, "game.nup");
+        var plain = "plain file"u8.ToArray();
+        using var comp = new ZstdSharp.Compressor();
+        var packed = comp.Wrap("hello from the made-up game"u8).ToArray();
+        var files = new (string name, byte[] body)[] { ("UI/a.txt", plain), ("UI/Map/b.txt.zs", packed) };
+        using (var f = File.Create(nup)) { f.Write(new byte[16]); foreach (var (_, b) in files) f.Write(b); }
+        var names = new MemoryStream();
+        var recs = new List<(long off, long size, uint no, uint nl)>();
+        long off = 16;
+        foreach (var (n, b) in files)
+        {
+            var nb = System.Text.Encoding.UTF8.GetBytes(n);
+            recs.Add((off, b.Length, (uint)names.Length, (uint)nb.Length));
+            names.Write(nb); off += b.Length;
+        }
+        var path = System.Text.Encoding.UTF8.GetBytes(nup);
+        using (var w = new BinaryWriter(File.Create(Path.Combine(data, "longshot_romfs.idx"))))
+        {
+            w.Write("LSRI"u8); w.Write(1u); w.Write((long)files.Length); w.Write(off - 16); w.Write(new byte[32]);
+            w.Write((uint)path.Length); w.Write((uint)names.Length); w.Write(path); w.Write((byte)0);
+            foreach (var r in recs) { w.Write(r.off); w.Write(r.size); w.Write(r.size); w.Write(r.no); w.Write(r.nl); }
+            w.Write(names.ToArray());
+        }
+        using (var g = Totk.TotkFiles.OpenLongshot(dir))
+        {
+            Check("game files: Longshot's index found from the install", g != null);
+            Check("game files: both files listed", g != null && g.List("UI/").Count() == 2 && g.Exists("UI/Map/b.txt.zs"));
+            Check("game files: a plain file read in place", g != null && g.Read("UI/a.txt").SequenceEqual(plain));
+            Check("game files: a zstd file unpacked", g != null && System.Text.Encoding.UTF8.GetString(g.Read("UI/Map/b.txt.zs")) == "hello from the made-up game");
+        }
+        Check("game files: no index, no files", Totk.TotkFiles.OpenLongshot(Path.Combine(work, "nowhere")) == null);
+        Check("game maps: none made from this install yet", new LongshotGameMaps(Path.Combine(work, "lsapp")).Load(dir) == false);
+
+        // Switch 2's GOB: 32 sectors of 16 bytes, each element at its own one, y0 y1 x4 y2 x5 from low to high
+        var at = new HashSet<int>();
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 4; x++) at.Add(GameAssets.SwizzledOffset(x, y, 4, 16, 0, ounce: true));
+        Check("Switch 2 layout: a GOB's 32 sectors all used once", at.Count == 32 && at.Min() == 0 && at.Max() == 496);
+        Check("Switch 2 layout: sector order y0 y1 x4 y2 x5", GameAssets.SwizzledOffset(0, 1, 4, 16, 0, true) == 16 && GameAssets.SwizzledOffset(0, 2, 4, 16, 0, true) == 32
+            && GameAssets.SwizzledOffset(1, 0, 4, 16, 0, true) == 64 && GameAssets.SwizzledOffset(0, 4, 4, 16, 0, true) == 128 && GameAssets.SwizzledOffset(2, 0, 4, 16, 0, true) == 256);
+        Check("Switch 1 layout unchanged", GameAssets.SwizzledOffset(1, 0, 4, 16, 0) == 32 && GameAssets.SwizzledOffset(0, 1, 4, 16, 0) == 16 && GameAssets.SwizzledOffset(2, 0, 4, 16, 0) == 256);
+
+        // a land mask: 4 x 2 cells, land in the left half of the top row
+        var bits = new byte[1]; bits[0] = 0b0000_0011;
+        var img = new LongshotGameMaps.Image { W = 400, H = 200, Mask = Convert.ToBase64String(bits), MaskW = 4, MaskH = 2 };
+        Check("land mask: on and off the land", img.OnLand(0.1, 0.2) && !img.OnLand(0.9, 0.9));
+        var (nx, ny) = img.Nearest(0.9, 0.2);
+        Check("land mask: a spot off it moves to the nearest land", Math.Abs(nx - 0.375) < 1e-9 && Math.Abs(ny - 0.25) < 1e-9);
+    }
+
     public static int Run(string[] args)
     {
         int pass = 0, fail = 0;
@@ -141,6 +199,15 @@ public static class LongshotSelfTest
                 || (x.entry.Floor != null && m.Get(x.entry.Map)!.Floors.All(ff => ff.Id != x.entry.Floor))).Select(x => x.list.Key(x.entry)).ToList();
             Check("every pin on a map and floor that exist, inside it" + (badPins.Count > 0 ? ": " + string.Join(", ", badPins.Take(5)) : ""), badPins.Count == 0);
             Check("the overview counts reach every pin", pinned.All(x => m.RegionOf(x.entry.Map) != null));
+
+            // ---- the game's own maps: reading the player's files, made-up here
+            GameFiles(work, Check);
+            Check("game maps: every place the game's map menu names is a sheet", LongshotGameMaps.Sheets.Values.All(id => m.Get(id) != null));
+            Check("game maps: every entrance's destination is a sheet", new[] { "GanonCastle", "InsideGanonCastle", "GerudoTrainingGround", "KokiriForest" }.All(l => m.Get(LongshotGameMaps.SheetOf(l)) != null));
+            Check("game maps: every facility icon is one copied out", Enumerable.Range(0, 64).Select(LongshotGameMaps.FacilityIcon).OfType<string>().All(LongshotGameMaps.IconNames.Contains));
+            Check("game maps: every place has a spot on the world map", m.Regions.All(r => UI.LongshotViews.LsMap.WorldSpots.ContainsKey(r.Id)));
+            Check("game maps: kinds of the game's markers", LongshotGameMaps.KindOf("Enemy_Skulltula_Gold") == "gs" && LongshotGameMaps.KindOf("HeartPieceAnchor") == "poh"
+                && LongshotGameMaps.KindOf("Obj_TBox_A_01") == "chest" && LongshotGameMaps.KindOf("Land_Kokiri_Rock_A_07") == null);
 
             // ---- ticks and names
             var app = Path.Combine(work, "app");

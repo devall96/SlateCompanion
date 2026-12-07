@@ -29,7 +29,7 @@ public static class TotkProbe
 
     public static int Run(string[] args)
     {
-        using var f = TotkFiles.Open(args[1]) ?? throw new DirectoryNotFoundException("No TOTK game files there.");
+        using var f = TotkFiles.Open(args[1]) ?? TotkFiles.OpenLongshot(args[1]) ?? throw new DirectoryNotFoundException("No TOTK or Longshot game files there.");
         var outDir = args[2];
         Directory.CreateDirectory(outDir);
         foreach (var what in args.Skip(3))
@@ -43,6 +43,22 @@ public static class TotkProbe
                 var name = Path.GetFileName(p).Replace(".bntx.zs", "") + ".png";
                 TotkTex.Save(t.Value.rgba, t.Value.w, t.Value.h, Path.Combine(outDir, name), 1024);
                 Console.WriteLine($"{p}: {t.Value.w}x{t.Value.h} in {sw.ElapsedMilliseconds} ms -> {name}");
+            }
+            else if (what.StartsWith("ls:"))
+            {
+                // ls:<prefix>: the files under a folder, with their sizes
+                foreach (var n in f.List(what[3..]).Order()) Console.WriteLine(n);
+            }
+            else if (what.StartsWith("texall:"))
+            {
+                // texall:<prefix>: every texture in a .bntx under it (a file can hold several), named file~texture.png
+                foreach (var n in f.List(what[7..]).Where(n => n.EndsWith(".bntx.zs")).Order())
+                    foreach (var t in GameAssets.Textures(f.Read(n)))
+                    {
+                        var name = Path.GetFileName(n).Replace(".bntx.zs", "") + "~" + t.Name + ".png";
+                        TotkTex.Save(TotkTex.Rgba(t, true), t.Width, t.Height, Path.Combine(outDir, name), Environment.GetEnvironmentVariable("PROBE_MAX") is { } pm ? int.Parse(pm) : 1024);
+                        Console.WriteLine($"{n} {t.Name} {t.Width}x{t.Height} fmt {t.Format:X} bh {t.BlockHeightLog2} tile {t.TileMode} size {t.Data.Length}");
+                    }
             }
             else if (what.StartsWith("msbt:"))
             {

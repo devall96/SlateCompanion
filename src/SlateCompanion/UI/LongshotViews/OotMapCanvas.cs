@@ -18,12 +18,17 @@ public sealed class OotPin
     public bool Done { get; set; }
     public bool Night { get; init; }
     public object? Tag { get; init; }
+    /// <summary>The game's own map icon, drawn instead of the coloured disc (on the game's maps).</summary>
+    public Bitmap? Art { get; set; }
+    /// <summary>Placed roughly: the game's own spot for it wasn't found (drawn fainter, with a dashed edge).</summary>
+    public bool Rough { get; init; }
 }
 
 /// <summary>
-/// Draws one of Slate Companion's own Ocarina of Time maps (a sheet of simple shapes, in Timeworn colours: a night map
-/// with gold lines), with pins, links to other maps, and on the overview the regions with their counts. Drag to move,
-/// wheel or buttons to zoom, click a pin, a link or a region.
+/// Draws an Ocarina of Time map: the game's own picture when it was made from the player's copy (on its parchment, with
+/// the map's own icons), else one of Slate Companion's drawings (simple shapes in Timeworn colours). Pins, links to
+/// other maps, and on the overview the places with their counts. Drag to move, wheel or buttons to zoom, click a pin,
+/// a link or a place.
 /// </summary>
 public sealed class OotMapCanvas : Control
 {
@@ -46,9 +51,18 @@ public sealed class OotMapCanvas : Control
 
     public OotMapCanvas() { ClipToBounds = true; Focusable = true; }
 
+    /// <summary>The game's picture of this map (covering the floor's W x H), or null to draw the shapes.</summary>
+    public Bitmap? Art { get; set; }
+    /// <summary>The parchment the game lays area maps on (as tall as the map, wider).</summary>
+    public Bitmap? Paper { get; set; }
+    /// <summary>The game's door icon, for exits on its maps.</summary>
+    public Bitmap? LinkIcon { get; set; }
+    /// <summary>The game's own icons on its map (shops, minigames, fountains), drawn under the pins.</summary>
+    public List<(double x, double y, Bitmap icon)> Decor { get; } = [];
+
     // Timeworn's map colours (fixed, not mapped: the map keeps its own inks).
     static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
-    static readonly IBrush Sea = B("#0A0C1C"), Paper = B("#14172E");
+    static readonly IBrush Sea = B("#0A0C1C"), Paper0 = B("#14172E");
     static readonly Dictionary<string, (IBrush fill, Pen? pen)> Inks = new()
     {
         ["ground"] = (B("#1E2240"), new Pen(B("#5A4E2C"), 1.2)),
@@ -118,7 +132,8 @@ public sealed class OotMapCanvas : Control
     {
         ctx.FillRectangle(Sea, new Rect(Bounds.Size));
         if (floor == null) return;
-        ctx.FillRectangle(Paper, new Rect(S(0, 0), S(floor.W, floor.H)));
+        if (Art != null) { RenderArt(ctx); return; }
+        ctx.FillRectangle(Paper0, new Rect(S(0, 0), S(floor.W, floor.H)));
 
         // the overview: places filled first (the big field under the rest), then the river and roads, then outlines
         foreach (var r in regions.Reverse())
@@ -159,13 +174,79 @@ public sealed class OotMapCanvas : Control
             Text(ctx, "→ " + l.Text, new Point(p.X, p.Y + 16), 11, LabelInk);
         }
 
+        DrawPins(ctx);
+    }
+
+    static readonly IBrush ChipFill = B("#E6201608"), ChipHover = B("#F23A2A10"), ChipInk = B("#F6E7C4"), ChipDone = B("#9BE0A0");
+    static readonly Pen ChipPen = new(B("#C8A452"), 1.2), ChipHoverPen = new(B("#FFE6A0"), 2), RoughPen = new(B("#E0000000"), 2) { DashStyle = new DashStyle([2, 2], 0) };
+
+    /// <summary>The game's picture: the paper, the map, its exits and pins (and on the world map, the places' chips).</summary>
+    void RenderArt(DrawingContext ctx)
+    {
+        var f = floor!;
+        if (Paper != null)
+        {
+            double pw = f.H * Paper.Size.Width / Paper.Size.Height;
+            ctx.DrawImage(Paper, new Rect(S((f.W - pw) / 2, 0), S((f.W + pw) / 2, f.H)));
+        }
+        using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+            ctx.DrawImage(Art!, new Rect(S(0, 0), S(f.W, f.H)));
+
+        foreach (var r in regions)
+        {
+            var p = S(r.Lx, r.Ly);
+            var hover = r.Id == HoverRegion;
+            double size = 12.5 * Math.Clamp(scale, 0.8, 1.4);
+            var name = new FormattedText(r.Name, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, size, ChipInk);
+            RegionCounts.TryGetValue(r.Id, out var c);
+            var count = c.total > 0 ? new FormattedText($"{c.done}/{c.total}", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, size * 0.85, c.done >= c.total ? ChipDone : LabelFaint) : null;
+            double w = name.Width + (count != null ? count.Width + 8 : 0) + 16, h = name.Height + 6;
+            var box = new Rect(p.X - w / 2, p.Y - h / 2, w, h);
+            ctx.DrawRectangle(hover ? ChipHover : ChipFill, hover ? ChipHoverPen : ChipPen, box, h / 2, h / 2);
+            ctx.DrawText(name, new Point(box.X + 8, box.Y + 3));
+            if (count != null) ctx.DrawText(count, new Point(box.Right - 8 - count.Width, box.Y + 3 + (name.Height - count.Height) / 2));
+        }
+
+        double rd = Math.Clamp(12 * Math.Sqrt(scale), 10, 18);
+        foreach (var (x, y, icon) in Decor)
+        {
+            var p = S(x, y);
+            ctx.DrawImage(icon, new Rect(p.X - rd, p.Y - rd, 2 * rd, 2 * rd));
+        }
+
+        foreach (var l in f.Links)
+        {
+            if (!ForAge(l.Age)) continue;
+            var p = S(l.X, l.Y);
+            double r = Math.Clamp(13 * Math.Sqrt(scale), 11, 20);
+            if (LinkIcon != null) ctx.DrawImage(LinkIcon, new Rect(p.X - r, p.Y - r, 2 * r, 2 * r));
+            else ctx.DrawEllipse(LinkFill, PinEdge, p, r * 0.6, r * 0.6);
+            var t = new FormattedText(l.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 11, ChipInk);
+            var box = new Rect(p.X - t.Width / 2 - 6, p.Y + r + 1, t.Width + 12, t.Height + 4);
+            ctx.DrawRectangle(ChipFill, null, box, 7, 7);
+            ctx.DrawText(t, new Point(box.X + 6, box.Y + 2));
+        }
+        DrawPins(ctx);
+    }
+
+    void DrawPins(DrawingContext ctx)
+    {
         double r0 = PinRadius;
         foreach (var pin in Pins)
         {
             var p = S(pin.X, pin.Y);
             if (p.X < -20 || p.Y < -20 || p.X > Bounds.Width + 20 || p.Y > Bounds.Height + 20) continue;
-            var col = pin.Done ? Color.FromArgb(110, pin.Color.R, pin.Color.G, pin.Color.B) : pin.Color;
-            ctx.DrawEllipse(new SolidColorBrush(col), PinEdge, p, r0, r0);
+            if (pin.Art != null)
+            {
+                double ra = r0 * 1.35;
+                using (ctx.PushOpacity(pin.Rough ? 0.7 : 1))
+                    ctx.DrawImage(pin.Art, new Rect(p.X - ra, p.Y - ra, 2 * ra, 2 * ra));
+                if (pin.Night) ctx.DrawEllipse(B("#E9DCB8"), PinEdge, new Point(p.X + ra * 0.7, p.Y - ra * 0.7), 3, 3);
+                if (pin == Selected) ctx.DrawEllipse(null, SelPen, p, ra + 3, ra + 3);
+                continue;
+            }
+            var col = pin.Done ? Color.FromArgb(110, pin.Color.R, pin.Color.G, pin.Color.B) : pin.Rough ? Color.FromArgb(200, pin.Color.R, pin.Color.G, pin.Color.B) : pin.Color;
+            ctx.DrawEllipse(new SolidColorBrush(col), pin.Rough ? RoughPen : PinEdge, p, r0, r0);
             if (pin.Icon != null) ctx.DrawImage(pin.Icon, new Rect(p.X - r0 * 0.7, p.Y - r0 * 0.7, r0 * 1.4, r0 * 1.4));
             if (pin.Night) ctx.DrawEllipse(B("#E9DCB8"), null, new Point(p.X + r0 * 0.75, p.Y - r0 * 0.75), 2.6, 2.6);
             if (pin == Selected) ctx.DrawEllipse(null, SelPen, p, r0 + 4, r0 + 4);
@@ -220,7 +301,7 @@ public sealed class OotMapCanvas : Control
         if (pin != null) { Selected = pin; InvalidateVisual(); PinClicked?.Invoke(pin); return; }
         if (floor != null)
         {
-            var link = floor.Links.Where(l => ForAge(l.Age)).FirstOrDefault(l => Dist(S(l.X, l.Y), p) <= 12);
+            var link = floor.Links.Where(l => ForAge(l.Age)).FirstOrDefault(l => Dist(S(l.X, l.Y), p) <= (Art != null ? 18 : 12));
             if (link != null) { LinkClicked?.Invoke(link); return; }
         }
         if (RegionAt(p) is { } r) RegionClicked?.Invoke(r);
@@ -234,7 +315,8 @@ public sealed class OotMapCanvas : Control
     OotMaps.Region? RegionAt(Point p)
     {
         var (x, y) = W(p);
-        return regions.FirstOrDefault(r => Inside(r.Pts, x, y));
+        // (on the game's world map a place is its chip)
+        return regions.FirstOrDefault(r => r.Pts.Length >= 3 ? Inside(r.Pts, x, y) : Dist(S(r.Lx, r.Ly), p) <= 34);
     }
 
     static bool Inside(double[][] pts, double x, double y)

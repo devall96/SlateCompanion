@@ -42,6 +42,17 @@ public static class Program
         if (args.Length >= 2 && args[0] == "--build-map") return BuildMapCli(args[1]);
         if (args.Length >= 3 && args[0] == "--totk-probe") return Totk.TotkProbe.Run(args);
         if (args.Length >= 3 && args[0] == "--totk-build") return Totk.TotkProbe.Build(args);
+        // --longshot-maps <Longshot install> <longshot data folder>: the game's own maps, without the window
+        if (args.Length >= 3 && args[0] == "--longshot-maps")
+        {
+            var gm = new Longshot.LongshotGameMaps(args[2]);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            gm.RunNow(args[1]);
+            var d = gm.Loaded;
+            Console.WriteLine($"{gm.State} in {sw.ElapsedMilliseconds} ms{(gm.Message.Length > 0 ? ": " + gm.Message : "")}");
+            if (d != null) Console.WriteLine($"{d.Images.Count} pictures, {d.Markers.Values.Sum(m => m.Count)} markers ({string.Join(", ", d.Markers.Values.SelectMany(m => m).GroupBy(m => m.K).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}), {d.Icons.Count} icons, world map {(d.World != null ? "yes" : "no")}");
+            return gm.State == "ready" ? 0 : 1;
+        }
         // --totk-selftest [totk data folder] [profile folder]: checks of the TOTK readers (no game files needed without arguments)
         if (args.Length >= 1 && args[0] == "--totk-selftest") return Totk.TotkSelfTest.Run(args);
         // --longshot-selftest [copy of a Longshot profile]: checks of the Longshot side on made-up trees (no game files needed)

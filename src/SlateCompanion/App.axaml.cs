@@ -71,6 +71,8 @@ public partial class App : Application
         _ = Progress.RefreshAsync();
         _ = Totk.RefreshAsync();
         _ = Longshot.RefreshAsync();
+        // the game's own maps for Longshot: made in the background a little after start, if missing or the game changed
+        if (Longshot.Install != null) _ = Task.Delay(4000).ContinueWith(_ => Longshot.PrepareGameMaps(), TaskScheduler.Default);
         FirstRunSearch();
         SyncDesktopEntries();
     }
