@@ -14,7 +14,7 @@ public partial class App : Application
     public static MainWindow Main { get; private set; } = null!;
     public static TotkNs.TotkProgress Totk { get; private set; } = null!;
     /// <summary>The checklist of the game on screen.</summary>
-    public static TotkNs.IChecks Checks => UI.Look.Totk ? Totk : Progress;
+    public static TotkNs.IChecks Checks => UI.Look.Current.Checks();
 
     /// <summary>The games set up so far (an older profile with game files built: Breath of the Wild).</summary>
     public static List<string> Games => Progress.Settings.Games ?? (Progress.Settings.SetupSeen || MapBuilder.Complete ? ["botw"] : []);
@@ -37,7 +37,7 @@ public partial class App : Application
         Main.Show();
         old.Detach();
         old.Close();
-        if (UI.Look.Totk) _ = Totk.RefreshAsync(); else _ = Progress.RefreshAsync();
+        _ = UI.Look.Current.Refresh();
     }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -56,7 +56,7 @@ public partial class App : Application
         Progress = new Progress(Store, Data);
         MapBuilder = new MapBuilder(Store.Folder);
         Totk = new TotkNs.TotkProgress(Store.Folder);
-        var game = Program.Args.Contains("--totk") ? "totk" : Program.Args.Contains("--botw") ? "botw" : Progress.Settings.Game;
+        var game = UI.Games.All.FirstOrDefault(g => Program.Args.Contains("--" + g.Id))?.Id ?? Progress.Settings.Game;
         UI.Look.Apply(game);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

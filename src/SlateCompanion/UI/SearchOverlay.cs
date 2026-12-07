@@ -87,9 +87,11 @@ public sealed class SearchOverlay : Border
         if (results.ItemCount > 0) results.SelectedIndex = 0;
     }
 
-    static List<SearchHit> Build()
+    static List<SearchHit> Build() => Look.Current.Search();
+
+    /// <summary>Breath of the Wild's search: places, quests, the walkthrough, cooking, the compendium, armor and guides.</summary>
+    public static List<SearchHit> BotwIndex()
     {
-        if (Look.Totk) return TotkViews.TotkScreens.SearchIndex();
         var d = App.Data;
         var list = new List<SearchHit>();
         void Add(string kind, string name, string sub, string view, object? arg) => list.Add(new SearchHit(kind, name, sub, view, arg, Ui.Norm(name)));

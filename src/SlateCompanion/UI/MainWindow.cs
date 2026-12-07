@@ -59,19 +59,7 @@ public abstract class ViewBase : UserControl
 
 public sealed class MainWindow : Window
 {
-    static (string id, string label)[] Nav => Look.Totk ? TotkNav : BotwNav;
-    static readonly (string id, string label)[] TotkNav =
-    [
-        ("home", "Adventure log"), ("launch", "Play Tears of the Kingdom"), ("map", "Map"), ("quests", "Quests & adventure log"), ("shrines", "Shrines & lightroots"),
-        ("koroks", "Korok seeds"), ("cooking", "Cooking"), ("compendium", "Hyrule Compendium"), ("armor", "Armor & upgrades"),
-        ("saves", "Save files"), ("guides", "Guides & tips"), ("zeldadungeon", "Zelda Dungeon"),
-    ];
-    static readonly (string id, string label)[] BotwNav =
-    [
-        ("home", "Adventure log"), ("launch", "Play Savage Wind"), ("map", "Map"), ("quests", "Quests & walkthrough"), ("shrines", "Shrines"),
-        ("koroks", "Korok seeds"), ("cooking", "Cooking"), ("compendium", "Hyrule Compendium"), ("armor", "Armor & upgrades"),
-        ("saves", "Save files"), ("guides", "Guides & tips"), ("zeldadungeon", "Zelda Dungeon"),
-    ];
+    static (string id, string label)[] Nav => Look.Current.Nav;
 
     readonly Dictionary<string, Button> runes = [];
     readonly Dictionary<string, ViewBase> views = [];
@@ -112,7 +100,7 @@ public sealed class MainWindow : Window
         };
 
         // top bar
-        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Totk ? "SLATE COMPANION · PURAH PAD" : "SLATE COMPANION", "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
+        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Current.Brand, "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
         ((TextBlock)((StackPanel)brand.Children[1]).Children[0]).LetterSpacing = 3;
         var gameSwitch = GameSwitch();
         var searchBtn = new Button { Content = Ui.Row(8, Ui.Glyph("search", 15), Ui.Text("Search", "muted"), Ui.Tag("Ctrl K")), CornerRadius = new CornerRadius(17), Padding = new Thickness(12, 5) };
@@ -178,18 +166,17 @@ public sealed class MainWindow : Window
             if (WindowState == WindowState.Minimized) Pause();
             else if (e.OldValue is WindowState.Minimized && IsActive) Resume();
         };
-        Deactivated += (_, _) => { if (!(currentId == "map" && !Look.Totk && App.Progress.Settings.LiveInBackground)) Pause(); };
+        Deactivated += (_, _) => { if (!(currentId == "map" && Look.Current.LiveInBackground())) Pause(); };
         Activated += (_, _) => Resume();
 
-        App.Progress.Changed += OnProgress;
-        App.Totk.Changed += OnProgress;
+        Look.Current.Subscribe(OnProgress);
         pillTimer.Tick += (_, _) => { if (!paused) RenderPill(); };
         pillTimer.Start();
         RenderPill();
-        ShowLauncher(Look.Totk || App.Progress.Settings.UseLauncher);
+        ShowLauncher(Look.Current.LauncherOn());
 
-        var start = ArgView() ?? (Look.Totk ? App.Totk.Settings.LastView : App.Progress.Settings.LastView);
-        Opened += (_, _) => Go((Nav.Any(n => n.id == start) || start == "settings") && !(start == "launch" && !Look.Totk && !App.Progress.Settings.UseLauncher) ? start : "home");
+        var start = ArgView() ?? Look.Current.LastView();
+        Opened += (_, _) => Go((Nav.Any(n => n.id == start) || start == "settings") && !(start == "launch" && !Look.Current.LauncherOn()) ? start : "home");
         Opened += async (_, _) => await CheckForUpdate();
         if (Environment.GetEnvironmentVariable("SLATE_TRACE") == "1")
         {
@@ -222,11 +209,11 @@ public sealed class MainWindow : Window
             if (shots == null) return;
             using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height));
             rtb.Render(this);
-            rtb.Save(Path.Combine(shots, (Look.Totk ? "totk-" : "botw-") + name + ".png"));
+            rtb.Save(Path.Combine(shots, Look.Game + "-" + name + ".png"));
         }
         await Task.Delay(2500);
         setup.IsVisible = false;
-        bool totk = Look.Totk;
+        var hooks = Look.Current.Play;
         int fails = 0;
         void Report(string what, bool ok) { if (!ok) fails++; var t = $"play-check: {(ok ? "ok  " : "FAIL")} {what}"; Console.WriteLine(t); Log.Info(t); }
         IEnumerable<Control> All() => (views.GetValueOrDefault("launch") as Control ?? this).GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible);
@@ -235,12 +222,12 @@ public sealed class MainWindow : Window
         void Press(string text) { var b = Btn(text); Report($"button \"{text}\" there", b != null); b?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }
         async Task Reopen() { Go("home"); await Task.Delay(400); Go("launch"); await Task.Delay(1500); }
 
-        (bool cs, string? preset) before = totk ? (UI.TotkViews.Tk.P.Settings.UseClearSkies, UI.TotkViews.Tk.P.Settings.ClearSkiesPreset) : (App.Progress.Settings.UseClearSkies, App.Progress.Settings.ClearSkiesPreset);
+        var (beforeCs, beforePreset, chosen) = hooks.Get();
         await Reopen();
         Shot("play");
-        Report("title shows " + (totk ? "TEARS OF THE KINGDOM" : "SAVAGE WIND"), Shows(totk ? "TEARS OF THE KINGDOM" : "SAVAGE WIND"));
+        Report("title shows " + hooks.Title, Shows(hooks.Title));
         Report("Play button", Btn("Play") != null);
-        Report("copies list", Shows(totk ? "YOUR COPIES OF TEARS OF THE KINGDOM" : "YOUR COPIES OF SAVAGE WIND"));
+        Report("copies list", Shows(hooks.Copies));
         Report("chosen copy marked", Shows("Play starts this one"));
         foreach (var b in new[] { "Open folder", "Its log", "Rename", "Remove from list", "Add a copy you have…", "Mods & GameBanana", "Open Clear Skies", "Choose…" }) Report($"button \"{b}\" there", Btn(b) != null);
         Report("Clear Skies version line", All().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Clear Skies ", StringComparison.Ordinal) == true));
@@ -266,7 +253,6 @@ public sealed class MainWindow : Window
             Report("the look picked is kept", again?.SelectedIndex == 3);
         }
         // off the list and back
-        string? chosen = totk ? UI.TotkViews.Tk.P.Settings.InstallFolder : App.Progress.Settings.GameProgram;
         // the row of the copy Play starts: its path, and its own Remove button (other copies may be listed above it)
         static bool IsRemove(Button x) => x.Content as string == "Remove from list" || x.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Remove from list");
         var row = All().OfType<TextBlock>().FirstOrDefault(t => t.Text == "Play starts this one")?.GetVisualAncestors().OfType<Border>()
@@ -279,13 +265,11 @@ public sealed class MainWindow : Window
         await Task.Delay(600);
         // (another copy found on the computer may then be the one Play starts)
         Report("removed: off the list", shown != null && !Shows(shown));
-        if (totk) UI.TotkViews.Tk.P.SaveSettings(x => { x.HiddenInstalls.Clear(); x.InstallFolder = chosen; });
-        else App.Progress.SaveSettings(x => { x.HiddenInstalls.Clear(); x.GameProgram = chosen; });
+        hooks.Restore(chosen);
         await Reopen();
         Report("back on the list", Shows("Play starts this one"));
 
-        if (totk) UI.TotkViews.Tk.P.SaveSettings(x => { x.UseClearSkies = before.cs; x.ClearSkiesPreset = before.preset; });
-        else App.Progress.SaveSettings(x => { x.UseClearSkies = before.cs; x.ClearSkiesPreset = before.preset; });
+        hooks.SetCs(beforeCs, beforePreset);
         Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
         Close();
     }
@@ -360,13 +344,7 @@ public sealed class MainWindow : Window
             return;
         }
         // each screen with something picked, so the details (and any game pictures) show
-        var bear = Look.Totk ? null : App.Data.Compendium.FirstOrDefault(c => c.Name.Contains("bear"))?.Id;
-        // T06 is the race Korok with the longest route, so its gold line shows clearly in map.png.
-        var samples = Look.Totk ? UI.TotkViews.TotkScreens.Samples() : new Dictionary<string, object?>
-        {
-            ["map"] = Program.Demo ? "T06" : "Memory_Demo126_0",["quests"] = ("walkthrough", "vah-medoh"), ["shrines"] = App.Data.Markers.First(m => m.Type == "shrine").Id,
-            ["cooking"] = ("ingredient", "Item_Fruit_A"), ["compendium"] = bear, ["armor"] = App.Data.Armor.Armor.FirstOrDefault(a => a.Name.Contains("Hylian Hood"))?.Id,
-        };
+        var samples = Look.Current.Samples();
         foreach (var id in Nav.Select(n => n.id).Where(id => id != "zeldadungeon").Append("settings"))  // (not a website)
         {
             Go(id, samples.GetValueOrDefault(id));
@@ -494,22 +472,7 @@ public sealed class MainWindow : Window
         current?.Hide(leaving: true);
         if (!views.TryGetValue(id, out var v))
         {
-            v = Look.Totk ? UI.TotkViews.TotkScreens.Make(id) : id switch
-            {
-                "map" => new MapScreen(),
-                "launch" => new LaunchView(),
-                "saves" => new SavesView(),
-                "quests" => new QuestsView(),
-                "shrines" => new ShrinesView(),
-                "koroks" => new KoroksView(),
-                "cooking" => new CookingView(),
-                "compendium" => new CompendiumView(),
-                "armor" => new ArmorView(),
-                "guides" => new GuidesView(),
-                "zeldadungeon" => new ZeldaDungeonView(),
-                "settings" => new SettingsView(),
-                _ => new HomeView(),
-            };
+            v = Look.Current.Make(id);
             views[id] = v;
         }
         foreach (var (k, b) in runes) b.Classes.Set("active", k == id);
@@ -517,8 +480,7 @@ public sealed class MainWindow : Window
         currentId = id;
         host.Content = v;
         v.Show(arg, paused);
-        if (Look.Totk) { if (App.Totk.Settings.LastView != id) App.Totk.SaveSettings(s => s.LastView = id); }
-        else if (App.Progress.Settings.LastView != id) App.Progress.SaveSettings(s => s.LastView = id);
+        Look.Current.SetLastView(id);
     }
 
     void OnProgress() { if (!paused) RenderPill(); }
@@ -526,8 +488,7 @@ public sealed class MainWindow : Window
     /// <summary>The window is being replaced (the other game was picked): it stops listening and lets its screen go.</summary>
     public void Detach()
     {
-        App.Progress.Changed -= OnProgress;
-        App.Totk.Changed -= OnProgress;
+        Look.Current.Unsubscribe(OnProgress);
         pillTimer.Stop();
         current?.Hide(leaving: true);
         current = null;
@@ -539,14 +500,16 @@ public sealed class MainWindow : Window
     Control GameSwitch()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var g in new[] { "botw", "totk" })
+        foreach (var def in UI.Games.All)
         {
+            var g = def.Id;
             bool on = g == Look.Game, set = App.Games.Contains(g);
-            var b = new Button { Content = Ui.Text(Look.ShortName(g), "small"), Padding = new Thickness(14, 5), CornerRadius = g == "botw" ? new CornerRadius(15, 0, 0, 15) : new CornerRadius(0, 15, 15, 0) };
+            bool first = def == UI.Games.All[0], last = def == UI.Games.All[^1];
+            var b = new Button { Content = Ui.Text(def.Short, "small"), Padding = new Thickness(14, 5), CornerRadius = new CornerRadius(first ? 15 : 0, last ? 15 : 0, last ? 15 : 0, first ? 15 : 0) };
             b.Classes.Add("chip");
             b.Classes.Set("on", on);
             b.BorderThickness = new Thickness(1);
-            ToolTip.SetTip(b, Look.GameName(g) + (g == "totk" ? " (TOTK PC)" : " (Savage Wind)") + (set ? "" : " — not set up yet: opens its setup"));
+            ToolTip.SetTip(b, def.Name + $" ({def.Port})" + (set ? "" : " — not set up yet: opens its setup"));
             b.Click += (_, _) =>
             {
                 if (on) return;
@@ -561,24 +524,12 @@ public sealed class MainWindow : Window
     void RenderPill()
     {
         if (detached) return;
-        if (Look.Totk)
-        {
-            var t = App.Totk;
-            if (t.Error != null) { syncText.Text = "Save unreadable: " + t.Error; syncDot.Fill = Ui.Brush("Orange"); return; }
-            if (!t.Linked) { syncText.Text = t.Settings.InstallFolder == null ? "No game linked — set it up" : "No save found yet"; syncDot.Fill = Ui.Brush("Faint"); return; }
-            syncDot.Fill = Ui.Brush("Glow");
-            syncText.Text = $"TOTK · {t.Slot?.Name.Replace("slot_", "slot ")} · saved {Ui.Ago(t.Modified)}";
-            if (lastStamp != null && lastStamp != t.Modified) Toast("Save updated — progress refreshed");
-            lastStamp = t.Modified;
-            return;
-        }
-        var p = App.Progress;
-        if (p.Error != null) { syncText.Text = "Save unreadable: " + p.Error; syncDot.Fill = Ui.Brush("Orange"); return; }
-        if (!p.Linked) { syncText.Text = "No save linked — add one"; syncDot.Fill = Ui.Brush("Faint"); return; }
-        syncDot.Fill = Ui.Brush("Glow");
-        syncText.Text = $"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · saved {Ui.Ago(p.Modified)}";
-        if (lastStamp != null && lastStamp != p.Modified) Toast("Save updated — progress refreshed");
-        lastStamp = p.Modified;
+        var (text, dot, stamp) = Look.Current.Status();
+        syncText.Text = text;
+        syncDot.Fill = Ui.Brush(dot);
+        if (stamp == null) return;
+        if (lastStamp != null && lastStamp != stamp) Toast("Save updated — progress refreshed");
+        lastStamp = stamp;
     }
 
     public void Toast(string text)
@@ -639,7 +590,7 @@ public sealed class HexBackground : Control
     {
         Renders++;
         var b = Bounds;
-        if (Look.Totk) { Zonai(ctx, b); return; }
+        if (Look.Current.Background is { } draw) { draw(ctx, b); return; }
         ctx.FillRectangle(new SolidColorBrush(Look.Parse("#071116")), new Rect(b.Size));
         var glow = new RadialGradientBrush
         {
@@ -669,7 +620,7 @@ public sealed class HexBackground : Control
     /// Tears of the Kingdom: dark carved stone with a faint teal glow from above and rings of an original Zonai-like
     /// motif (concentric circles, spokes and small squares), not taken from the game.
     /// </summary>
-    static void Zonai(DrawingContext ctx, Rect b)
+    public static void Zonai(DrawingContext ctx, Rect b)
     {
         ctx.FillRectangle(new LinearGradientBrush
         {

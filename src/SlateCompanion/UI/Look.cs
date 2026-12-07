@@ -13,17 +13,18 @@ namespace SlateCompanion.UI;
 public static class Look
 {
     public static string Game { get; private set; } = "botw";
-    public static bool Totk => Game == "totk";
+    /// <summary>The game on screen.</summary>
+    public static GameDef Current => Games.Get(Game);
 
-    public static string GameName(string g) => g == "totk" ? "Tears of the Kingdom" : "Breath of the Wild";
-    public static string ShortName(string g) => g == "totk" ? "TOTK" : "BOTW";
+    public static string GameName(string g) => Games.Get(g).Name;
+    public static string ShortName(string g) => Games.Get(g).Short;
 
     /// <summary>A colour of the Sheikah palette in the current game's look.</summary>
-    public static Color Map(Color c) => Totk ? Zonai(c) : c;
+    public static Color Map(Color c) => Current.Map(c);
     public static Color Parse(string hex) => Map(Color.Parse(hex));
     public static IBrush Brush(string hex) => new SolidColorBrush(Parse(hex));
 
-    static Color Zonai(Color c)
+    public static Color Zonai(Color c)
     {
         var hsl = c.ToHsl();
         double h = hsl.H, s = hsl.S, l = hsl.L;
@@ -47,7 +48,7 @@ public static class Look
     /// <summary>Puts the app in a game's look. The window is rebuilt after this, so new controls take the new values.</summary>
     public static void Apply(string game)
     {
-        Game = game == "totk" ? "totk" : "botw";
+        Game = Games.Get(game).Id;
         var app = Application.Current;
         if (app == null) return;
         var brushes = new HashSet<object>(ReferenceEqualityComparer.Instance);

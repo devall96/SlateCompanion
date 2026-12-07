@@ -12,9 +12,10 @@ namespace SlateCompanion.UI;
 public static class Ui
 {
     public static IBrush Brush(string key) => (IBrush)Application.Current!.FindResource(key)!;
-    public static IBrush TodoBrush => Look.Totk ? todoZ ??= new SolidColorBrush(Look.Parse("#FF9A3C")) : todo ??= new SolidColorBrush(Color.Parse("#FF9A3C"));
-    static IBrush? todo, todoZ, done, doneZ;
-    public static IBrush DoneBrush => Look.Totk ? doneZ ??= new SolidColorBrush(Look.Parse("#4FD2FF")) : done ??= new SolidColorBrush(Color.Parse("#4FD2FF"));
+    public static IBrush TodoBrush => GameBrush(todo, "#FF9A3C");
+    public static IBrush DoneBrush => GameBrush(done, "#4FD2FF");
+    static readonly Dictionary<string, IBrush> todo = [], done = [];
+    static IBrush GameBrush(Dictionary<string, IBrush> cache, string hex) => cache.TryGetValue(Look.Game, out var b) ? b : cache[Look.Game] = new SolidColorBrush(Look.Parse(hex));
 
     // Line-art rune glyphs on a 32x32 grid (original drawings, not Nintendo artwork).
     public static readonly Dictionary<string, string> Glyphs = new()
@@ -56,9 +57,19 @@ public static class Ui
     /// <summary>The Sheikah eye of the title bar: an original line drawing.</summary>
     public static Control Eye(double width = 40)
     {
-        if (Look.Totk)
+        if (Look.Current.Emblem is { } emblem) return emblem(width);
+        var p = new Path
         {
-            // Tears of the Kingdom: an original ring emblem (a circle, a spiral and a gold square), not the game's
+            Data = Geometry.Parse("M4 20 Q32 -2 60 20 Q32 42 4 20Z M25 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M30 20a2 2 0 1 0 4 0a2 2 0 1 0-4 0"),
+            Stroke = Brush("Glow"), StrokeThickness = 2.4, Stretch = Stretch.Uniform, Width = width, Height = width * 0.62,
+        };
+        return p;
+    }
+
+    /// <summary>Tears of the Kingdom: an original ring emblem (a circle, a spiral and a gold square), not the game's.</summary>
+    public static Control ZonaiEmblem(double width)
+    {
+        {
             var ring = new Path
             {
                 Data = Geometry.Parse("M32 4a16 16 0 1 0 0.01 0z M32 12a8 8 0 1 0 0.01 0z M32 16a4 4 0 1 1-0.01 0 M16 20h-10 M58 20h-10 M32 36v6"),
@@ -67,12 +78,6 @@ public static class Ui
             var square = new Avalonia.Controls.Shapes.Rectangle { Width = width * 0.09, Height = width * 0.09, Fill = Brush("Orange"), RenderTransform = new RotateTransform(45) };
             return new Grid { Children = { ring, square }, Width = width, Height = width * 0.62 };
         }
-        var p = new Path
-        {
-            Data = Geometry.Parse("M4 20 Q32 -2 60 20 Q32 42 4 20Z M25 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M30 20a2 2 0 1 0 4 0a2 2 0 1 0-4 0"),
-            Stroke = Brush("Glow"), StrokeThickness = 2.4, Stretch = Stretch.Uniform, Width = width, Height = width * 0.62,
-        };
-        return p;
     }
 
     public static TextBlock Text(string text, string? classes = null, double? size = null)

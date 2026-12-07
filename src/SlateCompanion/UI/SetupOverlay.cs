@@ -30,7 +30,7 @@ public sealed class SetupOverlay : Border
             Padding = new Thickness(32, 28), BoxShadow = new BoxShadows(new BoxShadow { Blur = 50, Color = Look.Parse("#3039C6FF") }), Child = body,
         };
         Child = panel;
-        App.Progress.Changed += () => { if (IsVisible && !Look.Totk && App.MapBuilder.State != "building") Draw(); };  // Savage Wind installs found later
+        App.Progress.Changed += () => { if (IsVisible && Look.Current == Games.Botw && App.MapBuilder.State != "building") Draw(); };  // Savage Wind installs found later
     }
 
     /// <summary>First start (no game chosen yet), or the game on screen isn't set up.</summary>
@@ -38,15 +38,12 @@ public sealed class SetupOverlay : Border
     static bool Fresh => App.Progress.Settings.Games == null && !App.Progress.Settings.SetupSeen && !App.MapBuilder.Complete;
     bool choosing;
 
-    public static bool Ready(string game) => game == "totk"
-        ? App.Totk.Ready && App.Totk.Settings.InstallFolder != null
-        : App.MapBuilder.Complete;
+    public static bool Ready(string game) => Games.Get(game).Ready();
 
     /// <summary>This game is done: on to the next game chosen that still needs its files, or into the app.</summary>
     void Finish()
     {
-        if (Look.Totk) App.Progress.SaveSettings(x => x.Games = [.. App.Games.Append("totk").Distinct()]);
-        else App.Progress.SaveSettings(x => { x.SetupSeen = true; x.Games = [.. App.Games.Append("botw").Distinct()]; });
+        App.Progress.SaveSettings(x => { if (Look.Current == Games.Botw) x.SetupSeen = true; x.Games = [.. App.Games.Append(Look.Game).Distinct()]; });
         var next = (App.Progress.Settings.Games ?? []).FirstOrDefault(g => g != Look.Game && !Ready(g));
         IsVisible = false;
         if (next != null && pendingGames.Contains(next)) { App.SwitchGame(next); return; }
@@ -110,8 +107,11 @@ public sealed class SetupOverlay : Border
     void Draw()
     {
         if (Fresh || choosing) { DrawChoose(); return; }
-        if (Look.Totk) { DrawTotk(); return; }
-        DrawBotw();
+        switch (Look.Game)
+        {
+            case "totk": DrawTotk(); break;
+            default: DrawBotw(); break;
+        }
     }
 
     /// <summary>First start: which games to set up (one or both; the other can be added later from Settings).</summary>
@@ -121,14 +121,10 @@ public sealed class SetupOverlay : Border
         var picked = new HashSet<string>(App.Progress.Settings.Games ?? []);
         if (picked.Count == 0) picked.Add(Look.Game);
         var s = Ui.Stack(14, Ui.Row(14, Ui.Eye(56), Ui.Text("Welcome to Slate Companion", "h1")));
-        s.Children.Add(Ui.Text("Which games do you play? Pick one or both: each gets its own map, checklists, saves and look, and the switch at the top of the window moves between them. You can add the other one later in Settings.", "muted"));
+        s.Children.Add(Ui.Text($"Which games do you play? Pick {(Games.All.Length == 2 ? "one or both" : "one or more")}: each gets its own map, checklists, saves and look, and the switch at the top of the window moves between them. You can add {(Games.All.Length == 2 ? "the other one" : "the others")} later in Settings.", "muted"));
         var cards = new StackPanel { Spacing = 10 };
         Button? go = null;
-        foreach (var (g, title, what) in new[]
-        {
-            ("botw", "Breath of the Wild", "Played with Savage Wind. Needs your Savage Wind folder (or an extracted romfs of the game)."),
-            ("totk", "Tears of the Kingdom", "Played with the TOTK PC port. Needs its install folder (the one with totk-install.json and romfs)."),
-        })
+        foreach (var (g, title, what) in Games.All.Select(d => (d.Id, d.Name, d.SetupBlurb)))
         {
             var check = new CheckBox { IsChecked = picked.Contains(g), VerticalAlignment = VerticalAlignment.Center };
             check.IsCheckedChanged += (_, _) => { if (check.IsChecked == true) picked.Add(g); else picked.Remove(g); go!.IsEnabled = picked.Count > 0; };
@@ -142,7 +138,7 @@ public sealed class SetupOverlay : Border
         s.Children.Add(cards);
         go = Ui.Button("Continue", () =>
         {
-            var list = new[] { "botw", "totk" }.Where(picked.Contains).ToList();
+            var list = Games.All.Select(d => d.Id).Where(picked.Contains).ToList();
             App.Progress.SaveSettings(x => x.Games = list);
             foreach (var g in list) pendingGames.Add(g);
             choosing = false;
@@ -193,9 +189,15 @@ public sealed class SetupOverlay : Border
         var again = Ui.Button(searching ? "Searching…" : "Search again", () => { totkFound = null; Draw(); }, "ghost");
         again.IsEnabled = !searching;
         s.Children.Add(Ui.Stack(4, Ui.Row(10, pick, again), Ui.Text("The folder the TOTK PC setup installed to: it has the totk program, totk-install.json and a romfs folder.", "faint")));
-        if (App.Games.Any(g => g != "totk" && Ready(g)))
-            s.Children.Add(Ui.Button("Back to Breath of the Wild", () => { IsVisible = false; App.SwitchGame("botw"); }, "ghost small"));
+        if (BackButton() is { } back) s.Children.Add(back);
         body.Content = s;
+    }
+
+    /// <summary>Back to a game that is set up already (when this one's setup was opened from the switch).</summary>
+    Button? BackButton()
+    {
+        var other = Games.All.FirstOrDefault(d => d.Id != Look.Game && App.Games.Contains(d.Id) && d.Ready());
+        return other == null ? null : Ui.Button("Back to " + other.Name, () => { IsVisible = false; App.SwitchGame(other.Id); }, "ghost small");
     }
 
     async void PickTotk()
