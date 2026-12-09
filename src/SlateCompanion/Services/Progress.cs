@@ -54,6 +54,11 @@ public sealed class Progress : SlateCompanion.Totk.IChecks, IDisposable
         Group("divineBeasts", data.Flags.DivineBeasts.Select(q => (q.Id, q.Flag)));
         Group("memories", data.Flags.Memories.Select(q => (q.Id, q.Flag)));
         Group("dlc", (data.Flags.Dlc?.Quests ?? []).Select(q => (q.Id, q.Flag)));
+        // Every field-boss pin comes from MainField (Data/map/SOURCES.md). Each placement has a revival bool
+        // "MainField_Enemy_<actor without Enemy_>_<hashId>": set when that actor is killed, cleared at Blood Moon.
+        // Bosses are save-backed only; there is deliberately no manual key or "ever defeated" state for them.
+        foreach (var b in data.BossPins)
+            t.Add(($"boss:{b.Id}", $"MainField_Enemy_{b.Actor["Enemy_".Length..]}_{b.Hash}"));
         // the walkthrough's own save flags ("flag:Enter_RemainsWater"…: a quest started, a Divine Beast entered)
         foreach (var key in WalkthroughKeys().Where(k => k.StartsWith("flag:")).Distinct()) t.Add((key, key[5..]));
         tracked = [.. t];

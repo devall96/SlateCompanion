@@ -1,0 +1,1092 @@
+[
+  {
+    "id": "128518",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 4237208898,
+    "x": -4260.15,
+    "y": 327,
+    "z": -3777.48
+  },
+  {
+    "id": "130103",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 1423341458,
+    "x": -4493.33,
+    "y": 218.68,
+    "z": -2456.18
+  },
+  {
+    "id": "130207",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 2009832062,
+    "x": -4531,
+    "y": 333.45,
+    "z": -2679.27
+  },
+  {
+    "id": "132260",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 1309263371,
+    "x": -4037.55,
+    "y": 795.53,
+    "z": 878.59
+  },
+  {
+    "id": "134213",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 3900382371,
+    "x": -4312.07,
+    "y": 418.11,
+    "z": 1446.89
+  },
+  {
+    "id": "135046",
+    "name": "Molduga",
+    "actor": "Enemy_Sandworm",
+    "kind": "Molduga",
+    "hash": 3098676163,
+    "x": -4832.61,
+    "y": 133.21,
+    "z": 2800.42
+  },
+  {
+    "id": "136139",
+    "name": "Molduga",
+    "actor": "Enemy_Sandworm",
+    "kind": "Molduga",
+    "hash": 3538536935,
+    "x": -4191.12,
+    "y": 126.91,
+    "z": 3797.45
+  },
+  {
+    "id": "136143",
+    "name": "Molduga",
+    "actor": "Enemy_Sandworm",
+    "kind": "Molduga",
+    "hash": 3569739054,
+    "x": -4555.62,
+    "y": 137.14,
+    "z": 3256.35
+  },
+  {
+    "id": "138530",
+    "name": "Frost Talus",
+    "actor": "Enemy_Golem_Ice",
+    "kind": "Talus",
+    "hash": 1684711544,
+    "x": -3073.5,
+    "y": 478.42,
+    "z": -2918.5
+  },
+  {
+    "id": "139353",
+    "name": "Frost Talus",
+    "actor": "Enemy_Golem_Ice",
+    "kind": "Talus",
+    "hash": 189892196,
+    "x": -3709.5,
+    "y": 331.28,
+    "z": -2347
+  },
+  {
+    "id": "142229",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 464316212,
+    "x": -3929.3,
+    "y": 197.19,
+    "z": -1083.48
+  },
+  {
+    "id": "143214",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 2530932938,
+    "x": -3248.4,
+    "y": 291.68,
+    "z": -1078.12
+  },
+  {
+    "id": "143380",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 2853871544,
+    "x": -3793.68,
+    "y": 246.02,
+    "z": -1557.1
+  },
+  {
+    "id": "147964",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 2763213354,
+    "x": -3137.5,
+    "y": 317.31,
+    "z": 72.9
+  },
+  {
+    "id": "150450",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 86620264,
+    "x": -3061.89,
+    "y": 687.75,
+    "z": 1067.74
+  },
+  {
+    "id": "151159",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 2455625785,
+    "x": -3804.76,
+    "y": 602.57,
+    "z": 1204.77
+  },
+  {
+    "id": "151646",
+    "name": "Frost Talus",
+    "actor": "Enemy_Golem_Ice",
+    "kind": "Talus",
+    "hash": 4007690024,
+    "x": -3558.72,
+    "y": 558.36,
+    "z": 1560.07
+  },
+  {
+    "id": "155139",
+    "name": "Molduga",
+    "actor": "Enemy_Sandworm",
+    "kind": "Molduga",
+    "hash": 494020159,
+    "x": -3799.06,
+    "y": 118.76,
+    "z": 3653.43
+  },
+  {
+    "id": "157093",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 3788100745,
+    "x": -2028.39,
+    "y": 347.73,
+    "z": -3628.6
+  },
+  {
+    "id": "157142",
+    "name": "Frost Talus",
+    "actor": "Enemy_Golem_Ice",
+    "kind": "Talus",
+    "hash": 4087740554,
+    "x": -2144.88,
+    "y": 491.27,
+    "z": -3082.59
+  },
+  {
+    "id": "160224",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 321907823,
+    "x": -2864.5,
+    "y": 408.98,
+    "z": -1825.91
+  },
+  {
+    "id": "161291",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 3605751469,
+    "x": -2177.46,
+    "y": 322.3,
+    "z": -1585.39
+  },
+  {
+    "id": "163408",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior",
+    "kind": "Lynel",
+    "hash": 3391176708,
+    "x": -2874.37,
+    "y": 304.5,
+    "z": -282.18
+  },
+  {
+    "id": "163482",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3627901807,
+    "x": -2370.05,
+    "y": 261.7,
+    "z": -419.59
+  },
+  {
+    "id": "164104",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 1721655973,
+    "x": -2217,
+    "y": 372.31,
+    "z": 584
+  },
+  {
+    "id": "169353",
+    "name": "Frost Talus",
+    "actor": "Enemy_Golem_Ice",
+    "kind": "Talus",
+    "hash": 648092042,
+    "x": -2919.99,
+    "y": 656.12,
+    "z": 1294.27
+  },
+  {
+    "id": "170604",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 2827830463,
+    "x": -2277.5,
+    "y": 293.77,
+    "z": 1979
+  },
+  {
+    "id": "172756",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 372172601,
+    "x": -2898.47,
+    "y": 305.79,
+    "z": 2210.99
+  },
+  {
+    "id": "174665",
+    "name": "Molduking",
+    "actor": "Enemy_SandwormR",
+    "kind": "Molduga",
+    "hash": 1755179653,
+    "x": -2391.18,
+    "y": 119.09,
+    "z": 3733.19
+  },
+  {
+    "id": "175126",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 975119268,
+    "x": -2096.46,
+    "y": 318.46,
+    "z": 3037.91
+  },
+  {
+    "id": "175801",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 329409903,
+    "x": -1689.5,
+    "y": 340.91,
+    "z": -3557
+  },
+  {
+    "id": "176119",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 2378625228,
+    "x": -1313.07,
+    "y": 323.05,
+    "z": -3567.33
+  },
+  {
+    "id": "176948",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 3201775889,
+    "x": -1273.5,
+    "y": 213.08,
+    "z": -2113.5
+  },
+  {
+    "id": "182497",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 2472409077,
+    "x": -1534.88,
+    "y": 214.82,
+    "z": -171.59
+  },
+  {
+    "id": "184546",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 851170738,
+    "x": -1177.05,
+    "y": 139.48,
+    "z": 118.51
+  },
+  {
+    "id": "185896",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 237760997,
+    "x": -1146.09,
+    "y": 152.19,
+    "z": 1276.29
+  },
+  {
+    "id": "187294",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 3610208070,
+    "x": -1087.75,
+    "y": 179.14,
+    "z": 1663.18
+  },
+  {
+    "id": "188424",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 1949698080,
+    "x": -1704.3,
+    "y": 111.6,
+    "z": 1776.78
+  },
+  {
+    "id": "192341",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 3273877672,
+    "x": -1896,
+    "y": 200.68,
+    "z": 2044.68
+  },
+  {
+    "id": "193275",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 2815854988,
+    "x": -1062,
+    "y": 275.24,
+    "z": 3771.5
+  },
+  {
+    "id": "193620",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 491623064,
+    "x": -971.13,
+    "y": 355.71,
+    "z": 3236.14
+  },
+  {
+    "id": "194968",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 4246046905,
+    "x": -401,
+    "y": 207.78,
+    "z": -3100.5
+  },
+  {
+    "id": "195623",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3637193649,
+    "x": -480.55,
+    "y": 278.99,
+    "z": -2039.64
+  },
+  {
+    "id": "197007",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 4080554254,
+    "x": -752.49,
+    "y": 187.41,
+    "z": -1268.12
+  },
+  {
+    "id": "197024",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 4192271973,
+    "x": -760.74,
+    "y": 219.46,
+    "z": -1837.6
+  },
+  {
+    "id": "197088",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone_AllDay",
+    "kind": "Stalnox",
+    "hash": 73882430,
+    "x": -491.34,
+    "y": 126.08,
+    "z": -1009.82
+  },
+  {
+    "id": "198285",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 1943962273,
+    "x": -136.65,
+    "y": 127.21,
+    "z": -956.26
+  },
+  {
+    "id": "198482",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 2284947922,
+    "x": -346.11,
+    "y": 222.98,
+    "z": -825.89
+  },
+  {
+    "id": "199307",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 3515533418,
+    "x": -157.12,
+    "y": 247.19,
+    "z": -887.92
+  },
+  {
+    "id": "202722",
+    "name": "Stone Talus (Rare)",
+    "actor": "Enemy_Golem_Senior",
+    "kind": "Talus",
+    "hash": 3869714669,
+    "x": -768.74,
+    "y": 152.76,
+    "z": -804.49
+  },
+  {
+    "id": "209193",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 2367737901,
+    "x": -176.93,
+    "y": 132.59,
+    "z": 1771.62
+  },
+  {
+    "id": "210165",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 3812413946,
+    "x": -514.75,
+    "y": 127.49,
+    "z": 1181.74
+  },
+  {
+    "id": "213431",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior",
+    "kind": "Lynel",
+    "hash": 459804714,
+    "x": -781.81,
+    "y": 176.92,
+    "z": 3656.41
+  },
+  {
+    "id": "213755",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior",
+    "kind": "Lynel",
+    "hash": 1819222204,
+    "x": -864.86,
+    "y": 191.71,
+    "z": 3181.61
+  },
+  {
+    "id": "214645",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 2530315670,
+    "x": 341.82,
+    "y": 278.73,
+    "z": -3116.14
+  },
+  {
+    "id": "216095",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 3371712234,
+    "x": 247,
+    "y": 173.39,
+    "z": -3668.5
+  },
+  {
+    "id": "220581",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 853217538,
+    "x": 771.5,
+    "y": 152.53,
+    "z": -1014
+  },
+  {
+    "id": "222297",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 1287559097,
+    "x": 256.5,
+    "y": 142.49,
+    "z": -913.5
+  },
+  {
+    "id": "223475",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 1266282060,
+    "x": 626.49,
+    "y": 123.09,
+    "z": -305.54
+  },
+  {
+    "id": "227212",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3744176720,
+    "x": 421,
+    "y": 161.27,
+    "z": 329.5
+  },
+  {
+    "id": "229167",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 481698249,
+    "x": 359.34,
+    "y": 114.45,
+    "z": 1904.01
+  },
+  {
+    "id": "231979",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 4234397911,
+    "x": 705.34,
+    "y": 137.62,
+    "z": 1471.88
+  },
+  {
+    "id": "236115",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 2974080467,
+    "x": 100.5,
+    "y": 111.28,
+    "z": 3371
+  },
+  {
+    "id": "238668",
+    "name": "Igneo Talus",
+    "actor": "Enemy_Golem_Fire",
+    "kind": "Talus",
+    "hash": 2080410037,
+    "x": 1336.1,
+    "y": 507.31,
+    "z": -3043.21
+  },
+  {
+    "id": "239341",
+    "name": "White-Maned Lynel",
+    "actor": "Enemy_Lynel_Senior",
+    "kind": "Lynel",
+    "hash": 4101701470,
+    "x": 1257.69,
+    "y": 207.16,
+    "z": -3753.55
+  },
+  {
+    "id": "244694",
+    "name": "Igneo Talus",
+    "actor": "Enemy_Golem_Fire",
+    "kind": "Talus",
+    "hash": 2112489205,
+    "x": 1795.54,
+    "y": 394.18,
+    "z": -1746.73
+  },
+  {
+    "id": "248829",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 1602515170,
+    "x": 1969.04,
+    "y": 115.44,
+    "z": 97.4
+  },
+  {
+    "id": "252540",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 1450825465,
+    "x": 1186.62,
+    "y": 254.28,
+    "z": 1642.77
+  },
+  {
+    "id": "252808",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 2009332164,
+    "x": 1465.91,
+    "y": 203.77,
+    "z": 1328.91
+  },
+  {
+    "id": "253795",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 3873221297,
+    "x": 1257.12,
+    "y": 355.8,
+    "z": 2176.52
+  },
+  {
+    "id": "254346",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 1698864303,
+    "x": 1940.5,
+    "y": 144.41,
+    "z": 2396.5
+  },
+  {
+    "id": "254896",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior",
+    "kind": "Lynel",
+    "hash": 232962450,
+    "x": 1619.39,
+    "y": 366.65,
+    "z": 2928.56
+  },
+  {
+    "id": "255388",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 1903632265,
+    "x": 1330.55,
+    "y": 180.38,
+    "z": 2623.94
+  },
+  {
+    "id": "261008",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3272527560,
+    "x": 1031.43,
+    "y": 127.22,
+    "z": 3496.26
+  },
+  {
+    "id": "261313",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 3817875409,
+    "x": 1392.02,
+    "y": 107.03,
+    "z": 3727.59
+  },
+  {
+    "id": "261480",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 4097205930,
+    "x": 1690.73,
+    "y": 165.27,
+    "z": 3335.62
+  },
+  {
+    "id": "261481",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 4099815924,
+    "x": 1493.39,
+    "y": 306.77,
+    "z": 3092.14
+  },
+  {
+    "id": "261671",
+    "name": "Igneo Talus Titan",
+    "actor": "Enemy_Golem_Fire_R",
+    "kind": "Talus",
+    "hash": 667761767,
+    "x": 2160.11,
+    "y": 500.65,
+    "z": -3190.37
+  },
+  {
+    "id": "262861",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 3410381997,
+    "x": 2917.42,
+    "y": 343.68,
+    "z": -3561.4
+  },
+  {
+    "id": "263021",
+    "name": "Igneo Talus",
+    "actor": "Enemy_Golem_Fire",
+    "kind": "Talus",
+    "hash": 4143112243,
+    "x": 2146.5,
+    "y": 535.83,
+    "z": -3011.5
+  },
+  {
+    "id": "264280",
+    "name": "Igneo Talus",
+    "actor": "Enemy_Golem_Fire",
+    "kind": "Talus",
+    "hash": 3180486693,
+    "x": 2141.56,
+    "y": 559.13,
+    "z": -2178.47
+  },
+  {
+    "id": "265735",
+    "name": "Igneo Talus",
+    "actor": "Enemy_Golem_Fire",
+    "kind": "Talus",
+    "hash": 1372356658,
+    "x": 2372.52,
+    "y": 507.89,
+    "z": -1998.62
+  },
+  {
+    "id": "267762",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 2083136285,
+    "x": 2930.51,
+    "y": 312.54,
+    "z": -298.4
+  },
+  {
+    "id": "270991",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 3741497810,
+    "x": 2485.1,
+    "y": 152.09,
+    "z": -133.56
+  },
+  {
+    "id": "273132",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3572226454,
+    "x": 2990.9,
+    "y": 251.39,
+    "z": 787.92
+  },
+  {
+    "id": "275370",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 1833514674,
+    "x": 2414.72,
+    "y": 304.69,
+    "z": 1177.84
+  },
+  {
+    "id": "276210",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 3688513041,
+    "x": 2527.5,
+    "y": 242,
+    "z": 1904.5
+  },
+  {
+    "id": "276786",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 936329231,
+    "x": 2693.7,
+    "y": 273.89,
+    "z": 2967.57
+  },
+  {
+    "id": "277484",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 3337886442,
+    "x": 2768.06,
+    "y": 258.13,
+    "z": 2711.58
+  },
+  {
+    "id": "277604",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 3785639248,
+    "x": 2420.75,
+    "y": 327.47,
+    "z": 2782.6
+  },
+  {
+    "id": "280620",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 3700264996,
+    "x": 2078.62,
+    "y": 110.22,
+    "z": 3450.66
+  },
+  {
+    "id": "282932",
+    "name": "Black Hinox",
+    "actor": "Enemy_Giant_Senior",
+    "kind": "Hinox",
+    "hash": 1028264440,
+    "x": 3489.38,
+    "y": 179.1,
+    "z": -3335.79
+  },
+  {
+    "id": "283792",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 3396778219,
+    "x": 3859,
+    "y": 244.82,
+    "z": -3226
+  },
+  {
+    "id": "285504",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 1529588945,
+    "x": 3637,
+    "y": 127.94,
+    "z": -2965.5
+  },
+  {
+    "id": "289598",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 1384742674,
+    "x": 3288.75,
+    "y": 323.08,
+    "z": -1256.24
+  },
+  {
+    "id": "292003",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior_Mountain",
+    "kind": "Lynel",
+    "hash": 1396251553,
+    "x": 3864.5,
+    "y": 591.6,
+    "z": -603
+  },
+  {
+    "id": "292486",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior_Mountain",
+    "kind": "Lynel",
+    "hash": 2291678401,
+    "x": 3844.98,
+    "y": 590.85,
+    "z": -601.09
+  },
+  {
+    "id": "293893",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 1063952470,
+    "x": 3992.27,
+    "y": 353.03,
+    "z": -158.82
+  },
+  {
+    "id": "296821",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3831867213,
+    "x": 3526.26,
+    "y": 251.18,
+    "z": 364.97
+  },
+  {
+    "id": "298074",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 139564765,
+    "x": 3199.41,
+    "y": 173.38,
+    "z": 1904.36
+  },
+  {
+    "id": "298476",
+    "name": "Lynel",
+    "actor": "Enemy_Lynel_Junior",
+    "kind": "Lynel",
+    "hash": 1492521341,
+    "x": 3261.15,
+    "y": 263.12,
+    "z": 1211.79
+  },
+  {
+    "id": "298999",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 3350013125,
+    "x": 3250.94,
+    "y": 268.75,
+    "z": 1331.63
+  },
+  {
+    "id": "301003",
+    "name": "Hinox",
+    "actor": "Enemy_Giant_Junior",
+    "kind": "Hinox",
+    "hash": 373348007,
+    "x": 3210.17,
+    "y": 172.01,
+    "z": 2996.33
+  },
+  {
+    "id": "304087",
+    "name": "Stone Talus",
+    "actor": "Enemy_Golem_Junior",
+    "kind": "Talus",
+    "hash": 3707687090,
+    "x": 3272.52,
+    "y": 133.05,
+    "z": 3409.85
+  },
+  {
+    "id": "306331",
+    "name": "Stalnox",
+    "actor": "Enemy_Giant_Bone",
+    "kind": "Stalnox",
+    "hash": 2519547405,
+    "x": 4146.69,
+    "y": 130.35,
+    "z": -2225.24
+  },
+  {
+    "id": "312462",
+    "name": "Blue-Maned Lynel",
+    "actor": "Enemy_Lynel_Middle",
+    "kind": "Lynel",
+    "hash": 438554606,
+    "x": 4479.35,
+    "y": 154.65,
+    "z": 788.93
+  },
+  {
+    "id": "312986",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 3706280648,
+    "x": 4442,
+    "y": 160.79,
+    "z": 350.94
+  },
+  {
+    "id": "314478",
+    "name": "Stone Talus (Luminous)",
+    "actor": "Enemy_Golem_Middle",
+    "kind": "Talus",
+    "hash": 3529818719,
+    "x": 4558.5,
+    "y": 105.41,
+    "z": 2465
+  },
+  {
+    "id": "314976",
+    "name": "Blue Hinox",
+    "actor": "Enemy_Giant_Middle",
+    "kind": "Hinox",
+    "hash": 1925665429,
+    "x": 4537.11,
+    "y": 110.76,
+    "z": 3701.95
+  }
+]
