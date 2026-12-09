@@ -103,6 +103,7 @@ public static class Games
             ["map"] = Program.Demo ? "T06" : "Memory_Demo126_0", ["quests"] = ("walkthrough", "vah-medoh"), ["shrines"] = App.Data.Markers.First(m => m.Type == "shrine").Id,
             ["cooking"] = ("ingredient", "Item_Fruit_A"), ["compendium"] = App.Data.Compendium.FirstOrDefault(c => c.Name.Contains("bear"))?.Id,
             ["armor"] = App.Data.Armor.Armor.FirstOrDefault(a => a.Name.Contains("Hylian Hood"))?.Id,
+            ["mapQuest"] = App.Data.QuestPins.FirstOrDefault()?.Id, ["mapBoss"] = App.Data.BossPins.FirstOrDefault()?.Id,
         },
         Search = SearchOverlay.BotwIndex,
         LastView = () => App.Progress.Settings.LastView,
