@@ -62,28 +62,28 @@ public sealed class CookingView : ViewBase
     ComboBox CategoryBox()
     {
         var raw = ings.Select(i => i.Category).Distinct().OrderBy(c => c).ToList();
-        var box = new ComboBox { ItemsSource = new[] { "All" }.Concat(raw.Select(Pretty)).ToList(), SelectedIndex = cat == "" ? 0 : raw.IndexOf(cat) + 1, MinWidth = 150 };
+        var box = new ComboBox { ItemsSource = new[] { "All" }.Concat(raw.Select(Pretty)).Select(L10n.T).ToList(), SelectedIndex = cat == "" ? 0 : raw.IndexOf(cat) + 1, MinWidth = 150 };
         box.SelectionChanged += (_, _) => { cat = box.SelectedIndex <= 0 ? "" : raw[box.SelectedIndex - 1]; Draw(); };
         return box;
     }
 
     Control Recipes()
     {
-        string Slot(DishSlot s) => s.AnyOf != null ? string.Join(" or ", s.AnyOf.Select(i => data.IngredientById.TryGetValue(i, out var x) ? x.Name : i))
+        string Slot(DishSlot s) => s.AnyOf != null ? string.Join(" or ", s.AnyOf.Select(i => data.IngredientById.TryGetValue(i, out var x) ? Assets.DisplayActor(x.Id, x.Name) : i))
             : "any " + string.Join(" / ", (s.AnyOfTags ?? []).Select(t => t.Replace("Cook", "").ToLowerInvariant()));
         var md = new MasterDetail<Dish>(
-            d => Rows.Item(Ui.Img(Assets.Icon(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), 36), 36), d.Name, d.Kind),
+            d => Rows.Item(Ui.Img(Assets.Icon(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), 36), 36), Assets.DisplayActor(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), d.Name), d.Kind),
             d =>
             {
                 var actor = Assets.DishActor(d.BaseId ?? d.Id, d.Effect);
-                var s = Ui.StackOf(10, Ui.Img(Assets.Icon(actor, 96), 96), Ui.Text(d.Name, "h3"), Ui.Tag(d.Kind), Ui.GameDesc(Assets.Desc(actor) ?? Assets.Desc(d.Id)));
+                var s = Ui.StackOf(10, Ui.Img(Assets.Icon(actor, 96), 96), Ui.Text(Assets.DisplayActor(actor, d.Name), "h3"), Ui.Tag(d.Kind), Ui.GameDesc(Assets.Desc(actor) ?? Assets.Desc(d.Id)));
                 s.Children.Add(Ui.Text("WAYS TO MAKE IT", "h2"));
                 foreach (var req in d.Requires.Take(8)) s.Children.Add(Ui.Text("• " + string.Join(" + ", req.Slots.Select(Slot)), "small"));
                 if (!string.IsNullOrEmpty(d.Notes)) s.Children.Add(Ui.Text(d.Notes, "muted small"));
                 s.Children.Add(Ui.Text("Effect names (Hasty, Mighty…) come from the ingredients, not the recipe.", "faint"));
                 return s;
             }, 460, () => Ui.Text("Pick a dish to see what goes into it.", "muted"));
-        md.SetItems(data.Dishes.Where(d => q == "" || Ui.Norm(d.Name).Contains(q)).OrderBy(d => d.Name).ToList(), q == "" ? null : _ => true);
+        md.SetItems(data.Dishes.Where(d => q == "" || Ui.Norm(d.Name).Contains(q) || Ui.Norm(Assets.DisplayActor(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), d.Name)).Contains(q)).OrderBy(d => d.Name).ToList(), q == "" ? null : _ => true);
         var search = Rows.SearchBox("Find a recipe…", s => { q = s; Draw(); }, 260, q);
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         g.Children.Add(search);
@@ -94,14 +94,14 @@ public sealed class CookingView : ViewBase
     Control Ingredients()
     {
         var md = new MasterDetail<Ingredient>(
-            i => Rows.Item(Ui.Img(Assets.Icon(i.Id, 36), 36), i.Name, string.Join(" · ", new[] { Pretty(i.Category), i.Effect }.Where(x => !string.IsNullOrEmpty(x))), Ui.Text(i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : "", "mono faint")),
-            i => Ui.StackOf(8, Ui.Img(Assets.Icon(i.Id, 96), 96), Ui.Text(i.Name, "h3"), Ui.Text(Pretty(i.Category), "muted"), Ui.GameDesc(Assets.Desc(i.Id)),
+            i => Rows.Item(Ui.Img(Assets.Icon(i.Id, 36), 36), Assets.DisplayActor(i.Id, i.Name), string.Join(" · ", new[] { Pretty(i.Category), i.Effect }.Where(x => !string.IsNullOrEmpty(x))), Ui.Text(i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : "", "mono faint")),
+            i => Ui.StackOf(8, Ui.Img(Assets.Icon(i.Id, 96), 96), Ui.Text(Assets.DisplayActor(i.Id, i.Name), "h3"), Ui.Text(Pretty(i.Category), "muted"), Ui.GameDesc(Assets.Desc(i.Id)),
                 Ui.Text($"Hearts (raw): {i.Hearts / 4.0:0.##} · sells for {i.SellPrice} rupees" + (i.BuyPrice > 0 ? $" · buy {i.BuyPrice}" : ""), "small"),
                 Ui.Text(i.Effect != null ? $"Effect: {EffectLabel.GetValueOrDefault(i.Effect, i.Effect)} (potency {i.Potency})" : "No effect", "small"),
                 Ui.Text(string.IsNullOrEmpty(i.WhereFound) ? "" : "Where: " + i.WhereFound, "small muted"),
                 Ui.Button("Put in the pot", () => { tab = "pot"; if (pot.Pot.Count < 5) pot.Pot.Add(i.Id); Draw(); }, "small")),
             420, () => Ui.Text("Pick an ingredient.", "muted"));
-        md.SetItems(ings.Where(i => (cat == "" || i.Category == cat) && (q == "" || Ui.Norm(i.Name).Contains(q))).ToList());
+        md.SetItems(ings.Where(i => (cat == "" || i.Category == cat) && (q == "" || Ui.Norm(i.Name).Contains(q) || Ui.Norm(Assets.DisplayActor(i.Id, i.Name)).Contains(q))).ToList());
         var search = Rows.SearchBox("Find an ingredient…", s => { q = s; Draw(); }, 260, q);
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         g.Children.Add(Ui.Row(10, search, CategoryBox()));

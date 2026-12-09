@@ -77,7 +77,7 @@ public static class Ui
 
     public static TextBlock Text(string text, string? classes = null, double? size = null)
     {
-        var t = new TextBlock { Text = text };
+        var t = new TextBlock { Text = L10n.T(text) };
         if (classes != null) foreach (var c in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries)) t.Classes.Add(c);
         if (size != null) t.FontSize = size.Value;
         return t;
@@ -92,7 +92,7 @@ public static class Ui
 
     public static Border Tag(string text, string kind = "")
     {
-        var b = new Border { Child = new TextBlock { Text = text }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+        var b = new Border { Child = new TextBlock { Text = L10n.T(text) }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
         b.Classes.Add("tag");
         if (kind != "") b.Classes.Add(kind);
         return b;
@@ -100,7 +100,7 @@ public static class Ui
 
     public static Button Button(string text, Action onClick, string classes = "")
     {
-        var b = new Button { Content = text };
+        var b = new Button { Content = L10n.T(text) };
         foreach (var c in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries)) b.Classes.Add(c);
         b.Click += (_, _) => onClick();
         return b;
@@ -150,7 +150,7 @@ public static class Ui
             bool save = App.Checks.FromSave(key), on = App.Checks.IsDone(key);
             path.Data = Geometry.Parse(on ? "M11 1.8 19 6.4v9.2L11 20.2 3 15.6V6.4z M7 11.3l2.8 2.7L15.2 8" : "M11 1.8 19 6.4v9.2L11 20.2 3 15.6V6.4z");
             path.Stroke = save ? Brush("Glow") : on ? Brush("Done") : Brush("Faint");
-            ToolTip.SetTip(b, save ? "Done in your save" : on ? "Ticked by hand (click to untick)" : "Not done (click to tick by hand)");
+            ToolTip.SetTip(b, L10n.T(save ? "Done in your save" : on ? "Ticked by hand (click to untick)" : "Not done (click to tick by hand)"));
         }
         Draw();
         b.Click += (_, e) =>
@@ -168,9 +168,9 @@ public static class Ui
     {
         if (t == null) return "";
         var s = (DateTime.UtcNow - t.Value.ToUniversalTime()).TotalSeconds;
-        if (s < 45) return "just now";
-        if (s < 3600) return $"{Math.Round(s / 60)} min ago";
-        if (s < 86400) return $"{Math.Round(s / 3600)} h ago";
+        if (s < 45) return L10n.T("just now");
+        if (s < 3600) return L10n.Chinese ? $"{Math.Round(s / 60)} 分钟前" : $"{Math.Round(s / 60)} min ago";
+        if (s < 86400) return L10n.Chinese ? $"{Math.Round(s / 3600)} 小时前" : $"{Math.Round(s / 3600)} h ago";
         return t.Value.ToLocalTime().ToShortDateString();
     }
 
@@ -178,7 +178,7 @@ public static class Ui
     {
         if (sec == null) return "—";
         var h = (int)(sec / 3600); var m = (int)(sec % 3600 / 60);
-        return h > 0 ? $"{h}h {m:00}m" : $"{m}m";
+        return L10n.Chinese ? (h > 0 ? $"{h}小时{m:00}分" : $"{m}分钟") : (h > 0 ? $"{h}h {m:00}m" : $"{m}m");
     }
 
     /// <summary>Page header: an orange eyebrow over the title, with optional controls on the right.</summary>

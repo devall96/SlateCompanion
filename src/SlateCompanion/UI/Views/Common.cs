@@ -64,7 +64,7 @@ public static class Rows
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         foreach (var (id, label) in items)
         {
-            var b = new Button { Content = label };
+            var b = new Button { Content = L10n.T(label) };
             b.Classes.Add("chip");
             b.Classes.Set("on", id == selected);
             b.Click += (_, _) => { foreach (var c in row.Children.OfType<Button>()) c.Classes.Set("on", c == b); pick(id); };
@@ -79,7 +79,7 @@ public static class Rows
     /// </summary>
     public static TextBox SearchBox(string watermark, Action<string> changed, double width = 260, string initial = "")
     {
-        var box = new TextBox { PlaceholderText = watermark, Width = width, Text = initial };
+        var box = new TextBox { PlaceholderText = L10n.T(watermark), Width = width, Text = initial };
         string last = Ui.Norm(initial);
         Avalonia.Threading.DispatcherTimer? t = null;
         box.TextChanged += (_, _) =>
@@ -97,7 +97,7 @@ public static class Rows
     {
         var s = new StackPanel { Spacing = 4 };
         int i = 1;
-        foreach (var step in steps ?? []) s.Children.Add(Ui.Row(8, Ui.Text($"{i++}.", "muted mono"), new TextBlock { Text = step, TextWrapping = TextWrapping.Wrap, MaxWidth = 340 }));
+        foreach (var step in steps ?? []) s.Children.Add(Ui.Row(8, Ui.Text($"{i++}.", "muted mono"), new TextBlock { Text = L10n.T(step), TextWrapping = TextWrapping.Wrap, MaxWidth = 340 }));
         return s;
     }
 

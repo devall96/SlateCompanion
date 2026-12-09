@@ -78,7 +78,13 @@ public static class GameText
     }
 
     /// <summary>Every label → text in a language pack, from the given message folders (e.g. "ActorType/").</summary>
-    public static Dictionary<string, string> FromPack(string romfs, string lang, params string[] folders)
+    public static Dictionary<string, string> FromPack(string romfs, string lang, params string[] folders) =>
+        ReadPack(romfs, lang, false, folders);
+
+    public static Dictionary<string, string> FromPackQualified(string romfs, string lang, params string[] folders) =>
+        ReadPack(romfs, lang, true, folders);
+
+    static Dictionary<string, string> ReadPack(string romfs, string lang, bool qualified, string[] folders)
     {
         var all = new Dictionary<string, string>(StringComparer.Ordinal);
         var pack = Path.Combine(romfs, "Pack", $"Bootup_{lang}.pack");
@@ -88,7 +94,7 @@ public static class GameText
         if (msgKey == null) return all;
         foreach (var (name, data) in GameAssets.Sarc(outer[msgKey]))
             if (name.EndsWith(".msbt", StringComparison.Ordinal) && folders.Any(f => name.StartsWith(f, StringComparison.Ordinal)))
-                foreach (var (k, v) in Read(data)) all[k] = v;
+                foreach (var (k, v) in Read(data)) all[qualified ? name + "/" + k : k] = v;
         return all;
     }
 

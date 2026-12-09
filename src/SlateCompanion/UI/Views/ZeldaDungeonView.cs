@@ -332,7 +332,7 @@ public static class ZeldaDungeonLinks
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var l in ls)
         {
-            var b = Ui.Button(ls.Length == 1 ? "Read on Zelda Dungeon" : "Zelda Dungeon: " + l.Title, () => ZeldaDungeonView.Open(l.Url), "small ghost");
+            var b = Ui.Button(ls.Length == 1 ? "Read on Zelda Dungeon" : "Zelda Dungeon: " + L10n.T(l.Title), () => ZeldaDungeonView.Open(l.Url), "small ghost");
             b.Margin = new Thickness(0, 0, 8, 6);
             ToolTip.SetTip(b, l.Url);
             row.Children.Add(b);

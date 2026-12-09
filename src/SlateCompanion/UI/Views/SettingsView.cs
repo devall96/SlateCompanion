@@ -15,7 +15,7 @@ public sealed class SettingsView : ViewBase
     readonly StackPanel savesList = new() { Spacing = 8 };
     readonly ContentControl mapBox = new();
     readonly TextBlock liveResult = Ui.Text("", "muted small");
-    readonly TextBox pathBox = new() { PlaceholderText = "…or paste a folder or file path", MinWidth = 360 };
+    readonly TextBox pathBox = new() { PlaceholderText = L10n.T("…or paste a folder or file path"), MinWidth = 360 };
     DispatcherTimer? mapPoll;
     ScrollViewer scroll = null!;
 
@@ -29,9 +29,9 @@ public sealed class SettingsView : ViewBase
             Ui.Text(OperatingSystem.IsWindows() ? "Savage Wind: pick its folder (the one with savagewind.exe). Every save profile in it shows up."
                 : "Savage Wind: pick its AppImage with Choose a save file: its saves (every profile) are found from it.", "faint")), "panel glow");
 
-        var liveOn = new CheckBox { Content = "Show Link's live position", IsChecked = p.Settings.LiveEnabled };
+        var liveOn = new CheckBox { Content = L10n.T("Show Link's live position"), IsChecked = p.Settings.LiveEnabled };
         liveOn.IsCheckedChanged += (_, _) => p.SaveSettings(s => s.LiveEnabled = liveOn.IsChecked == true);
-        var bg = new CheckBox { Content = "Keep it moving while Slate Companion is in the background (a second screen)", IsChecked = p.Settings.LiveInBackground };
+        var bg = new CheckBox { Content = L10n.T("Keep it moving while Slate Companion is in the background (a second screen)"), IsChecked = p.Settings.LiveInBackground };
         bg.IsCheckedChanged += (_, _) => p.SaveSettings(s => s.LiveInBackground = bg.IsChecked == true);
         var port = new NumericUpDown { Value = p.Settings.LivePort, Minimum = 1, Maximum = 65535, Increment = 1, FormatString = "0", Width = 140 };
         port.ValueChanged += (_, _) => p.SaveSettings(s => s.LivePort = (int)(port.Value ?? 7777));
@@ -39,16 +39,16 @@ public sealed class SettingsView : ViewBase
             Ui.Text("Shows where Link is on the map while you play, by asking Savage Wind over its local, read-only connection (this computer only). In Savage Wind Configuration turn on Companion apps; it uses port 7777. Coming soon: this needs a Savage Wind release newer than Alpha 6.", "muted"),
             Ui.Row(10, liveOn, Ui.Text("Port", "muted"), port, Ui.Button("Test", async () =>
             {
-                liveResult.Text = "Asking Savage Wind…";
+                liveResult.Text = L10n.T("Asking Savage Wind…");
                 var r = await Task.Run(() => LiveLink.QueryAsync(p.Settings.LivePort, CancellationToken.None));
                 liveResult.Text = r["connected"]?.GetValue<bool>() == true && r["x"] != null
-                    ? $"Connected. Link is at x {r["x"]!.GetValue<double>():0}, y {r["y"]!.GetValue<double>():0}, z {r["z"]!.GetValue<double>():0}."
-                    : "Not connected: " + (r["error"]?.GetValue<string>() ?? "no answer");
+                    ? (L10n.Chinese ? $"已连接。林克位置 x {r["x"]!.GetValue<double>():0}，y {r["y"]!.GetValue<double>():0}，z {r["z"]!.GetValue<double>():0}。" : $"Connected. Link is at x {r["x"]!.GetValue<double>():0}, y {r["y"]!.GetValue<double>():0}, z {r["z"]!.GetValue<double>():0}.")
+                    : L10n.T("Not connected: " + (r["error"]?.GetValue<string>() ?? "no answer"));
             }, "small")), bg, liveResult));
 
 
         var page = Ui.Stack(16, Ui.Header("Saves & settings"),
-            Ui.Panel(GamesPanel(), "panel"),
+            Ui.Panel(Ui.Stack(10, GamesPanel(), InterfaceLanguage()), "panel"),
             new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Children = { add, Wrap(live, 1) } },
             Ui.Panel(mapBox, "panel"),
             Ui.Panel(LauncherPanel(), "panel"),
@@ -63,16 +63,28 @@ public sealed class SettingsView : ViewBase
         static Control Wrap(Control c, int col) { Grid.SetColumn(c, col); return c; }
     }
 
+    static Control InterfaceLanguage()
+    {
+        var picker = new ComboBox { ItemsSource = new[] { "简体中文", "English" }, SelectedIndex = App.Progress.Settings.UiLanguage == "en" ? 1 : 0, MinWidth = 150 };
+        var status = Ui.Text("Restart Slate Companion to apply the interface language.", "faint small");
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (picker.SelectedIndex < 0) return;
+            App.Progress.SaveSettings(s => s.UiLanguage = picker.SelectedIndex == 1 ? "en" : "zh-CN");
+        };
+        return Ui.Stack(4, Ui.Row(10, Ui.Text("Interface language", "h3"), picker), status);
+    }
+
     /// <summary>The optional Savage Wind launcher (the Play screen).</summary>
     static Control LauncherPanel()
     {
-        var on = new ToggleSwitch { IsChecked = App.Progress.Settings.UseLauncher, OnContent = "Shown", OffContent = "Hidden" };
+        var on = new ToggleSwitch { IsChecked = App.Progress.Settings.UseLauncher, OnContent = L10n.T("Shown"), OffContent = L10n.T("Hidden") };
         on.IsCheckedChanged += (_, _) => { App.Progress.SaveSettings(s => s.UseLauncher = on.IsChecked == true); App.Main.ShowLauncher(on.IsChecked == true); };
-        var minimize = new CheckBox { Content = "Minimize Slate Companion when the game starts (it then sleeps; the map's live position pauses)", IsChecked = App.Progress.Settings.MinimizeOnPlay };
+        var minimize = new CheckBox { Content = L10n.T("Minimize Slate Companion when the game starts (it then sleeps; the map's live position pauses)"), IsChecked = App.Progress.Settings.MinimizeOnPlay };
         minimize.IsCheckedChanged += (_, _) => App.Progress.SaveSettings(s => s.MinimizeOnPlay = minimize.IsChecked == true);
         var t = Ui.Text("The Play screen: starts Savage Wind (with Clear Skies if you use it) and lists your copies of it. Savage Wind opens as it always does, and Slate Companion never installs, updates or changes it. Hidden, Slate Companion never starts Savage Wind.", "muted small");
         t.TextWrapping = TextWrapping.Wrap;
-        var gpu = new CheckBox { Content = "Draw with the graphics card (faster map; off: software drawing). Takes effect the next time Slate Companion starts.", IsChecked = App.Progress.Settings.GpuDrawing };
+        var gpu = new CheckBox { Content = L10n.T("Draw with the graphics card (faster map; off: software drawing). Takes effect the next time Slate Companion starts."), IsChecked = App.Progress.Settings.GpuDrawing };
         gpu.IsCheckedChanged += (_, _) => App.Progress.SaveSettings(s => s.GpuDrawing = gpu.IsChecked == true);
         var stack = Ui.Stack(8, Ui.Text("SAVAGE WIND LAUNCHER", "h2"), t, on, minimize, Ui.Text("DRAWING", "h2"), gpu);
         if (DesktopEntries.Supported)
@@ -93,17 +105,17 @@ public sealed class SettingsView : ViewBase
     static Control UpdatesPanel()
     {
         var status = Ui.Text(Updater.Installed ? "" : "Updates work in the installed app (Setup or AppImage). This copy isn't installed.", "muted small");
-        var check = new Button { Content = "Check for updates" };
-        var update = new Button { Content = "Update and restart", IsVisible = false };
+        var check = new Button { Content = L10n.T("Check for updates") };
+        var update = new Button { Content = L10n.T("Update and restart"), IsVisible = false };
         update.Classes.Add("primary");
         check.IsEnabled = Updater.Installed;
         check.Click += async (_, _) =>
         {
-            check.IsEnabled = false; status.Text = "Checking GitHub…";
+            check.IsEnabled = false; status.Text = L10n.T("Checking GitHub…");
             try
             {
                 var v = await Updater.CheckAsync();
-                status.Text = v == null ? "You have the newest version." : $"Version {v} is available.";
+                status.Text = v == null ? L10n.T("You have the newest version.") : (L10n.Chinese ? $"新版本 {v} 可用。" : $"Version {v} is available.");
                 update.IsVisible = v != null;
             }
             catch (Exception e) { status.Text = "Couldn't check: " + e.Message; }
@@ -115,7 +127,7 @@ public sealed class SettingsView : ViewBase
             try { await Updater.DownloadAndRestartAsync(p => Dispatcher.UIThread.Post(() => status.Text = $"Downloading… {p}%")); }
             catch (Exception e) { status.Text = "Update failed: " + e.Message; update.IsEnabled = check.IsEnabled = true; ErrorWindow.Show("Update failed", "The new version couldn't be installed. Your current version still works.", e); }
         };
-        var auto = new CheckBox { Content = "Check for a new version when Slate Companion opens", IsChecked = App.Progress.Settings.CheckUpdatesOnStart, IsEnabled = Updater.Installed };
+        var auto = new CheckBox { Content = L10n.T("Check for a new version when Slate Companion opens"), IsChecked = App.Progress.Settings.CheckUpdatesOnStart, IsEnabled = Updater.Installed };
         auto.IsCheckedChanged += (_, _) => App.Progress.SaveSettings(s => { s.CheckUpdatesOnStart = auto.IsChecked == true; s.SkippedVersion = null; });
         return Ui.Stack(8, Ui.Text("UPDATES", "h2"), Ui.Text($"Slate Companion {Updater.Version}. One small request to GitHub; nothing is downloaded until you press Update.", "muted small"),
             auto, Ui.Row(10, check, update), status,
@@ -209,7 +221,7 @@ public sealed class SettingsView : ViewBase
             lang.SelectionChanged += (_, _) => { if (lang.SelectedItem is string l) App.Progress.SaveSettings(x => x.GameLanguage = l); };
             s.Children.Add(Ui.Row(10, build, Ui.Text("Text language", "muted small"), lang, Ui.Button("Choose game files…", async () =>
             {
-                var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your extracted game files (romfs) or a Savage Wind folder" });
+                var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your extracted game files (romfs) or a Savage Wind folder") });
                 var path = picked.FirstOrDefault()?.TryGetLocalPath();
                 if (path != null) StartBuild(path);
             }, "ghost")));
@@ -228,6 +240,8 @@ public sealed class SettingsView : ViewBase
         try
         {
             var meta = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(App.MapBuilder.Folder, "meta.json"))).RootElement;
+            if (L10n.Chinese)
+                return $"{meta.GetProperty("built").GetDateTime().ToLocalTime():g} · {meta.GetProperty("bytes").GetInt64() / 1048576} MB 地图 · {meta.GetProperty("icons").GetArrayLength()} 个地图图标" + (meta.TryGetProperty("items", out var item) ? $" · {item.GetInt32()} 张物品图片 · {meta.GetProperty("pictures").GetInt32()} 张照片 · {meta.GetProperty("texts").GetInt32()} 条文本（{meta.GetProperty("language").GetString()}）" : "");
             return $"{meta.GetProperty("built").GetDateTime().ToLocalTime():g} · {meta.GetProperty("bytes").GetInt64() / 1048576} MB map · {meta.GetProperty("icons").GetArrayLength()} map icons" + (meta.TryGetProperty("items", out var it) ? $" · {it.GetInt32()} item pictures · {meta.GetProperty("pictures").GetInt32()} photos · {meta.GetProperty("texts").GetInt32()} texts ({meta.GetProperty("language").GetString()})" : "");
         }
         catch (Exception) { return ""; }
@@ -244,7 +258,7 @@ public sealed class SettingsView : ViewBase
 
     async void PickFolder()
     {
-        var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose a Breath of the Wild save folder or a Savage Wind folder" });
+        var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose a Breath of the Wild save folder or a Savage Wind folder") });
         Add(picked.FirstOrDefault()?.TryGetLocalPath());
     }
 
@@ -252,7 +266,7 @@ public sealed class SettingsView : ViewBase
     {
         var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose game_data.sav or a .zip of a save",
+            Title = L10n.T("Choose game_data.sav or a .zip of a save"),
             FileTypeFilter = [new FilePickerFileType("Breath of the Wild saves") { Patterns = ["*.sav", "*.zip", "*.AppImage"] }, FilePickerFileTypes.All],
         });
         Add(picked.FirstOrDefault()?.TryGetLocalPath());

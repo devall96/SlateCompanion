@@ -52,7 +52,7 @@ public sealed class CookingPot
     public ComboBox CategoryBox()
     {
         var raw = ings.Select(i => i.Category).Distinct().OrderBy(c => c).ToList();
-        var box = new ComboBox { ItemsSource = new[] { "All" }.Concat(raw.Select(Pretty)).ToList(), SelectedIndex = Category == "" ? 0 : raw.IndexOf(Category) + 1, MinWidth = 150 };
+        var box = new ComboBox { ItemsSource = new[] { "All" }.Concat(raw.Select(Pretty)).Select(L10n.T).ToList(), SelectedIndex = Category == "" ? 0 : raw.IndexOf(Category) + 1, MinWidth = 150 };
         box.SelectionChanged += (_, _) => { Category = box.SelectedIndex <= 0 ? "" : raw[box.SelectedIndex - 1]; redraw(); };
         return box;
     }
@@ -66,7 +66,7 @@ public sealed class CookingPot
 
     public Control View()
     {
-        var bm = new CheckBox { Content = "Blood Moon", IsChecked = BloodMoon };
+        var bm = new CheckBox { Content = L10n.T("Blood Moon"), IsChecked = BloodMoon };
         bm.IsCheckedChanged += (_, _) => { BloodMoon = bm.IsChecked == true; redraw(); };
         var left = Ui.Stack(12, Ui.Text("POT", "h2"), PotView(), Ui.Row(10, Ui.Button("Empty the pot", () => { Pot.Clear(); redraw(); }, "small"), bm), Result());
 
@@ -74,17 +74,17 @@ public sealed class CookingPot
         var tools = Ui.Row(10, search, CategoryBox());
         if (src.Carried("") != null)
         {
-            var mine = new CheckBox { Content = "Only what I carry", IsChecked = OnlyCarried };
+            var mine = new CheckBox { Content = L10n.T("Only what I carry"), IsChecked = OnlyCarried };
             mine.IsCheckedChanged += (_, _) => { OnlyCarried = mine.IsChecked == true; redraw(); };
             tools.Children.Add(mine);
         }
         var grid = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (var i in ings.Where(i => (Category == "" || i.Category == Category) && (Query == "" || Ui.Norm(i.Name).Contains(Query))))
+        foreach (var i in ings.Where(i => (Category == "" || i.Category == Category) && (Query == "" || L10n.Matches(i.Name, Query) || Ui.Norm(Assets.DisplayActor(i.Id, i.Name)).Contains(Query))))
         {
             var have = src.Carried(i.Id);
             if (OnlyCarried && have is not > 0) continue;
             var sub = string.Join(" · ", new[] { i.Effect is { } e ? src.EffectLabel(e).Split(' ')[0] : null, i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : null, have > 0 ? $"×{have}" : null }.Where(x => x != null));
-            var label = Ui.Stack(0, Ui.Text(i.Name, "small"), Ui.Text(sub.Length > 0 ? sub : Pretty(i.Category), "faint"));
+            var label = Ui.Stack(0, Ui.Text(Assets.DisplayActor(i.Id, i.Name), "small"), Ui.Text(sub.Length > 0 ? sub : Pretty(i.Category), "faint"));
             var pic = Ui.Img(src.Icon(i.Id, 32), 32);
             var b = new Button
             {
@@ -134,9 +134,9 @@ public sealed class CookingPot
             double cx = W / 2 - Math.Cos(a) * 120, cy = 92 - Math.Sin(a) * 48;
             var ing = src.Data.IngredientById[Pot[i]];
             Control face = src.Icon(Pot[i], 64) is { } icon ? new Image { Source = icon, Width = 58, Height = 58, Clip = new EllipseGeometry(new Rect(0, 0, 58, 58)) }
-                : new TextBlock { Text = ing.Name, FontSize = 11, TextWrapping = TextWrapping.Wrap, Width = 58, TextAlignment = TextAlignment.Center };
+                : new TextBlock { Text = Assets.DisplayActor(ing.Id, ing.Name), FontSize = 11, TextWrapping = TextWrapping.Wrap, Width = 58, TextAlignment = TextAlignment.Center };
             var b = new Button { Content = face, Padding = new Thickness(2), Background = new SolidColorBrush(Look.Parse("#B0071116")), BorderBrush = Ui.Brush("Glow"), CornerRadius = new CornerRadius(30), Width = 66, Height = 66 };
-            ToolTip.SetTip(b, ing.Name + " (click to take it out)");
+            ToolTip.SetTip(b, Assets.DisplayActor(ing.Id, ing.Name) + (L10n.Chinese ? "（点击取出）" : " (click to take it out)"));
             b.Click += (_, _) => { Pot.RemoveAt(idx); redraw(); };
             Canvas.SetLeft(b, cx - 33); Canvas.SetTop(b, cy - 33);
             canvas.Children.Add(b);
@@ -154,7 +154,7 @@ public sealed class CookingPot
         CookResult r;
         try { r = CookingSimulator.Cook(Pot, src.Data, BloodMoon); }
         catch (ArgumentException e) { return Ui.Text(e.Message, "muted"); }
-        var dish = Ui.Text(r.Name); dish.FontSize = 22; dish.FontWeight = FontWeight.SemiBold; dish.Foreground = Ui.Brush("Glow2");
+        var dish = Ui.Text(Assets.DisplayActor(src.DishActor(r.RecipeId, r.Effect), r.Name)); dish.FontSize = 22; dish.FontWeight = FontWeight.SemiBold; dish.Foreground = Ui.Brush("Glow2");
         var actor = src.DishActor(r.RecipeId, r.Effect);
         var pic = Ui.Img(src.Icon(actor, 72), 72);
         var s = Ui.Stack(8, Ui.Text("RESULT", "eyebrow"), pic != null ? Ui.Row(12, pic, dish) : dish);

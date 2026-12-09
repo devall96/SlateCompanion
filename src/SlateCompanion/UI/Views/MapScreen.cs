@@ -54,10 +54,10 @@ public sealed class MapScreen : ViewBase
     readonly StackPanel details = new() { Spacing = 6 };
     readonly TextBlock liveInfo = Ui.Text("Live position: waiting for Savage Wind", "muted small");
     readonly TextBlock savedInfo = Ui.Text("No save position yet.", "muted small");
-    readonly CheckBox follow = new() { Content = "Follow Link" };
-    readonly CheckBox hideDone = new() { Content = "Hide what's done" };
-    readonly CheckBox viewCone = new() { Content = "Show where the camera looks" };
-    readonly CheckBox dayNight = new() { Content = "Day and night on the map" };
+    readonly CheckBox follow = new() { Content = L10n.T("Follow Link") };
+    readonly CheckBox hideDone = new() { Content = L10n.T("Hide what's done") };
+    readonly CheckBox viewCone = new() { Content = L10n.T("Show where the camera looks") };
+    readonly CheckBox dayNight = new() { Content = L10n.T("Day and night on the map") };
     readonly Dictionary<string, List<MapItem>> byLayer = [];
     // The id is kept here, not on RaceLine, so MapCanvas stays a dumb view. Rebuilt into canvas.RaceLines on each restyle.
     readonly List<(string id, RaceLine line)> raceLines = [];
@@ -204,7 +204,7 @@ public sealed class MapScreen : ViewBase
         }
         if (App.Progress.Position is { } p)
             canvas.Saved = new MapItem { X = p[0], Z = p[2], Id = "saved", Shape = MarkShape.Ring, Size = 22, Fill = Ui.Brush("Orange") };
-        savedInfo.Text = App.Progress.Position is { } q ? $"Saved at x {q[0]:0}, z {q[2]:0}" : "No save position yet.";
+        savedInfo.Text = App.Progress.Position is { } q ? (L10n.Chinese ? $"存档位置 x {q[0]:0}，z {q[2]:0}" : $"Saved at x {q[0]:0}, z {q[2]:0}") : L10n.T("No save position yet.");
         DrawLayerList();
         canvas.Redraw();
     }
@@ -279,10 +279,9 @@ public sealed class MapScreen : ViewBase
                 {
                     string key = KeyOf(it);
                     // memory spots: the photo from the Sheikah Slate album, and the memory's name
-                    var memory = m.Type == "memory" ? App.Data.Flags.Memories.FirstOrDefault(x => x.Flag == m.Flag) : null;
                     if (m.Type == "memory" && m.Id.StartsWith("Memory_Demo") && int.TryParse(m.Id.AsSpan(11, 3), out var demo)
                         && Ui.Picture(Assets.Album(demo - 126, 264), 264) is { } photo) details.Children.Add(photo);
-                    details.Children.Add(Ui.Text(memory?.Name ?? m.Name, "h3"));
+                    details.Children.Add(Ui.Text(Assets.DisplayMarker(m), "h3"));
                     details.Children.Add(Ui.Text(GameData.PlaceLabel(m.Type), "muted small"));
                     if (m.Notes != null && m.Type != "memory") details.Children.Add(Ui.Text(m.Notes, "small"));  // (memory notes are internal ids)
                     details.Children.Add(Ui.Text($"x {m.X:0} · y {m.Y:0} · z {m.Z:0}", "faint mono"));
@@ -377,7 +376,7 @@ public sealed class MapScreen : ViewBase
     void RestartLive()
     {
         liveTimer?.Stop();
-        if (!App.Progress.Settings.LiveEnabled) { liveInfo.Text = "Live position: off (Saves & settings)"; canvas.Live = null; canvas.Hour = null; clockBox.IsVisible = false; return; }
+        if (!App.Progress.Settings.LiveEnabled) { liveInfo.Text = L10n.T("Live position: off (Saves & settings)"); canvas.Live = null; canvas.Hour = null; clockBox.IsVisible = false; return; }
         liveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
         liveTimer.Tick += async (_, _) => await PollLive();
         liveTimer.Start();
@@ -418,7 +417,7 @@ public sealed class MapScreen : ViewBase
                     canvas.Hour = tint;
                     if (follow.IsChecked == true) canvas.SetView(x, z); else canvas.Redraw();
                 }
-                liveInfo.Text = $"● Live  x {x:0} · z {z:0}" + (hour is double h ? $" · {Clock(h)}" : "");
+                liveInfo.Text = (L10n.Chinese ? $"● 实时位置  x {x:0} · z {z:0}" : $"● Live  x {x:0} · z {z:0}") + (hour is double h ? $" · {Clock(h)}" : "");
                 clockBox.IsVisible = hour != null;
                 if (hour is double hh) clock.Text = $"{Clock(hh)}  {PartOfDay(hh)}";
                 liveInfo.Foreground = Ui.Brush("Glow");
@@ -427,7 +426,7 @@ public sealed class MapScreen : ViewBase
             {
                 if (canvas.Live != null || canvas.Hour != null) { canvas.Live = null; canvas.Hour = null; canvas.Redraw(); }
                 clockBox.IsVisible = false;
-                liveInfo.Text = "Live: " + (r["error"]?.GetValue<string>() ?? "waiting for Savage Wind");
+                liveInfo.Text = (L10n.Chinese ? "实时位置：" : "Live: ") + L10n.T(r["error"]?.GetValue<string>() ?? "waiting for Savage Wind");
                 liveInfo.Foreground = Ui.Brush("Muted");
             }
         }

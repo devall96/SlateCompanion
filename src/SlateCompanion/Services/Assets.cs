@@ -12,6 +12,8 @@ namespace SlateCompanion;
 public static class Assets
 {
     static Dictionary<string, string>? text;
+    static Dictionary<string, string>? englishText, chineseText, officialNames;
+    static readonly Lock languageLock = new();
     static Dictionary<string, string>? compendiumIndex, armorIndex;
     static readonly Dictionary<(string, int), Bitmap?> bitmaps = [];
     static readonly LinkedList<(string, int)> recent = new();
@@ -22,7 +24,7 @@ public static class Assets
     /// <summary>Forget what was loaded (the game files were built again). Bitmaps aren't disposed: see <see cref="UI.Icons.Reset"/>.</summary>
     public static void Reset()
     {
-        text = null; compendiumIndex = null; armorIndex = null; armorStars = null;
+        text = null; lock (languageLock) { englishText = null; chineseText = null; officialNames = null; } compendiumIndex = null; armorIndex = null; armorStars = null;
         bitmaps.Clear(); recent.Clear();
     }
 
@@ -32,6 +34,109 @@ public static class Assets
         try { text = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Folder, "text.json"))) ?? []; }
         catch (Exception e) when (e is IOException or JsonException) { text = []; }
         return text;
+    }
+
+    // The bundled reference data is English. Match by the original English labels even when
+    // the player's selected game-text pack is CNzh; display the Chinese label separately.
+    static Dictionary<string, string> ReadLanguage(string language)
+    {
+        try
+        {
+            var romfs = MapBuilder.GameRomfs();
+            if (romfs != null)
+                return GameText.FromPack(romfs, language, "ActorType/", "QuestMsg/", "StaticMsg/LocationMarker", "Tips/");
+        }
+        catch (Exception e) { Log.Warn("Could not read localization pack " + language + ": " + e.Message); }
+        return [];
+    }
+
+    static Dictionary<string, string> EnglishTexts()
+    {
+        lock (languageLock)
+        {
+            if (englishText != null) return englishText;
+            englishText = ReadLanguage("USen");
+            if (englishText.Count == 0) englishText = ReadLanguage("EUen");
+            if (englishText.Count == 0) englishText = Texts();
+            return englishText;
+        }
+    }
+
+    static Dictionary<string, string> ChineseTexts()
+    {
+        lock (languageLock)
+        {
+            if (chineseText != null) return chineseText;
+            chineseText = ReadLanguage("CNzh");
+            if (chineseText.Count == 0)
+            {
+                // Older asset caches already contain the official selected language; never assume it is CNzh.
+                try
+                {
+                    using var meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "meta.json")));
+                    if (meta.RootElement.TryGetProperty("language", out var l) && l.GetString() == "CNzh") chineseText = Texts();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+            }
+            return chineseText;
+        }
+    }
+
+    static Dictionary<string, string> QualifiedLanguage(string language)
+    {
+        try
+        {
+            var romfs = MapBuilder.GameRomfs();
+            if (romfs != null) return GameText.FromPackQualified(romfs, language, "ActorType/", "QuestMsg/", "StaticMsg/");
+        }
+        catch (Exception e) { Log.Warn("Could not read qualified localization pack " + language + ": " + e.Message); }
+        return [];
+    }
+
+    public static string OfficialName(string name)
+    {
+        if (!On || !UI.L10n.Chinese || UI.Look.Totk || string.IsNullOrWhiteSpace(name) || name.Length > 100) return name;
+        lock (languageLock)
+        {
+            if (officialNames == null)
+            {
+                // Only exact, unambiguous name matches. A short English label may refer to several actors.
+                // In that case do not guess; keep the original rather than displaying the wrong official name.
+                var en = QualifiedLanguage("USen");
+                if (en.Count == 0) en = QualifiedLanguage("EUen");
+                var zh = QualifiedLanguage("CNzh");
+                if (en.Count == 0 || zh.Count == 0) { en = EnglishTexts(); zh = ChineseTexts(); }
+                officialNames = en.Where(kv => kv.Value.Length is > 0 and <= 100 && !kv.Value.Contains('\n') && zh.TryGetValue(kv.Key, out var cn) && !string.IsNullOrWhiteSpace(cn))
+                    .GroupBy(kv => UI.Ui.Norm(kv.Value))
+                    .Where(g => g.Key.Length > 0 && g.Select(kv => zh[kv.Key]).Distinct().Count() == 1)
+                    .ToDictionary(g => g.Key, g => zh[g.First().Key]);
+            }
+            return officialNames.GetValueOrDefault(UI.Ui.Norm(name), name);
+        }
+    }
+
+    public static string DisplayActor(string? actor, string fallback)
+    {
+        if (!On || !UI.L10n.Chinese || UI.Look.Totk) return fallback;
+        var zh = ChineseTexts();
+        return actor != null ? zh.GetValueOrDefault(actor + "_Name") ?? zh.GetValueOrDefault(actor + "_BaseName") ?? OfficialName(fallback) : OfficialName(fallback);
+    }
+
+    public static string DisplayQuest(string id, string fallback) => On && UI.L10n.Chinese && !UI.Look.Totk
+        ? ChineseTexts().GetValueOrDefault($"QL_{id}_Name") ?? OfficialName(fallback) : fallback;
+
+    public static string DisplayMarker(Marker marker)
+    {
+        if (marker.Type == "memory" && App.Data.Flags.Memories.FirstOrDefault(x => x.Flag == marker.Flag) is { } memory)
+            return OfficialName(memory.Name);
+        if (!On || !UI.L10n.Chinese || UI.Look.Totk) return marker.Name;
+        var zh = ChineseTexts();
+        // The location-marker table commonly uses the internal location ID as its label.
+        // Require the English value to agree with the reference name before using a direct ID.
+        var en = EnglishTexts();
+        foreach (var id in new[] { marker.Id, "Location_" + marker.Id, marker.Id + "_Name" })
+            if (en.TryGetValue(id, out var n) && UI.Ui.Norm(n) == UI.Ui.Norm(marker.Name) && zh.TryGetValue(id, out var cn)) return cn;
+        return OfficialName(marker.Name);
     }
 
     public static string? Text(string label) => On && Texts().TryGetValue(label, out var t) && t.Length > 0 ? t : null;
@@ -94,7 +199,9 @@ public static class Assets
                 foreach (var f in Directory.GetFiles(dir, "*.jpg").OrderBy(f => f))
                 {
                     var actor = Path.GetFileNameWithoutExtension(f);
-                    if (Name(actor) is string n) compendiumIndex.TryAdd(UI.Ui.Norm(n), actor);
+                    var english = EnglishTexts();
+                    var n = english.GetValueOrDefault(actor + "_Name") ?? english.GetValueOrDefault(actor + "_BaseName") ?? Name(actor);
+                    if (n != null) compendiumIndex.TryAdd(UI.Ui.Norm(n), actor);
                 }
         }
         return compendiumIndex.GetValueOrDefault(UI.Ui.Norm(e.Name));
@@ -110,7 +217,7 @@ public static class Assets
             // none (the game draws those icons from their 3D models), so it still gets its actor for the game's text.
             armorIndex = [];
             var withIcon = new Dictionary<string, string>();
-            foreach (var (k, v) in Texts().OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            foreach (var (k, v) in EnglishTexts().OrderBy(kv => kv.Key, StringComparer.Ordinal))
                 if (k.StartsWith("Armor_", StringComparison.Ordinal) && k.EndsWith("_Name", StringComparison.Ordinal))
                 {
                     var actor = k[..^5];
