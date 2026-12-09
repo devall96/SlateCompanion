@@ -39,7 +39,7 @@ public sealed class ErrorWindow : Window
         {
             var box = new TextBox { Text = Log.Scrub(details), IsReadOnly = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, DejaVu Sans Mono, monospace"), FontSize = 11, MaxHeight = 220, AcceptsReturn = true };
             ScrollViewer.SetHorizontalScrollBarVisibility(box, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
-            body.Children.Add(new Expander { Header = "Technical details", Content = box, HorizontalAlignment = HorizontalAlignment.Stretch });
+            body.Children.Add(new Expander { Header = L10n.T("Technical details"), Content = box, HorizontalAlignment = HorizontalAlignment.Stretch });
         }
         if (crashFile != null) body.Children.Add(Ui.Text("A crash report was saved: " + Ui.ShortPath(crashFile), "faint small"));
 

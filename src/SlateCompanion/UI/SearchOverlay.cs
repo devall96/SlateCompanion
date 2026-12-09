@@ -13,7 +13,7 @@ public sealed record SearchHit(string Kind, string Name, string Sub, string View
 public sealed class SearchOverlay : Border
 {
     readonly Action<string, object?> go;
-    readonly TextBox box = new() { PlaceholderText = "Search shrines, quests, recipes, materials, armor…", FontSize = 16, BorderThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0) };
+    readonly TextBox box = new() { PlaceholderText = L10n.T("Search shrines, quests, recipes, materials, armor…"), FontSize = 16, BorderThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0) };
     readonly ListBox results = new() { MaxHeight = 460, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
     List<SearchHit>? index;
 
@@ -92,18 +92,24 @@ public sealed class SearchOverlay : Border
         if (Look.Totk) return TotkViews.TotkScreens.SearchIndex();
         var d = App.Data;
         var list = new List<SearchHit>();
-        void Add(string kind, string name, string sub, string view, object? arg) => list.Add(new SearchHit(kind, name, sub, view, arg, Ui.Norm(name)));
+        void Add(string kind, string name, string sub, string view, object? arg, string? translated = null)
+        {
+            var shown = translated ?? L10n.T(name);
+            var norm = Ui.Norm(name);
+            if (shown != name) norm += " " + Ui.Norm(shown);
+            list.Add(new SearchHit(L10n.T(kind), shown, L10n.T(sub), view, arg, norm));
+        }
         foreach (var m in d.Markers)
-            if (m.Type is "shrine" or "shrine_dlc") Add("Shrine", m.Name, m.Type == "shrine_dlc" ? "DLC" : "", "shrines", m.Id);
-            else Add(GameData.PlaceLabel(m.Type), m.Name, "", "map", m.Id);
+            if (m.Type is "shrine" or "shrine_dlc") Add("Shrine", m.Name, m.Type == "shrine_dlc" ? "DLC" : "", "shrines", m.Id, Assets.DisplayMarker(m));
+            else Add(GameData.PlaceLabel(m.Type), m.Type == "memory" ? d.Flags.Memories.FirstOrDefault(x => x.Flag == m.Flag)?.Name ?? m.Name : m.Name, "", "map", m.Id, Assets.DisplayMarker(m));
         foreach (var (group, label) in new[] { ("mainQuests", "Main quest"), ("sideQuests", "Side quest"), ("shrineQuests", "Shrine quest") })
             foreach (var q in group switch { "mainQuests" => d.Flags.MainQuests, "sideQuests" => d.Flags.SideQuests, _ => d.Flags.ShrineQuests })
-                Add(label, q.Name, q.Location ?? q.Giver ?? "", "quests", (group, q.Id));
+                Add(label, q.Name, q.Location ?? q.Giver ?? "", "quests", (group, q.Id), Assets.DisplayQuest(q.Id, q.Name));
         foreach (var c in d.Walkthrough.Chapters) Add("Walkthrough", c.Title, "", "quests", ("walkthrough", c.Id));
-        foreach (var i in d.Cooking.Ingredients.Where(i => i.VariantOf == null)) Add("Ingredient", i.Name, i.Effect ?? "", "cooking", ("ingredient", i.Id));
-        foreach (var r in d.Cooking.Dishes) Add("Recipe", r.Name, r.Kind, "cooking", ("recipe", r.Id));
-        foreach (var c in d.Compendium) Add("Compendium", GameData.TitleCase(c.Name), c.Category, "compendium", c.Id);
-        foreach (var a in d.Armor.Armor) Add("Armor", a.Name, a.Set ?? "", "armor", a.Id);
+        foreach (var i in d.Cooking.Ingredients.Where(i => i.VariantOf == null)) Add("Ingredient", i.Name, i.Effect ?? "", "cooking", ("ingredient", i.Id), Assets.DisplayActor(i.Id, i.Name));
+        foreach (var r in d.Cooking.Dishes) Add("Recipe", r.Name, r.Kind, "cooking", ("recipe", r.Id), Assets.DisplayActor(Assets.DishActor(r.BaseId ?? r.Id, r.Effect), r.Name));
+        foreach (var c in d.Compendium) Add("Compendium", GameData.TitleCase(c.Name), c.Category, "compendium", c.Id, Assets.DisplayActor(Assets.CompendiumActor(c), c.Name));
+        foreach (var a in d.Armor.Armor) Add("Armor", a.Name, a.Set ?? "", "armor", a.Id, Assets.DisplayActor(Assets.ArmorActor(a), a.Name));
         foreach (var t in d.Tips.Sections) Add("Guide", t.Title, "", "guides", t.Id);
         return list;
     }

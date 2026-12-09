@@ -6,7 +6,10 @@ namespace SlateCompanion.UI.Views;
 
 // ---------------------------------------------------------------------------------------------- quests
 
-public sealed record QuestRow(string Key, string Title, string Meta, string? Reward, string? Notes, string[]? Steps, bool HasFlag, bool Dlc, string[]? Tips, string[]? Body);
+public sealed record QuestRow(string Key, string Title, string Meta, string? Reward, string? Notes, string[]? Steps, bool HasFlag, bool Dlc, string[]? Tips, string[]? Body)
+{
+    public string DisplayTitle => Key.StartsWith("chapter:") ? L10n.T(Title) : Assets.DisplayQuest(Key[(Key.IndexOf(':') + 1)..], Title);
+}
 
 public sealed class QuestsView : ViewBase
 {
@@ -18,10 +21,10 @@ public sealed class QuestsView : ViewBase
     protected override Control Build()
     {
         md = new MasterDetail<QuestRow>(
-            r => Rows.Item(Ui.Check(r.Key, Refresh), r.Title, r.Meta, r.Reward != null ? Ui.Tag(r.Reward, "orange") : r.Dlc ? Ui.Tag("DLC", "orange") : null, App.Progress.IsDone(r.Key)),
+            r => Rows.Item(Ui.Check(r.Key, Refresh), r.DisplayTitle, r.Meta, r.Reward != null ? Ui.Tag(r.Reward, "orange") : r.Dlc ? Ui.Tag("DLC", "orange") : null, App.Progress.IsDone(r.Key)),
             Detail, 440, () => Ui.Text("Pick a quest or chapter to see its steps.", "muted"));
         // the walkthrough follows the save: switching it on ticks every step and chapter the save has already done
-        track = new ToggleSwitch { IsChecked = App.Progress.Settings.TrackWalkthrough, OnContent = "Tick from my save", OffContent = "Tick from my save", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        track = new ToggleSwitch { IsChecked = App.Progress.Settings.TrackWalkthrough, OnContent = L10n.T("Tick from my save"), OffContent = L10n.T("Tick from my save"), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         ToolTip.SetTip(track, "Walkthrough steps and chapters tick themselves from your save. Ticks you made by hand stay either way.");
         track.IsCheckedChanged += (_, _) =>
         {
@@ -45,7 +48,7 @@ public sealed class QuestsView : ViewBase
 
     static Control Detail(QuestRow r)
     {
-        var s = Ui.Stack(10, Ui.Text(r.Title, "h3"));
+        var s = Ui.Stack(10, Ui.Text(r.DisplayTitle, "h3"));
         if (!string.IsNullOrEmpty(r.Meta)) s.Children.Add(Ui.Text(r.Meta, "muted small"));
         if (ZeldaDungeonLinks.Buttons(r.Key) is { } zd) s.Children.Add(zd);
         if (!r.Key.StartsWith("chapter:"))
@@ -75,7 +78,7 @@ public sealed class QuestsView : ViewBase
         for (int i = 0; i < steps.Length; i++)
         {
             var key = $"{chapterKey}:{i}";
-            var text = new TextBlock { Text = steps[i], TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 330 };
+            var text = new TextBlock { Text = L10n.T(steps[i]), TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 330 };
             var col = Ui.Stack(2, text);
             if (following && track is { } t && i < t.Length && t[i] is { Length: > 0 } && !App.Progress.IsDone(key))
                 col.Children.Add(Ui.Text("Ticks itself from your save", "faint small"));
@@ -111,12 +114,12 @@ public sealed class QuestsView : ViewBase
         else
         {
             var list = group switch { "mainQuests" => d.Flags.MainQuests, "sideQuests" => d.Flags.SideQuests, _ => d.Flags.ShrineQuests };
-            rows = list.Select(x => new QuestRow($"{group}:{x.Id}", x.Name, string.Join(" · ", new[] { x.Giver, x.Location, x.Shrine != null ? "→ " + x.Shrine : null }.Where(v => !string.IsNullOrEmpty(v))),
+            rows = list.Select(x => new QuestRow($"{group}:{x.Id}", x.Name, L10n.Joined(new[] { x.Giver, x.Location, x.Shrine != null ? "→ " + L10n.T(x.Shrine) : null }),
                 x.Reward, x.Notes, x.Steps, x.Flag != null, false, null, null)).ToList();
         }
         int done = rows.Count(r => p.IsDone(r.Key));
-        summary.Text = $"{done} of {rows.Count} done · blue = done in your save, green = ticked by hand";
-        var shown = rows.Where(r => (q == "" || Ui.Norm(r.Title).Contains(q) || Ui.Norm(r.Meta).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key))).ToList();
+        summary.Text = L10n.Chinese ? $"已完成 {done}/{rows.Count} · 蓝色：存档已完成；绿色：手动勾选" : $"{done} of {rows.Count} done · blue = done in your save, green = ticked by hand";
+        var shown = rows.Where(r => (q == "" || L10n.Matches(r.Title, q) || Ui.Norm(r.DisplayTitle).Contains(q) || L10n.Matches(r.Meta, q)) && (show == "all" || (show == "done") == p.IsDone(r.Key))).ToList();
         md.SetItems(shown, pick == null ? null : r => r.Key.EndsWith(":" + pick));
     }
 }
@@ -140,11 +143,11 @@ public sealed class ShrinesView : ViewBase
         var guides = App.Data.ShrineGuides.Shrines.GroupBy(g => Ui.Norm(g.Name)).ToDictionary(g => g.Key, g => g.First());
         all = App.Data.Markers.Where(m => m.Type is "shrine" or "shrine_dlc").Select(m => new ShrineRow(m, guides.GetValueOrDefault(Ui.Norm(m.Name)))).OrderBy(r => r.M.Name).ToList();
         md = new MasterDetail<ShrineRow>(
-            r => Rows.Item(Ui.Check(r.Key, Refresh), r.M.Name, string.Join(" · ", new[] { r.G?.Region, r.G?.Trial }.Where(v => v != null)), r.M.Type == "shrine_dlc" ? Ui.Tag("DLC", "orange") : null, App.Progress.IsDone(r.Key)),
+            r => Rows.Item(Ui.Check(r.Key, Refresh), Assets.DisplayMarker(r.M), L10n.Joined(new[] { r.G?.Region, r.G?.Trial }), r.M.Type == "shrine_dlc" ? Ui.Tag("DLC", "orange") : null, App.Progress.IsDone(r.Key)),
             r =>
             {
-                var s = Ui.Stack(10, Ui.Text(r.M.Name, "h3"), Ui.Text(string.Join(" · ", new[] { r.G?.Region, r.G?.Trial }.Where(v => v != null)), "muted small"));
-                if (r.G?.Quest != null) s.Children.Add(Ui.Row(6, Ui.Tag("Shrine quest", "orange"), Ui.Text(r.G.Quest)));
+                var s = Ui.Stack(10, Ui.Text(Assets.DisplayMarker(r.M), "h3"), Ui.Text(L10n.Joined(new[] { r.G?.Region, r.G?.Trial }), "muted small"));
+                if (r.G?.Quest != null) s.Children.Add(Ui.Row(6, Ui.Tag("Shrine quest", "orange"), Ui.Text(Assets.OfficialName(r.G.Quest))));
                 s.Children.Add(Ui.Text(r.G?.Solution ?? "No guide written for this shrine yet."));
                 if (r.G?.Chests != null) s.Children.Add(Ui.Text($"Treasure chests: {r.G.Chests}", "muted small"));
                 var actions = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -155,8 +158,9 @@ public sealed class ShrinesView : ViewBase
                 s.Children.Add(actions);
                 return s;
             }, 420, () => Ui.Text("Pick a shrine to see how to solve it.", "muted"));
-        var regions = new ComboBox { ItemsSource = new[] { "All regions" }.Concat(all.Select(r => r.G?.Region).Where(x => x != null).Distinct().OrderBy(x => x)).ToList(), SelectedIndex = 0, MinWidth = 180 };
-        regions.SelectionChanged += (_, _) => { region = regions.SelectedIndex <= 0 ? "" : regions.SelectedItem as string ?? ""; Refresh(); };
+        var regionKeys = all.Select(r => r.G?.Region).OfType<string>().Distinct().OrderBy(x => x).ToList();
+        var regions = new ComboBox { ItemsSource = new[] { L10n.T("All regions") }.Concat(regionKeys.Select(L10n.T)).ToList(), SelectedIndex = 0, MinWidth = 180 };
+        regions.SelectionChanged += (_, _) => { region = regions.SelectedIndex <= 0 ? "" : regionKeys[regions.SelectedIndex - 1]; Refresh(); };
         var filters = Ui.Row(10, Rows.SearchBox("Find a shrine…", s => { q = s; Refresh(); }),
             Rows.Chips([("all", "All"), ("todo", "Not done"), ("done", "Done"), ("dlc", "DLC")], filter, f => { filter = f; Refresh(); }), regions);
         var body = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
@@ -175,10 +179,10 @@ public sealed class ShrinesView : ViewBase
     {
         var p = App.Progress;
         int done = all.Count(r => p.IsDone(r.Key));
-        summary.Content = Ui.Stack(4, Ui.Row(0, Ui.Text($"Completed {done}/{all.Count}", "muted small")), Ui.Meter(done, all.Count, true));
+        summary.Content = Ui.Stack(4, Ui.Row(0, Ui.Text(L10n.Chinese ? $"已完成 {done}/{all.Count}" : $"Completed {done}/{all.Count}", "muted small")), Ui.Meter(done, all.Count, true));
         md.SetItems(all.Where(r =>
             (filter == "all" || (filter == "done" ? p.IsDone(r.Key) : filter == "todo" ? !p.IsDone(r.Key) : r.M.Type == "shrine_dlc")) &&
-            (region == "" || r.G?.Region == region) && (q == "" || Ui.Norm(r.M.Name).Contains(q) || Ui.Norm(r.G?.Trial).Contains(q))).ToList(),
+            (region == "" || r.G?.Region == region) && (q == "" || Ui.Norm(r.M.Name).Contains(q) || Ui.Norm(Assets.DisplayMarker(r.M)).Contains(q) || L10n.Matches(r.G?.Trial, q))).ToList(),
             pick == null ? null : r => r.M.Id == pick);
     }
 }
@@ -207,13 +211,14 @@ public sealed class KoroksView : ViewBase
     protected override Control Build()
     {
         md = new MasterDetail<KorokRow>(
-            r => Rows.Item(Ui.Check(r.Key, Refresh), $"{r.K.Id} · {r.K.Kind ?? "Korok seed"}", $"Map square {r.Square}" + (r.Distance is double d ? $" · {d:0} m from your save" : ""), null, App.Progress.IsDone(r.Key)),
+            r => Rows.Item(Ui.Check(r.Key, Refresh), $"{r.K.Id} · {L10n.T(r.K.Kind ?? "Korok seed")}", (L10n.Chinese ? $"地图网格 {r.Square}" : $"Map square {r.Square}") + (r.Distance is double d ? (L10n.Chinese ? $" · 距存档 {d:0} 米" : $" · {d:0} m from your save") : ""), null, App.Progress.IsDone(r.Key)),
             r => Ui.Stack(10, Ui.Text($"Korok seed {r.K.Id}", "h3"), Ui.Text(r.K.Kind ?? "Korok seed", "muted"),
                 Ui.Text($"x {r.K.X:0} · y {r.K.Y:0} · z {r.K.Z:0}", "faint mono"), Ui.Button("Show on map", () => App.Main.Go("map", r.K.Id), "small")),
             380, () => Ui.Text("Pick a seed to see it on the map.", "muted"));
-        var kinds = new ComboBox { ItemsSource = new[] { "Every puzzle type" }.Concat(App.Data.Koroks.Select(k => k.Kind).Where(k => k != null).Distinct().OrderBy(k => k)).ToList(), SelectedIndex = 0, MinWidth = 200 };
-        kinds.SelectionChanged += (_, _) => { kind = kinds.SelectedIndex <= 0 ? "" : kinds.SelectedItem as string ?? ""; Refresh(); };
-        var near = new CheckBox { Content = "Closest to my save first" };
+        var kindKeys = App.Data.Koroks.Select(k => k.Kind).OfType<string>().Distinct().OrderBy(k => k).ToList();
+        var kinds = new ComboBox { ItemsSource = new[] { L10n.T("Every puzzle type") }.Concat(kindKeys.Select(L10n.T)).ToList(), SelectedIndex = 0, MinWidth = 200 };
+        kinds.SelectionChanged += (_, _) => { kind = kinds.SelectedIndex <= 0 ? "" : kindKeys[kinds.SelectedIndex - 1]; Refresh(); };
+        var near = new CheckBox { Content = L10n.T("Closest to my save first") };
         near.IsCheckedChanged += (_, _) => { nearMe = near.IsChecked == true; Refresh(); };
         var filters = Ui.Row(10, Rows.Chips([("todo", "Not found"), ("all", "All"), ("done", "Found")], show, s => { show = s; Refresh(); }), kinds, near);
         var body = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
@@ -232,8 +237,8 @@ public sealed class KoroksView : ViewBase
         var p = App.Progress;
         int found = App.Data.Koroks.Count(k => p.IsDone($"korok:{k.Id}"));
         const int hestuAll = 441;  // every weapon, bow and shield pouch upgrade together
-        summary.Content = Ui.Stack(4, Ui.Text($"Found {found}/{App.Data.Koroks.Length}", "muted small"), Ui.Meter(found, App.Data.Koroks.Length),
-            Ui.Text(found >= hestuAll ? "Enough seeds for every one of Hestu's pouch upgrades." : $"{hestuAll - found} more seeds would cover every pouch upgrade from Hestu.", "faint"));
+        summary.Content = Ui.Stack(4, Ui.Text(L10n.Chinese ? $"已找到 {found}/{App.Data.Koroks.Length}" : $"Found {found}/{App.Data.Koroks.Length}", "muted small"), Ui.Meter(found, App.Data.Koroks.Length),
+            Ui.Text(found >= hestuAll ? "Enough seeds for every one of Hestu's pouch upgrades." : (L10n.Chinese ? $"按原版价格，还需 {hestuAll - found} 颗果实即可完成全部装备栏扩容。" : $"{hestuAll - found} more seeds would cover every pouch upgrade from Hestu."), "faint"));
         var pos = p.Position;
         var rows = App.Data.Koroks.Where(k => (kind == "" || k.Kind == kind) && (show == "all" || (show == "done") == p.IsDone($"korok:{k.Id}")))
             .Select(k => new KorokRow(k, Square(k), pos == null ? null : Math.Sqrt((k.X - pos[0]) * (k.X - pos[0]) + (k.Z - pos[2]) * (k.Z - pos[2]))));

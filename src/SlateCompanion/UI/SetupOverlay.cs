@@ -327,7 +327,7 @@ public sealed class SetupOverlay : Border
         }
         if (path == null)
         {
-            var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your extracted game files (romfs) or a Savage Wind folder" });
+            var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your extracted game files (romfs) or a Savage Wind folder") });
             path = picked.FirstOrDefault()?.TryGetLocalPath();
         }
         if (path == null) return;

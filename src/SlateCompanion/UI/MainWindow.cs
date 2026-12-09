@@ -112,7 +112,7 @@ public sealed class MainWindow : Window
         };
 
         // top bar
-        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Totk ? "SLATE COMPANION · PURAH PAD" : "SLATE COMPANION", "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
+        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Totk ? "SLATE COMPANION · PURAH PAD" : "SLATE COMPANION", "h3", 14), Ui.Text((L10n.Chinese ? "非官方游戏助手 · " + L10n.T(Look.GameName(Look.Game)) : "Unofficial companion for " + Look.GameName(Look.Game)), "faint", 11)));
         ((TextBlock)((StackPanel)brand.Children[1]).Children[0]).LetterSpacing = 3;
         var gameSwitch = GameSwitch();
         var searchBtn = new Button { Content = Ui.Row(8, Ui.Glyph("search", 15), Ui.Text("Search", "muted"), Ui.Tag("Ctrl K")), CornerRadius = new CornerRadius(17), Padding = new Thickness(12, 5) };
@@ -459,7 +459,7 @@ public sealed class MainWindow : Window
     {
         var b = new Button { Content = Ui.Glyph(id) };
         b.Classes.Add("rune");
-        ToolTip.SetTip(b, label);
+        ToolTip.SetTip(b, L10n.T(label));
         ToolTip.SetPlacement(b, PlacementMode.Right);
         b.Click += (_, _) => Go(id);
         runes[id] = b;
@@ -552,16 +552,16 @@ public sealed class MainWindow : Window
         }
         var p = App.Progress;
         if (p.Error != null) { syncText.Text = "Save unreadable: " + p.Error; syncDot.Fill = Ui.Brush("Orange"); return; }
-        if (!p.Linked) { syncText.Text = "No save linked — add one"; syncDot.Fill = Ui.Brush("Faint"); return; }
+        if (!p.Linked) { syncText.Text = L10n.T("No save linked — add one"); syncDot.Fill = Ui.Brush("Faint"); return; }
         syncDot.Fill = Ui.Brush("Glow");
-        syncText.Text = $"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · saved {Ui.Ago(p.Modified)}";
+        syncText.Text = L10n.Chinese ? $"{p.Source?.Label.Replace(" (in use)", "")} · 存档 {p.Slot} · 保存于 {Ui.Ago(p.Modified)}" : $"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · saved {Ui.Ago(p.Modified)}";
         if (lastStamp != null && lastStamp != p.Modified) Toast("Save updated — progress refreshed");
         lastStamp = p.Modified;
     }
 
     public void Toast(string text)
     {
-        toastText.Text = text;
+        toastText.Text = L10n.T(text);
         toast.IsVisible = true;
         toastTimer?.Stop();
         toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };
