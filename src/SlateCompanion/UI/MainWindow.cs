@@ -366,6 +366,7 @@ public sealed class MainWindow : Window
         {
             ["map"] = Program.Demo ? "T06" : "Memory_Demo126_0",["quests"] = ("walkthrough", "vah-medoh"), ["shrines"] = App.Data.Markers.First(m => m.Type == "shrine").Id,
             ["cooking"] = ("ingredient", "Item_Fruit_A"), ["compendium"] = bear, ["armor"] = App.Data.Armor.Armor.FirstOrDefault(a => a.Name.Contains("Hylian Hood"))?.Id,
+            ["mapQuest"] = App.Data.QuestPins.FirstOrDefault()?.Id, ["mapBoss"] = App.Data.BossPins.FirstOrDefault()?.Id,
         };
         foreach (var id in Nav.Select(n => n.id).Where(id => id != "zeldadungeon").Append("settings"))  // (not a website)
         {
@@ -375,6 +376,20 @@ public sealed class MainWindow : Window
             using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
             rtb.Render(this);
             rtb.Save(Path.Combine(folder, id + ".png"));
+            if (id == "map")
+            {
+                // two more captures with a quest and a boss pin focused, so both detail panels show up in the PNGs;
+                // the TOTK look has no such pins, so GetValueOrDefault skips them there
+                foreach (var (file, focus) in new[] { ("map-quest", samples.GetValueOrDefault("mapQuest")), ("map-boss", samples.GetValueOrDefault("mapBoss")) })
+                {
+                    if (focus == null) continue;
+                    Go("map", focus);
+                    await Task.Delay(900);
+                    using var focusShot = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
+                    focusShot.Render(this);
+                    focusShot.Save(Path.Combine(folder, file + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                }
+            }
             if (id == "map" && this.GetVisualDescendants().OfType<MapCanvas>().FirstOrDefault() is { } mc)
             {
                 // the map zoomed out and at a middle zoom too: how the icons read before zooming in

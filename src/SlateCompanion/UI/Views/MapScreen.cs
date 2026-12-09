@@ -21,6 +21,7 @@ public sealed class MapScreen : ViewBase
         ("korok", "Korok seeds", "#FFD45E", []), ("tower", "Towers", "#39C6FF", ["tower"]),
         ("divine_beast", "Divine Beasts", "#FF6BB0", ["divine_beast"]), ("memory", "Memory spots", "#F7D77A", ["memory"]),
         ("great_fairy", "Great Fairies", "#F59CFF", ["great_fairy"]),
+        ("quests", "Quests", "#8CE99A", []), ("bosses", "Field bosses", "#FF7A7A", []),
         ("places", "Towns, stables & landmarks", "#C9D8DE", ["village", "stable", "castle", "lab", "landmark", "hestu"]),
         ("pins", "My pins", "#FFFFFF", []),
     ];
@@ -42,8 +43,14 @@ public sealed class MapScreen : ViewBase
         ["landmark"] = "M16 5l7 11l-7 11l-7-11z",
         ["hestu"] = "M16 28C6 20 8 8 16 4c8 4 10 16 0 24z M16 28V11",
         ["pin"] = "M16 29s-9-9-9-16a9 9 0 1 1 18 0c0 7-9 16-9 16z M13 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+        ["quests"] = Ui.Glyphs["quests"],
+        ["bosses"] = "M8 7 4 2M24 7l4-5M16 6c-7 0-9 5-9 10 0 4 3 6 3 9h12c0-3 3-5 3-9 0-5-2-10-9-10z M11 15h3M18 15h3 M13 21v4M19 21v4",
+        ["boss_lynel"] = "M12 3C24 9 24 23 12 29 M12 3L12 29 M4 16H26 M21 12l5 4-5 4",  // bow and arrow
+        ["boss_hinox"] = "M16 4c-7 0-11 5-11 11 0 4 2 6 5 8v4h12v-4c3-2 5-4 5-8 0-6-4-11-11-11z M10 15h4v3h-4z M18 15h4v3h-4z M13 23v3M16 23v3M19 23v3",  // skull
+        ["boss_talus"] = "M6 24 4 16 9 8 19 6 27 12 28 22 22 27 10 27z M9 8l6 8 4-10 M15 16l-3 11 M15 16l13-4",  // rock
     };
     static readonly Color DoneC = Look.Parse("#4FD2FF");
+    static readonly Color Grey = Look.Parse("#7C8A7A");  // a killed field boss
     const double KorokMinZoom = 4;
 
     readonly MapCanvas canvas = new();
@@ -59,6 +66,8 @@ public sealed class MapScreen : ViewBase
     readonly CheckBox viewCone = new() { Content = "Show where the camera looks" };
     readonly CheckBox dayNight = new() { Content = "Day and night on the map" };
     readonly Dictionary<string, List<MapItem>> byLayer = [];
+    Dictionary<string, ShrineGuide> shrineGuides = [];
+    Dictionary<string, QuestPin> shrineQuestPins = [];
     // The id is kept here, not on RaceLine, so MapCanvas stays a dumb view. Rebuilt into canvas.RaceLines on each restyle.
     readonly List<(string id, RaceLine line)> raceLines = [];
     List<Pin> pins = [];
@@ -69,6 +78,10 @@ public sealed class MapScreen : ViewBase
 
     protected override Control Build()
     {
+        // Shrine guides and shrine-quest pins have no id-level link, so join them by normalized display name once
+        // here rather than on every Select (which re-runs on progress changes).
+        shrineGuides = App.Data.ShrineGuides.Shrines.GroupBy(g => Ui.Norm(g.Name)).ToDictionary(g => g.Key, g => g.First());
+        shrineQuestPins = App.Data.QuestPins.Where(p => p.Group == "shrineQuests").GroupBy(p => Ui.Norm(p.Name)).ToDictionary(g => g.Key, g => g.First());
         canvas.ItemClicked += Select;
         canvas.RightClicked += NewPin;
         canvas.PointerAt += (x, z) => coords.Text = $"x {x:0} · z {z:0}";
@@ -149,6 +162,21 @@ public sealed class MapScreen : ViewBase
             var icon = new MapItem { X = k.X, Z = k.Z, Id = k.Id, Tag = k, Shape = MarkShape.Icon, Size = 16, MinZoom = KorokMinZoom };
             byLayer["korok"].Add(icon); canvas.Items.Add(icon);
         }
+        // Quest givers can share exact coordinates: one pin per spot, tagged with every quest there (a
+        // single-quest spot is the normal one-element group). Like koroks: the same icon at every zoom,
+        // hidden only when zoomed all the way out, where the layer would cover the map. The pin's id is
+        // the first quest's, so focusing a quest id still lands on it.
+        foreach (var group in App.Data.QuestPins.GroupBy(q => (q.X, q.Y, q.Z)))
+        {
+            var q = group.First();
+            var it = new MapItem { X = q.X, Z = q.Z, Id = q.Id, Tag = group.ToList(), Shape = MarkShape.Icon, Size = 16, MinZoom = KorokMinZoom };
+            byLayer["quests"].Add(it); canvas.Items.Add(it);
+        }
+        foreach (var b in App.Data.BossPins)
+        {
+            var it = new MapItem { X = b.X, Z = b.Z, Id = b.Id, Tag = b, Shape = MarkShape.Icon, Size = 16, MinZoom = KorokMinZoom };
+            byLayer["bosses"].Add(it); canvas.Items.Add(it);
+        }
         canvas.RaceLines.Clear();
         raceLines.Clear();
         foreach (var s in App.Data.RaceSegments)
@@ -177,7 +205,16 @@ public sealed class MapScreen : ViewBase
     {
         Marker m when m.Flag != null => $"{GameData.KindOf(m.Type)}:{m.Id}",
         Korok k => $"korok:{k.Id}",
+        BossPin b => $"boss:{b.Id}",  // a save-backed revival flag: grey when killed, red when alive
         _ => "",
+    };
+
+    /// <summary>Whether an item's thing is done. A spot with several stacked quests is done only once every
+    /// quest there is, so ticking one of them does not call the whole spot finished.</summary>
+    static bool DoneOf(MapItem it) => it.Tag switch
+    {
+        List<QuestPin> quests => quests.All(q => App.Progress.IsDone($"{q.Group}:{q.Id}")),  // a key Progress already tracks from flags.json
+        _ => KeyOf(it) is { Length: > 0 } key && App.Progress.IsDone(key),
     };
 
     /// <summary>Colours and visibility from the progress; cheap enough to run on every save.</summary>
@@ -188,8 +225,7 @@ public sealed class MapScreen : ViewBase
         foreach (var (layer, items) in byLayer)
             foreach (var it in items)
             {
-                string key = KeyOf(it);
-                bool done = key != "" && App.Progress.IsDone(key);
+                bool done = DoneOf(it);
                 it.Visible = !off.Contains(layer) && !(hide && done);
                 Style(it, done);
             }
@@ -211,10 +247,18 @@ public sealed class MapScreen : ViewBase
 
     void Style(MapItem it, bool done)
     {
-        string? type = it.Tag switch { Korok => "korok", Marker m => m.Type, _ => null };
+        string? type = it.Tag switch { Korok => "korok", List<QuestPin> => "quests", BossPin => "bosses", Marker m => m.Type, _ => null };
         if (type == null || !Glyph.TryGetValue(type, out var glyph)) return;
+        Color color = done ? DoneC : ColorOf(type);
+        if (it.Tag is BossPin b)
+        {
+            // The revival flag is killed=true, alive=false and the game clears it at Blood Moon. Use the save alone,
+            // never a manual tick, so the pin follows the current state: grey when killed, red when alive.
+            glyph = BossPath(b.Kind);
+            color = App.Progress.FromSave(KeyOf(it)) ? Grey : ColorOf(type);
+        }
         it.Shape = MarkShape.Icon;
-        it.Icon = Icons.Drawn(glyph, done ? DoneC : ColorOf(type));
+        it.Icon = Icons.Drawn(glyph, color);
         it.Outline = Icons.DrawnOutline(glyph);
         it.Size = SizeOf(type);
         if (type == "landmark") it.MinZoom = 5;  // small places only once zoomed in, as on the TOTK map
@@ -230,7 +274,16 @@ public sealed class MapScreen : ViewBase
     static double SizeOf(string type) => type switch
     {
         "divine_beast" => 30, "shrine" or "shrine_dlc" or "tower" or "castle" => 24, "great_fairy" or "memory" => 22,
-        "korok" => 16, "landmark" => 14, _ => 20,
+        "quests" or "bosses" or "korok" => 16, "landmark" => 14, _ => 20,
+    };
+
+    /// <summary>The drawn glyph for a boss kind; Stalnox, Molduga and unknown kinds keep the generic skull.</summary>
+    static string BossPath(string kind) => kind switch
+    {
+        "Lynel" => Glyph["boss_lynel"],
+        "Hinox" => Glyph["boss_hinox"],
+        "Talus" => Glyph["boss_talus"],
+        _ => Glyph["bosses"],
     };
 
     /// <summary>The icon a layer's row shows: the same one the map draws for that layer (not yet done).</summary>
@@ -238,6 +291,8 @@ public sealed class MapScreen : ViewBase
     {
         "places" => Icons.Drawn(Glyph["village"], ColorOf("village")),
         "pins" => Icons.Drawn(Glyph["pin"], ColorOf("pin")),
+        "quests" => Icons.Drawn(Glyph["quests"], ColorOf("quests")),
+        "bosses" => Icons.Drawn(Glyph["bosses"], ColorOf("bosses")),  // the row has no pin context: the generic skull, not a kind glyph
         _ => Glyph.TryGetValue(layer, out var g) ? Icons.Drawn(g, ColorOf(layer)) : null,
     };
 
@@ -249,7 +304,15 @@ public sealed class MapScreen : ViewBase
         {
             var items = byLayer[id].Where(i => i.Shape != MarkShape.Icon || i.Tag is not Korok).ToList();
             var tracked = items.Where(i => KeyOf(i) != "").ToList();
-            string count = id == "pins" ? $"{pins.Count}" : tracked.Count > 0 ? $"{tracked.Count(i => App.Progress.IsDone(KeyOf(i)))}/{tracked.Count}" : $"{items.Count}";
+            // bosses: the save's revival flag resets at Blood Moon, so the row shows the total only, never done/total.
+            // quests: a stacked pin holds several quests, so the row counts every quest in the data, not the pins.
+            string count = id switch
+            {
+                "pins" => $"{pins.Count}",
+                "bosses" => $"{items.Count}",
+                "quests" => $"{App.Data.QuestPins.Count(q => App.Progress.IsDone($"{q.Group}:{q.Id}"))}/{App.Data.QuestPins.Length}",
+                _ => tracked.Count > 0 ? $"{tracked.Count(i => App.Progress.IsDone(KeyOf(i)))}/{tracked.Count}" : $"{items.Count}",
+            };
             var cb = new CheckBox { IsChecked = !off.Contains(id) };
             cb.IsCheckedChanged += (_, _) =>
             {
@@ -283,11 +346,29 @@ public sealed class MapScreen : ViewBase
                     if (m.Type == "memory" && m.Id.StartsWith("Memory_Demo") && int.TryParse(m.Id.AsSpan(11, 3), out var demo)
                         && Ui.Picture(Assets.Album(demo - 126, 264), 264) is { } photo) details.Children.Add(photo);
                     details.Children.Add(Ui.Text(memory?.Name ?? m.Name, "h3"));
-                    details.Children.Add(Ui.Text(GameData.PlaceLabel(m.Type), "muted small"));
+                    string label = GameData.PlaceLabel(m.Type);
+                    QuestPin? questPin = null;
+                    if (m.Type is "shrine" or "shrine_dlc")
+                    {
+                        var guide = shrineGuides.GetValueOrDefault(Ui.Norm(m.Name));
+                        if (guide?.Quest is { } quest)
+                        {
+                            label = $"{label} (Quest {quest})";
+                            questPin = shrineQuestPins.GetValueOrDefault(Ui.Norm(quest));
+                        }
+                    }
+                    details.Children.Add(Ui.Text(label, "muted small"));
                     if (m.Notes != null && m.Type != "memory") details.Children.Add(Ui.Text(m.Notes, "small"));  // (memory notes are internal ids)
                     details.Children.Add(Ui.Text($"x {m.X:0} · y {m.Y:0} · z {m.Z:0}", "faint mono"));
                     if (key != "") details.Children.Add(DoneControl(key));
                     if (m.Type is "shrine" or "shrine_dlc") details.Children.Add(Ui.Button("Open shrine guide", () => App.Main.Go("shrines", m.Id), "small"));
+                    if (questPin != null) details.Children.Add(Ui.Button("Find quest", () =>
+                    {
+                        // the pin has to be visible to be found: turn the Quests layer on, persisted, before focusing
+                        App.Progress.SaveSettings(s => s.MapLayersOff.Remove("quests"));
+                        Restyle();
+                        App.Main.Go("map", questPin.Id);
+                    }, "small"));
                     break;
                 }
             case Korok k:
@@ -296,6 +377,33 @@ public sealed class MapScreen : ViewBase
                 details.Children.Add(Ui.Text($"x {k.X:0} · y {k.Y:0} · z {k.Z:0}", "faint mono"));
                 details.Children.Add(DoneControl($"korok:{k.Id}"));
                 break;
+            case List<QuestPin> quests:
+                {
+                    // a single-quest spot keeps the plain layout; a stacked spot lists every quest there —
+                    // name, giver and its own control — then the one coords line for the spot
+                    if (quests.Count == 1)
+                    {
+                        var q = quests[0];
+                        details.Children.Add(Ui.Text(q.Name, "h3"));
+                        details.Children.Add(Ui.Text($"Giver: {q.Giver}", "muted small"));
+                        details.Children.Add(Ui.Text($"x {q.X:0} · y {q.Y:0} · z {q.Z:0}", "faint mono"));
+                        details.Children.Add(DoneControl($"{q.Group}:{q.Id}"));
+                        break;
+                    }
+                    foreach (var q in quests)
+                    {
+                        details.Children.Add(Ui.Text(q.Name, "h3"));
+                        details.Children.Add(Ui.Text($"Giver: {q.Giver}", "muted small"));
+                        details.Children.Add(DoneControl($"{q.Group}:{q.Id}"));
+                    }
+                    details.Children.Add(Ui.Text($"x {quests[0].X:0} · y {quests[0].Y:0} · z {quests[0].Z:0}", "faint mono"));
+                    break;
+                }
+            case BossPin b:
+                details.Children.Add(Ui.Text(b.Name, "h3"));
+                details.Children.Add(Ui.Text(b.Kind, "muted small"));
+                details.Children.Add(Ui.Text($"x {b.X:0} · y {b.Y:0} · z {b.Z:0}", "faint mono"));
+                break;  // no manual control: the state comes from the save's revival flag and resets at Blood Moon
             case Pin p:
                 details.Children.Add(Ui.Text(p.Label, "h3"));
                 details.Children.Add(Ui.Text($"x {p.X:0} · z {p.Z:0}", "faint mono"));
@@ -344,7 +452,10 @@ public sealed class MapScreen : ViewBase
         Restyle();
         if (arg is string focus)
         {
-            var it = canvas.Items.FirstOrDefault(i => i.Id == focus && i.Shape != MarkShape.Circle) ?? canvas.Items.FirstOrDefault(i => i.Id == focus);
+            // a quest id can name any quest of a stacked pin: fall back to the pin whose group holds it
+            var it = canvas.Items.FirstOrDefault(i => i.Id == focus && i.Shape != MarkShape.Circle)
+                ?? canvas.Items.FirstOrDefault(i => i.Id == focus)
+                ?? canvas.Items.FirstOrDefault(i => i.Tag is List<QuestPin> quests && quests.Any(q => q.Id == focus));
             if (it != null) { Dispatcher.UIThread.Post(() => { canvas.SetView(it.X, it.Z, 6); Select(it); }, DispatcherPriority.Loaded); initialView = true; }
         }
         if (!initialView)
