@@ -56,6 +56,7 @@ public partial class App : Application
         Store = new Store();
         Data = GameData.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
         Progress = new Progress(Store, Data);
+        _ = UI.L10n.Chinese;
         MapBuilder = new MapBuilder(Store.Folder);
         Totk = new TotkNs.TotkProgress(Store.Folder);
         Longshot = new LongshotNs.LongshotProgress(Store.Folder);

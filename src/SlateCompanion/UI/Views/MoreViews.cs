@@ -22,19 +22,19 @@ public sealed class CompendiumView : ViewBase
             {
                 var actor = Assets.CompendiumActor(e);
                 var thumb = Ui.Img(Assets.Icon(actor, 36) ?? Assets.Picture(actor, 48), 36);
-                var row = Rows.Item(Ui.Check($"compendium:{e.Id}", Refresh), $"#{e.Id:000}  {GameData.TitleCase(e.Name)}", Cats.FirstOrDefault(c => c.id == e.Category).label + (e.CommonLocations is { Length: > 0 } l ? " · " + string.Join(", ", l) : ""));
+                var row = Rows.Item(Ui.Check($"compendium:{e.Id}", Refresh), $"#{e.Id:000}  {Assets.DisplayActor(actor, GameData.TitleCase(e.Name))}", Cats.FirstOrDefault(c => c.id == e.Category).label + (e.CommonLocations is { Length: > 0 } l ? " · " + string.Join(", ", l.Select(Assets.OfficialName)) : ""));
                 return thumb == null ? row : Ui.Row(10, thumb, row);
             },
             e =>
             {
                 var actor = Assets.CompendiumActor(e);
-                var s = Ui.StackOf(8, Ui.Picture(Assets.Picture(actor, 380), 380), Ui.Text($"#{e.Id:000}  {GameData.TitleCase(e.Name)}", "h3"), Ui.Text(Cats.FirstOrDefault(c => c.id == e.Category).label ?? e.Category, "muted"),
+                var s = Ui.StackOf(8, Ui.Picture(Assets.Picture(actor, 380), 380), Ui.Text($"#{e.Id:000}  {Assets.DisplayActor(actor, GameData.TitleCase(e.Name))}", "h3"), Ui.Text(Cats.FirstOrDefault(c => c.id == e.Category).label ?? e.Category, "muted"),
                     Ui.GameDesc(actor == null ? null : Assets.BookDesc(actor) ?? Assets.Desc(actor), "HYRULE COMPENDIUM"));
-                if (e.Drops is { Length: > 0 }) s.Children.Add(Ui.Text("Drops: " + string.Join(", ", e.Drops.Select(GameData.TitleCase)), "small"));
+                if (e.Drops is { Length: > 0 }) s.Children.Add(Ui.Text("Drops: " + string.Join(", ", e.Drops.Select(x => Assets.OfficialName(GameData.TitleCase(x)))), "small"));
                 if (e.CookingEffect is { Length: > 0 }) s.Children.Add(Ui.Text("Cooking effect: " + e.CookingEffect, "small"));
                 if (e.HeartsRecovered is double h && h > 0) s.Children.Add(Ui.Text($"Hearts recovered: {h}", "small"));
                 if (e.Properties is { Count: > 0 }) s.Children.Add(Ui.Text("Stats: " + string.Join(", ", e.Properties.Select(kv => $"{kv.Key} {kv.Value}")), "small"));
-                s.Children.Add(Ui.Text(e.CommonLocations is { Length: > 0 } l ? "Found in: " + string.Join(", ", l) : "No usual location listed.", "small muted"));
+                s.Children.Add(Ui.Text(e.CommonLocations is { Length: > 0 } l ? "Found in: " + string.Join(", ", l.Select(Assets.OfficialName)) : "No usual location listed.", "small muted"));
                 return s;
             }, 420, () => Ui.Text("Pick an entry.", "muted"));
         var filters = Ui.Row(10, Rows.SearchBox("Find an entry…", s => { q = s; Refresh(); }), Rows.Chips(Cats, cat, c => { cat = c; Refresh(); }));
@@ -53,8 +53,8 @@ public sealed class CompendiumView : ViewBase
     {
         var all = App.Data.Compendium;
         int done = all.Count(e => App.Progress.IsDone($"compendium:{e.Id}"));
-        summary.Content = Ui.Stack(4, Ui.Text($"Photos ticked {done}/{all.Length}", "muted small"), Ui.Meter(done, all.Length));
-        md.SetItems(all.Where(e => (cat == "" || e.Category == cat) && (q == "" || Ui.Norm(e.Name).Contains(q) || (e.CommonLocations ?? []).Any(l => Ui.Norm(l).Contains(q)))).ToList(),
+        summary.Content = Ui.Stack(4, Ui.Text(L10n.Chinese ? $"图鉴已收集 {done}/{all.Length}" : $"Photos ticked {done}/{all.Length}", "muted small"), Ui.Meter(done, all.Length));
+        md.SetItems(all.Where(e => (cat == "" || e.Category == cat) && (q == "" || Ui.Norm(e.Name).Contains(q) || Ui.Norm(Assets.DisplayActor(Assets.CompendiumActor(e), e.Name)).Contains(q) || (e.CommonLocations ?? []).Any(l => L10n.Matches(l, q)))).ToList(),
             pick == null ? null : e => e.Id == pick);
     }
 }
@@ -70,17 +70,17 @@ public sealed class ArmorView : ViewBase
     protected override Control Build()
     {
         md = new MasterDetail<ArmorPiece>(
-            a => Rows.Item(Ui.Img(Assets.ArmorIcon(a, 36), 36), a.Name, string.Join(" · ", new[] { a.Set, a.Slot, a.BaseDefense != null ? $"defense {a.BaseDefense}" : null }.Where(x => x != null)), PlanBox(a)),
+            a => Rows.Item(Ui.Img(Assets.ArmorIcon(a, 36), 36), Assets.DisplayActor(Assets.ArmorActor(a), a.Name), string.Join(" · ", new[] { a.Set, a.Slot, a.BaseDefense != null ? $"defense {a.BaseDefense}" : null }.Where(x => x != null)), PlanBox(a)),
             a =>
             {
                 var actor = Assets.ArmorActor(a);
-                var s = Ui.StackOf(8, Ui.Img(Assets.ArmorIcon(a, 96), 96), Ui.Text(a.Name, "h3"), Ui.Text(string.Join(" · ", new[] { a.Set, a.Slot, a.Effect, a.SetBonus != null ? $"set bonus: {a.SetBonus.Name} (needs ★★ on every piece)" : null }.Where(x => x != null)), "muted small"),
+                var s = Ui.StackOf(8, Ui.Img(Assets.ArmorIcon(a, 96), 96), Ui.Text(Assets.DisplayActor(actor, a.Name), "h3"), Ui.Text(string.Join(" · ", new[] { a.Set, a.Slot, a.Effect, a.SetBonus != null ? $"set bonus: {a.SetBonus.Name} (needs ★★ on every piece)" : null }.Where(x => x != null)), "muted small"),
                     Ui.GameDesc(actor == null ? null : Assets.Desc(actor)));
                 if (a.WhereFound != null) s.Children.Add(Ui.Text("Where: " + a.WhereFound + (a.Price != null ? " · " + a.Price : ""), "small"));
                 if (a.Upgrades is { Length: > 0 })
                     foreach (var u in a.Upgrades)
                         s.Children.Add(Ui.Row(10, Ui.Text(new string('★', u.Level), "small"), Ui.Text(u.Defense?.ToString() ?? "?", "mono small"),
-                            new TextBlock { Text = string.Join(", ", (u.Materials ?? []).Select(m => $"{m.Name} ×{m.Count}")), FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 }));
+                            new TextBlock { Text = string.Join(", ", (u.Materials ?? []).Select(m => $"{Assets.OfficialName(m.Name)} ×{m.Count}")), FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 }));
                 else s.Children.Add(Ui.Text("This piece can't be upgraded.", "muted small"));
                 return s;
             }, 380, () => Ui.Text("Pick a piece to see its upgrades.", "muted"));
@@ -104,7 +104,7 @@ public sealed class ArmorView : ViewBase
     {
         if (!a.Upgradeable) return Ui.Tag("No upgrades");
         var plan = App.Progress.Settings.ArmorPlan;
-        var box = new ComboBox { ItemsSource = new[] { "Not planned", "★", "★★", "★★★", "★★★★" }, SelectedIndex = plan.GetValueOrDefault(a.Id), MinWidth = 120 };
+        var box = new ComboBox { ItemsSource = new[] { L10n.T("Not planned"), "★", "★★", "★★★", "★★★★" }, SelectedIndex = plan.GetValueOrDefault(a.Id), MinWidth = 120 };
         box.SelectionChanged += (_, _) =>
         {
             App.Progress.SaveSettings(s => { if (box.SelectedIndex > 0) s.ArmorPlan[a.Id] = box.SelectedIndex; else s.ArmorPlan.Remove(a.Id); });
@@ -134,7 +134,7 @@ public sealed class ArmorView : ViewBase
 
     protected override void OnShown(object? arg) { Refresh(arg as string); DrawShop(); }
     void Refresh() => Refresh(null);
-    void Refresh(string? pick) => md.SetItems(App.Data.Armor.Armor.Where(a => q == "" || Ui.Norm(a.Name).Contains(q) || Ui.Norm(a.Set).Contains(q)).ToList(), pick == null ? null : a => a.Id == pick);
+    void Refresh(string? pick) => md.SetItems(App.Data.Armor.Armor.Where(a => q == "" || Ui.Norm(a.Name).Contains(q) || Ui.Norm(Assets.DisplayActor(Assets.ArmorActor(a), a.Name)).Contains(q) || L10n.Matches(a.Set, q)).ToList(), pick == null ? null : a => a.Id == pick);
 }
 
 // ---------------------------------------------------------------------------------------------- stats
@@ -157,7 +157,7 @@ public static class StatsSections
             {
                 "seconds" => Ui.Duration(v),
                 "quarter hearts" => $"{v / 4:0.##} ♥",
-                "stamina points" => v == 1000 ? "1 wheel" : $"{v / 1000:0.#} wheels",
+                "stamina points" => L10n.Chinese ? $"{v / 1000:0.#} 圈" : (v == 1000 ? "1 wheel" : $"{v / 1000:0.#} wheels"),
                 _ => v == Math.Floor(v) ? $"{v:N0}" : $"{v:0.0}",
             };
         }
@@ -197,7 +197,7 @@ public static class StatsSections
         }
         static string Plus(int n) => n > 0 ? $"+{n}" : "·";
         foreach (var (f, l) in Enumerable.Reverse(sessions).Take(10))
-            s.Children.Add(Ui.Text($"{f.T.ToLocalTime():g}   shrines {Plus(l.Shrines + l.ShrinesDlc - f.Shrines - f.ShrinesDlc)}   seeds {Plus(l.Koroks - f.Koroks)}   towers {Plus(l.Towers - f.Towers)}", "small mono"));
+            s.Children.Add(Ui.Text($"{f.T.ToLocalTime():g}   {L10n.T("Shrines")} {Plus(l.Shrines + l.ShrinesDlc - f.Shrines - f.ShrinesDlc)}   {L10n.T("Korok seeds")} {Plus(l.Koroks - f.Koroks)}   {L10n.T("Towers")} {Plus(l.Towers - f.Towers)}", "small mono"));
         s.Children.Add(Ui.Text("Saves less than 45 minutes apart count as one session.", "faint"));
         return Ui.Panel(s);
     }
@@ -217,7 +217,7 @@ public sealed class HistoryChart(List<HistoryPoint> hist) : Control
         var g = new StreamGeometry();
         using (var c = g.Open()) { c.BeginFigure(P(pts[0]), false); foreach (var p in pts.Skip(1)) c.LineTo(P(p)); }
         ctx.DrawGeometry(null, new Pen(Ui.Brush("Glow"), 2), g);
-        var ft = new FormattedText($"{vMax:0} shrines + seeds", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 10, Ui.Brush("Faint"));
+        var ft = new FormattedText(L10n.Chinese ? $"{vMax:0} 神庙 + 克洛格" : $"{vMax:0} shrines + seeds", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 10, Ui.Brush("Faint"));
         ctx.DrawText(ft, new Point(pad, 0));
     }
 }
@@ -233,7 +233,7 @@ public sealed class GuidesView : ViewBase
             s =>
             {
                 var st = Ui.Stack(10, Ui.Text(s.Title, "h1"));
-                foreach (var p in s.Body ?? []) st.Children.Add(new TextBlock { Text = p, TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
+                foreach (var p in s.Body ?? []) st.Children.Add(new TextBlock { Text = L10n.T(p), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
                 return st;
             }, 640);
         return Rows.Page(Ui.Header("Guides & tips"), md);

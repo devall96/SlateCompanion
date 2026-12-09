@@ -100,7 +100,7 @@ public sealed class MainWindow : Window
         };
 
         // top bar
-        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Current.Brand(), "h3", 14), Ui.Text("Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
+        var brand = Ui.Row(12, Ui.Eye(40), Ui.Stack(0, Ui.Text(Look.Current.Brand(), "h3", 14), Ui.Text(L10n.Chinese ? "非官方游戏助手 · " + L10n.T(Look.GameName(Look.Game)) : "Unofficial companion for " + Look.GameName(Look.Game), "faint", 11)));
         ((TextBlock)((StackPanel)brand.Children[1]).Children[0]).LetterSpacing = 3;
         var gameSwitch = GameSwitch();
         var searchBtn = new Button { Content = Ui.Row(8, Ui.Glyph("search", 15), Ui.Text("Search", "muted"), Ui.Tag("Ctrl K")), CornerRadius = new CornerRadius(17), Padding = new Thickness(12, 5) };
@@ -507,7 +507,7 @@ public sealed class MainWindow : Window
     {
         var b = new Button { Content = Ui.Glyph(id) };
         b.Classes.Add("rune");
-        ToolTip.SetTip(b, label);
+        ToolTip.SetTip(b, L10n.T(label));
         ToolTip.SetPlacement(b, PlacementMode.Right);
         b.Click += (_, _) => Go(id);
         runes[id] = b;
@@ -576,13 +576,13 @@ public sealed class MainWindow : Window
         syncText.Text = text;
         syncDot.Fill = Ui.Brush(dot);
         if (stamp == null) return;
-        if (lastStamp != null && lastStamp != stamp) Toast("Save updated — progress refreshed");
+        if (lastStamp != null && lastStamp != stamp) Toast(L10n.T("Save updated — progress refreshed"));
         lastStamp = stamp;
     }
 
     public void Toast(string text)
     {
-        toastText.Text = text;
+        toastText.Text = L10n.T(text);
         toast.IsVisible = true;
         toastTimer?.Stop();
         toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };

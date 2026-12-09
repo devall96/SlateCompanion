@@ -17,6 +17,7 @@ public sealed class AppSettings
     public bool LiveEnabled { get; set; } = true;
     public bool SearchedForSavageWind { get; set; }
     public string? GameFilesFolder { get; set; }   // a romfs (or a folder above it) to build the map and assets from
+    public string UiLanguage { get; set; } = "en"; // UI language, independent of game-text pack
     public string GameLanguage { get; set; } = "USen"; // the game-text language pack to build from
     public bool SetupSeen { get; set; }             // the welcome (with quick tips) was completed once
     public string LastView { get; set; } = "home";

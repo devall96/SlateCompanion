@@ -45,11 +45,11 @@ public sealed class HomeView : ViewBase
             if (sub != "") s.Children.Add(Ui.Text(sub, "faint"));
             return Ui.Panel(s, "panel", new Thickness(0, 0, 12, 0));
         }
-        tiles.Children.Add(Tile("Completion", $"{(all > 0 ? 100.0 * sum / all : 0):0.#}%", $"{sum} of {all} tracked"));
+        tiles.Children.Add(Tile("Completion", $"{(all > 0 ? 100.0 * sum / all : 0):0.#}%", L10n.Chinese ? $"已完成 {sum}/{all} 个追踪项目" : $"{sum} of {all} tracked"));
         tiles.Children.Add(Tile("Shrines", $"{c.Shrines + c.ShrinesDlc} / {shrinesAll}", "", Ui.Meter(c.Shrines + c.ShrinesDlc, shrinesAll, true)));
         tiles.Children.Add(Tile("Korok seeds", $"{c.Koroks} / {d.Koroks.Length}", "", Ui.Meter(c.Koroks, d.Koroks.Length)));
         tiles.Children.Add(Tile("Play time", p.Stats.TryGetValue("playtime", out var pt) ? Ui.Duration(pt) : "—",
-            p.Linked ? $"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · {Ui.Ago(p.Modified)}" : "No save linked"));
+            p.Linked ? (L10n.Chinese ? $"{p.Source?.Label.Replace(" (in use)", "")} · 存档 {p.Slot} · {Ui.Ago(p.Modified)}" : $"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · {Ui.Ago(p.Modified)}") : "No save linked"));
         page.Children.Add(tiles);
 
         var bars = Ui.Stack(8, Ui.Text("PROGRESS", "h2"));
@@ -68,8 +68,8 @@ public sealed class HomeView : ViewBase
         var near = Ui.Stack(6, Ui.Text("CLOSEST TO YOUR LAST SAVE", "h2"));
         if (p.Position is { } pos)
         {
-            var cand = d.Markers.Where(m => m.Type is "shrine" or "shrine_dlc" && !p.IsDone($"shrine:{m.Id}")).Select(m => (kind: "Shrine", name: m.Name, id: m.Id, x: m.X, z: m.Z))
-                .Concat(d.Koroks.Where(k => !p.IsDone($"korok:{k.Id}")).Select(k => (kind: "Korok", name: $"Korok {k.Id} — {k.Kind ?? "seed"}", id: k.Id, x: k.X, z: k.Z)))
+            var cand = d.Markers.Where(m => m.Type is "shrine" or "shrine_dlc" && !p.IsDone($"shrine:{m.Id}")).Select(m => (kind: "Shrine", name: Assets.DisplayMarker(m), id: m.Id, x: m.X, z: m.Z))
+                .Concat(d.Koroks.Where(k => !p.IsDone($"korok:{k.Id}")).Select(k => (kind: "Korok", name: L10n.KorokTitle(k.Id, k.Kind), id: k.Id, x: k.X, z: k.Z)))
                 .Select(m => (m, dist: Math.Sqrt((m.x - pos[0]) * (m.x - pos[0]) + (m.z - pos[2]) * (m.z - pos[2])))).OrderBy(m => m.dist).Take(7);
             foreach (var (m, dist) in cand)
             {

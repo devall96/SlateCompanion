@@ -22,7 +22,7 @@
     <SolidColorBrush x:Key="Text" Color="#D6EEF6"/>
     <SolidColorBrush x:Key="Muted" Color="#86A9B6"/>
     <SolidColorBrush x:Key="Faint" Color="#55798A"/>
-    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Noto Sans, Cantarell, Ubuntu, sans-serif</FontFamily>
+    <FontFamily x:Key="UiFont">Microsoft YaHei UI, Microsoft YaHei, Segoe UI Variable Text, Segoe UI, Noto Sans CJK SC, Noto Sans, Cantarell, Ubuntu, sans-serif</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, JetBrains Mono, Noto Sans Mono, monospace</FontFamily>
   </Application.Resources>
 

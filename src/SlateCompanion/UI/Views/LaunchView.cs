@@ -89,7 +89,7 @@ public sealed class LaunchView : ViewBase
         if (lastRunning) T("Running now", "done");
         s.Children.Add(tags);
 
-        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = lastRunning ? "Running" : "Play" }), IsEnabled = !lastRunning, HorizontalAlignment = HorizontalAlignment.Left };
+        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = L10n.T(lastRunning ? "Running" : "Play") }), IsEnabled = !lastRunning, HorizontalAlignment = HorizontalAlignment.Left };
         play.Classes.Add("play");
         play.Click += (_, _) => PlayNow();
         s.Children.Add(play);
@@ -207,7 +207,7 @@ public sealed class LaunchView : ViewBase
             s.Children.Add(Ui.Row(10, Ui.Button("Get Clear Skies", () => ErrorWindow.OpenPath(ClearSkies.Page), "primary small"), Ui.Button("Choose Clear Skies…", ChooseClearSkies, "small ghost")));
             clear.Content = Ui.Panel(s); return;
         }
-        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = "Play with Clear Skies", OffContent = "Play with Clear Skies" };
+        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = L10n.T("Play with Clear Skies"), OffContent = L10n.T("Play with Clear Skies") };
         use.IsCheckedChanged += (_, _) => { App.Progress.SaveSettings(x => x.UseClearSkies = use.IsChecked == true); DrawHero(); };
         s.Children.Add(use);
         var current = st.ClearSkiesPreset ?? cs.SavedPreset ?? "serfrost";
