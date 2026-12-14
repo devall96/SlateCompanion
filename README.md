@@ -1,14 +1,16 @@
 <p align="center"><img src="docs/art/banner.png" alt="Slate Companion"></p>
 
-**Slate Companion** is a companion app for *The Legend of Zelda: Breath of the Wild* and *Tears of the Kingdom* on Windows and Linux, styled after the Sheikah Slate and the Purah Pad. It reads your save while you play and ticks off shrines, Korok seeds, towers, memories and quests by itself, shows the in-game map with Link's live position from [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp), and puts a walkthrough, every quest, a cooking simulator, the Hyrule Compendium, armor upgrades and your stats in one place, and manages your save files. It can also start Savage Wind for you, with [Clear Skies](https://github.com/devall96/ClearSkies) if you use it. Everything it shows from the game comes from **your own copy**, built once from your Savage Wind folder.
+**Slate Companion** is a companion app for *The Legend of Zelda: Breath of the Wild*, *Tears of the Kingdom* and *Ocarina of Time* on Windows and Linux, styled after the Sheikah Slate and the Purah Pad. It reads your save while you play and ticks off shrines, Korok seeds, towers, memories and quests by itself, shows the in-game map with Link's live position from [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp), and puts a walkthrough, every quest, a cooking simulator, the Hyrule Compendium, armor upgrades and your stats in one place, and manages your save files. It can also start Savage Wind for you, with [Clear Skies](https://github.com/devall96/ClearSkies) if you use it. Everything it shows from the game comes from **your own copy**, built once from your Savage Wind folder.
 
 > [!TIP]
-> **🎉 1.0: full *Tears of the Kingdom* support.** Slate Companion now works with the **TOTK PC recomp** as well as Savage Wind, in its own Purah Pad look: a switch at the top of the window moves between the two games, and each has its own map, checklists, cooking pot, Play screen, saves and settings. **Live Link for TOTK is coming soon.** [What works for TOTK](#tears-of-the-kingdom) · [Clear Skies 0.3: full HDR and TOTK](#clear-skies-full-hdr-and-totk)
+> **🎉 1.1: *Ocarina of Time*, played with Longshot**, as a third game in its own Timeworn look: the game's own maps of every area and dungeon floor, made from your copy, with everything the game places on them, and checklists of everything in the Remake. **And the game's own map icons are back** on the Breath of the Wild and TOTK maps. [What works for Ocarina of Time](#ocarina-of-time-longshot)
+>
+> **1.0: full *Tears of the Kingdom* support.** Slate Companion now works with the **TOTK PC recomp** as well as Savage Wind, in its own Purah Pad look: a switch at the top of the window moves between the two games, and each has its own map, checklists, cooking pot, Play screen, saves and settings. **Live Link for TOTK is coming soon.** [What works for TOTK](#tears-of-the-kingdom) · [Clear Skies 0.3: full HDR and TOTK](#clear-skies-full-hdr-and-totk)
 
-**[⬇ Download Slate Companion](https://devall96.github.io/SlateCompanion/)** · [All releases](https://github.com/devall96/SlateCompanion/releases) · [Install it](#how-to-install) · [What it does](#what-it-does) · [Play](#play-savage-wind-optional) · [Clear Skies](#clear-skies-full-hdr-and-totk) · [Live position](#links-position-live-from-savage-wind)
+**[⬇ Download Slate Companion](https://devall96.github.io/SlateCompanion/)** · [All releases](https://github.com/devall96/SlateCompanion/releases) · [Install it](#how-to-install) · [What it does](#what-it-does) · [Play](#play-savage-wind-optional) · [TOTK](#tears-of-the-kingdom) · [Ocarina of Time](#ocarina-of-time-longshot) · [Clear Skies](#clear-skies-full-hdr-and-totk) · [Live position](#links-position-live-from-savage-wind)
 
 > [!CAUTION]
-> **No game files are included, and none ever will be**: not in the code, the releases, the issues or the wiki. Slate Companion is made to be used with your own, legally obtained copy of Breath of the Wild: the game files in your Savage Wind folder, dumped from your own Switch. On first start it asks for that folder and builds the map, icons, pictures and in-game text from it, on your PC. Please don't post game files, dumps, keys or the built files here. The same goes for Tears of the Kingdom: its map and text are built from the romfs in your own TOTK PC install.
+> **No game files are included, and none ever will be**: not in the code, the releases, the issues or the wiki. Slate Companion is made to be used with your own, legally obtained copy of Breath of the Wild: the game files in your Savage Wind folder, dumped from your own Switch. On first start it asks for that folder and builds the map, icons, pictures and in-game text from it, on your PC. Please don't post game files, dumps, keys or the built files here. The same goes for Tears of the Kingdom (its map and text are built from the romfs in your own TOTK PC install) and Ocarina of Time (its maps and icons are built from your own Longshot install).
 
 > [!IMPORTANT]
 > **Made with AI.** Every line of code in Slate Companion, every test, the art and this page were written or made by Claude, Anthropic's AI, through Claude Code. A human, [devall96](https://github.com/devall96), came up with the idea, directs it and tests every build, but no human reviews the code line by line. [Who did what](#who-did-what) has the details. If you don't want to run code written that way, don't run this. As with anything on the internet, you run it at your own risk.
@@ -33,7 +35,9 @@
 | ![Guides and tips](docs/images/guides.png) | ![Play: start Savage Wind, with Clear Skies if you use it](docs/images/launch.png) |
 | ![Save files: slots, backups, import and export](docs/images/saves.png) | ![Tears of the Kingdom: the Adventure log in the Purah Pad look](docs/images/totk-home.png) |
 | ![Tears of the Kingdom: the map with Sky, Surface and Depths](docs/images/totk-map.png) | ![Tears of the Kingdom: the game's own cooking pot](docs/images/totk-cooking.png) |
-| ![Tears of the Kingdom: Play, your copies and Clear Skies](docs/images/totk-launch.png) | |
+| ![Tears of the Kingdom: Play, your copies and Clear Skies](docs/images/totk-launch.png) | ![Ocarina of Time: the Adventure log in the Timeworn look](docs/images/oot-home.png) |
+| ![Ocarina of Time: the game's world map, with how much of each place is ticked](docs/images/oot-map.png) | ![Ocarina of Time: the Forest Temple floor by floor, with the game's icons](docs/images/oot-dungeon.png) |
+| ![Ocarina of Time: dungeons, stones, medallions and songs](docs/images/oot-dungeons-songs.png) | ![Ocarina of Time: Play, your copies of Longshot and its graphics settings](docs/images/oot-launch.png) |
 
 The map, icons, item pictures, compendium photos, memory photos and in-game text in these screenshots were built from a legally obtained copy of the game, as they are on your PC. They're © Nintendo and aren't part of Slate Companion.
 
@@ -93,6 +97,17 @@ On first start, pick **Breath of the Wild**, **Tears of the Kingdom** or both; y
 - **Play time** is shown only for saves inside the install's own profile folder.
 - Bubbul gems, schematics and Autobuild aren't tracked, and about 19 quests have no state the save shows (tick those by hand).
 
+## Ocarina of Time (Longshot)
+
+New in 1.1. On first start, or in **Settings → Games**, tick **Ocarina of Time**. Slate Companion finds **Longshot** (the PC port of the Switch 2 Remake) by itself, also when it was installed with Recomp Launcher; if it isn't found, choose its folder (the one with `recomplauncher.json`). It has its own look, **Timeworn**: deep indigo and clock gold.
+
+- **The game's own maps, made from your copy** in about 20 seconds: the world map with every place (and how much of each you've ticked), every area for young and adult Link, and every dungeon floor by floor, on the game's paper with the game's icons, including the Water Temple's water levels and places that change later in the story.
+- **Everything the game places, where the game places it**: Gold Skulltulas, Pieces of Heart, Heart Containers, Big Poes, Fairy Thoughts, bean soil, Great Fairies, Deku Scrubs, chests (with what's in them), gossip stones, cows, silver rupees, scarecrow spots, people, shops, minigames, grottos and doors. Click a door or exit to go to the map it leads to.
+- **Checklists of everything in the Remake**: 368 things in four groups (Skulltulas & hearts, Dungeons & songs, Items & equipment, Side quests), each with where, as which Link, and a Zelda Dungeon button. Songs, stones and medallions show the pause menu's own icons.
+- **Play**: starts Longshot with your profile (as Recomp Launcher does), your copies of Longshot, and its **Graphics & HDR** settings, changed through Longshot's own settings tool while the game is closed. **Save files**: back up, restore and copy slots (whole, never changed, never while the game runs).
+
+**Not there for Ocarina of Time (yet):** your progress is **ticked by hand** (Longshot's saves are the Remake's own format, which isn't known yet), there's no live position, and Clear Skies for Longshot is coming (Play starts Longshot directly until then).
+
 ## Clear Skies: full HDR and TOTK
 
 [**Clear Skies**](https://devall96.github.io/ClearSkies/) brings Cemu's Clarity look (20 presets) to Savage Wind and, since 0.3, to the TOTK PC recomp. Both Play screens start the game through it with the look you pick, open its mod manager and GameBanana browser, and update it with one button.
@@ -146,7 +161,7 @@ Using another port: start Savage Wind with the launch option `SAVAGEWIND_COMPANI
 dotnet run --project src/SlateCompanion
 ```
 
-`build-release.ps1` makes the Windows installer with [Velopack](https://velopack.io); the Linux AppImage is built by `.github/workflows/linux.yml`. `--screenshots <folder>` saves a picture of every screen, and `--build-map <romfs>` builds from game files without the window; `--convert-save <save> <out> <Bootup.pack> switch|wiiu` converts a save, and `--sw-list` lists the copies of Savage Wind it finds. `--find-games` lists what the automatic search finds (it also looks in Recomp Launcher's and Quiver Launcher's folders). For TOTK, `--totk-build <install> <out folder>` builds without the window and `--totk-selftest [<built folder> <profile folder>]` checks the save reader (without arguments it needs no game files); `--totk` / `--botw` start in that game.
+`build-release.ps1` makes the Windows installer with [Velopack](https://velopack.io); the Linux AppImage is built by `.github/workflows/linux.yml`. `--screenshots <folder>` saves a picture of every screen, and `--build-map <romfs>` builds from game files without the window; `--convert-save <save> <out> <Bootup.pack> switch|wiiu` converts a save, and `--sw-list` lists the copies of Savage Wind it finds. `--find-games` lists what the automatic search finds (it also looks in Recomp Launcher's and Quiver Launcher's folders). For Ocarina of Time, `--longshot` starts in it, `--longshot-maps <install> <out folder>` builds its maps without the window and `--longshot-selftest` checks it without game files. For TOTK, `--totk-build <install> <out folder>` builds without the window and `--totk-selftest [<built folder> <profile folder>]` checks the save reader (without arguments it needs no game files); `--totk` / `--botw` start in that game.
 
 ## Who did what
 
@@ -165,9 +180,11 @@ Slate Companion stands on other people's work. The facts it ships with (names, c
 - The zeldamods wiki (CC BY-SA 4.0): save format facts
 - [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp) (MIT): the list of its settings with their descriptions, the save converter (ported from its `tools/botw_save_convert.py`)
 
+- Ocarina of Time: the checklists were written for Slate Companion, with the facts checked against public walkthroughs of the Remake; the maps, markers and icons come from your own copy of Longshot.
+
 All guide text was written for Slate Companion. Full details and licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `SOURCES` files in `src/SlateCompanion/Data`. Built with [Avalonia](https://avaloniaui.net), [SkiaSharp](https://github.com/mono/SkiaSharp) and [Velopack](https://velopack.io).
 
-*The Legend of Zelda: Breath of the Wild* and *Tears of the Kingdom* are © Nintendo. Slate Companion is not affiliated with Nintendo.
+*The Legend of Zelda: Breath of the Wild*, *Tears of the Kingdom* and *Ocarina of Time* are © Nintendo. Slate Companion is not affiliated with Nintendo, or with the Savage Wind, TOTK PC recomp or Longshot teams.
 
 ## License
 
