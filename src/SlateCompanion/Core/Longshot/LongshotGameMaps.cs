@@ -14,7 +14,7 @@ namespace SlateCompanion.Longshot;
 /// </summary>
 public sealed class LongshotGameMaps
 {
-    public const int Version = 4;
+    public const int Version = 5;
 
     // ------------------------------------------------------------------ what is written
 
@@ -269,6 +269,8 @@ public sealed class LongshotGameMaps
         "MapIconSkullKid_00", "MapIconTraining_00", "MapIconGhostShop_00", "MapIconMiniGameDampe_01", "MapIconSurfaceFair_00",
         "MapIconTreasure_02", "MapIconTreasure_03", "MapIconCollectSkullSign_01", "MapIconSmallKey_00", "MapIconBossKey_00", "MapIconCompass_00",
         "MapIconDungeonMap_00", "MapIconGossipStone_00", "MapIconCow_00", "MapIconFairyThought_00", "MapIconFairy_00", "MapIconNpc_00",
+        // the pause menu's songs (OcarinaMelodyIcon_00..12) and spiritual stones and medallions (DataFileImportantIcon_00..08)
+        .. Enumerable.Range(0, 13).Select(i => $"OcarinaMelodyIcon_{i:00}"), .. Enumerable.Range(0, 9).Select(i => $"DataFileImportantIcon_{i:00}"),
     ];
 
     // ------------------------------------------------------------------ building

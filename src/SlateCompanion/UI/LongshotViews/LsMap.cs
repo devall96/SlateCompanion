@@ -278,7 +278,7 @@ public sealed class LsMap : ViewBase
             double x = e.X, y = e.Y; bool rough = false;
             if (artFloor != null) { if (!placed.TryGetValue(key, out var at)) continue; (x, y, rough) = at; }
             var done = P.IsDone(key);
-            canvas.Pins.Add(new OotPin { Key = key, X = x, Y = y, Rough = rough, Color = Color.Parse(color), Icon = Icons.Drawn(glyph, Color.Parse("#14172E"), 3.2f), Done = done, Night = e.Night, Tag = (l, e), Art = artFloor != null ? GameIcon(l.Id, done) ?? (placedOn.TryGetValue(key, out var on) && on.Ic != null ? Icon("item:" + on.Ic) : null) : null });
+            canvas.Pins.Add(new OotPin { Key = key, X = x, Y = y, Rough = rough, Color = Color.Parse(color), Icon = Icons.Drawn(glyph, Color.Parse("#14172E"), 3.2f), Done = done, Night = e.Night, Tag = (l, e), Art = artFloor != null ? GameIcon(l.Id, done) ?? EntryIcon(e.Id) ?? (placedOn.TryGetValue(key, out var on) && on.Ic != null ? Icon("item:" + on.Ic) : null) : null });
         }
         // what the game places here (chests, gossip stones, cows...), tickable on their own
         gameCounts.Text = "";
@@ -455,6 +455,20 @@ public sealed class LsMap : ViewBase
         catch (Exception e) { Log.Warn($"longshot/game/{file} couldn't be read: {e.Message}"); b = null; }
         return Art[file] = b;
     }
+
+    /// <summary>The order of the pause menu's song icons (OcarinaMelodyIcon_NN) and stone and medallion icons (DataFileImportantIcon_NN).</summary>
+    static readonly string[] SongOrder = ["zeldas-lullaby", "eponas-song", "sarias-song", "suns-song", "song-of-time", "song-of-storms", "scarecrows-song",
+        "minuet-of-forest", "bolero-of-fire", "serenade-of-water", "nocturne-of-shadow", "requiem-of-spirit", "prelude-of-light"];
+    static readonly string[] StoneOrder = ["kokiri-emerald", "goron-ruby", "zora-sapphire", "light-medallion", "forest-medallion", "fire-medallion",
+        "water-medallion", "shadow-medallion", "spirit-medallion"];
+
+    /// <summary>An entry's own icon from the game: a song's, a stone's or medallion's, a boss's for its heart.</summary>
+    internal static string? EntryIconName(string id) =>
+        id.StartsWith("song-", StringComparison.Ordinal) && Array.IndexOf(SongOrder, id[5..]) is >= 0 and var si ? $"OcarinaMelodyIcon_{si:00}"
+        : id.StartsWith("st-", StringComparison.Ordinal) && Array.IndexOf(StoneOrder, id[3..]) is >= 0 and var ti ? $"DataFileImportantIcon_{ti:00}"
+        : id.StartsWith("hc-", StringComparison.Ordinal) && id.EndsWith("-boss-container", StringComparison.Ordinal) ? "MapIconBoss_01"
+        : null;
+    static Bitmap? EntryIcon(string id) => EntryIconName(id) is { } n ? Icon(n) : null;
 
     Bitmap? GameIcon(string list, bool done) => list switch
     {
