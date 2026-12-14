@@ -78,6 +78,8 @@ public static class TotkProbe
                     catch (ArgumentException e) { Console.WriteLine($"{set} => {e.Message}"); }
                 }
             }
+            else if (what == "mapicons")
+                Console.WriteLine($"map icons: {TotkBuilder.MapIcons(f, Path.Combine(outDir, "mapicons"))}");
             else if (what.StartsWith("list:"))
             {
                 // list:<prefix>[:contains]: game files under a folder (developer look-around)
