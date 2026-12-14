@@ -50,7 +50,7 @@ public static class LongshotPlayCheck
             }
             else k.Report("exit 0: no message", new[] { 120, 121, 123 }.All(c => !k.Shows(LongshotInstall.ExitMessage(c)!)));
             var line = File.Exists(args) ? File.ReadAllText(args).Trim() : "";
-            k.Report($"exit {code}: started with --profile <profile>", line == "--profile " + p.Profile);
+            k.Report($"exit {code}: started with --profile <profile>" + (line == "--profile " + p.Profile ? "" : $" (it got \"{line}\", wanted \"--profile {p.Profile}\")"), line == "--profile " + p.Profile);
         }
 
         // the game holds the profile: Play says it's running and can't be pressed
