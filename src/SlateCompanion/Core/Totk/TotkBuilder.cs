@@ -81,6 +81,8 @@ public sealed class TotkBuilder
             Progress = 0.04;
             Message = "Reading the item pictures";
             int icons = Pictures(f, data, tmp, ct);
+            Message = "Reading the map icons";
+            MapIcons(f, Path.Combine(tmp, "mapicons"));
             File.WriteAllText(Path.Combine(tmp, "data.json"), JsonSerializer.Serialize(data, TotkData.Json));
             Progress = 0.12;
             long bytes = 0;
@@ -118,6 +120,66 @@ public sealed class TotkBuilder
             GC.Collect(2, GCCollectionMode.Aggressive, true, true);
             Finished?.Invoke();
         }
+    }
+
+    // ------------------------------------------------------------------ map icons
+
+    /// <summary>The game's own map icons (shrines, towers, Koroks...), as PNGs named as the game names them.</summary>
+    public string MapIconFolder => Path.Combine(outDir, "mapicons");
+    public event Action? MapIconsAdded;
+    int addingIcons;
+
+    /// <summary>
+    /// The map's icons from the game's layout (UI/LayoutArchive/Common...blarc → timg/__Combined.bntx): every texture
+    /// whose name says it's for the map. A "done" file marks the set complete. Returns how many were saved.
+    /// </summary>
+    public static int MapIcons(TotkFiles f, string dir)
+    {
+        var blarc = f.List("UI/LayoutArchive/").FirstOrDefault(n => Path.GetFileName(n).StartsWith("Common.", StringComparison.Ordinal) && n.EndsWith(".blarc.zs", StringComparison.Ordinal));
+        if (blarc == null) return 0;
+        var layout = GameAssets.Sarc(f.Read(blarc));
+        if (!layout.TryGetValue("timg/__Combined.bntx", out var bntx)) return 0;
+        Directory.CreateDirectory(dir);
+        int n = 0;
+        foreach (var t in GameAssets.Textures(bntx))
+        {
+            var name = t.Name.Split('^', '+')[0];
+            if (!name.Contains("Map", StringComparison.Ordinal) && !name.Contains("Stamp", StringComparison.Ordinal)) continue;
+            byte[] px;
+            try { px = TotkTex.Rgba(t); } catch (NotSupportedException) { continue; }
+            TotkTex.Save(px, t.Width, t.Height, Path.Combine(dir, name + ".png"));
+            n++;
+        }
+        File.WriteAllText(Path.Combine(dir, "done"), n.ToString());
+        return n;
+    }
+
+    /// <summary>
+    /// Files built before the map icons were read: read just them, in the background (a few seconds), so the map shows
+    /// the game's icons without building everything again.
+    /// </summary>
+    public void EnsureMapIcons(string? install)
+    {
+        if (State != "ready" || install == null || File.Exists(Path.Combine(MapIconFolder, "done"))) return;
+        if (Interlocked.Exchange(ref addingIcons, 1) == 1) return;
+        Task.Run(() =>
+        {
+            var tmp = MapIconFolder + ".building";
+            try
+            {
+                using var f = TotkFiles.Open(install);
+                if (f == null) return;
+                TryDelete(tmp);
+                int n = MapIcons(f, tmp);
+                if (n == 0) return;
+                TryDelete(MapIconFolder);
+                Directory.Move(tmp, MapIconFolder);
+                Log.Info($"Tears of the Kingdom map icons read: {n}");
+                MapIconsAdded?.Invoke();
+            }
+            catch (Exception e) { Log.Warn("The TOTK map icons couldn't be read: " + e.Message); TryDelete(tmp); }
+            finally { Interlocked.Exchange(ref addingIcons, 0); }
+        });
     }
 
     static void TryDelete(string dir)

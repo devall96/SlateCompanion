@@ -37,6 +37,43 @@ public sealed class TkMap : ViewBase
         ("pins", "Your pins", "#FF5D5D", "M16 29s-9-9-9-16a9 9 0 1 1 18 0c0 7-9 16-9 16z M13 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0"),
     ];
 
+    /// <summary>The game's own map icon for each layer (from the player's files; the drawn one above if it's missing).</summary>
+    static readonly Dictionary<string, string> GameIcon = new()
+    {
+        ["shrine"] = "MapIconDungeon_L_FrameIcon", ["lightroot"] = "MapIconArrivalPoint_L_FrameIcon", ["tower"] = "MapIconTowerL_03",
+        ["korok"] = "MapIconKorok", ["cave"] = "MapIconCaveM_72x72", ["well"] = "MapIconCaveS_72x72", ["place"] = "MapIconBuildingVillage_58x58",
+        ["pins"] = "Nt_MapPinNewFL_00",
+    };
+
+    /// <summary>A place's own icon: a town's, stable's or shop's tile (drawn as the game stores it), a temple's sage, a
+    /// Dragon Tear. Null for the rest (landmarks and sky archipelagos are names on the game's map, not icons).</summary>
+    static (string name, bool plain)? PlaceIcon(TotkPlace p) => p.Kind switch
+    {
+        "town" => ("MapIconBuildingVillage_58x58", true),
+        "stable" => ("MapIconBuildingStableInn_58x58", true),
+        "shop" => (p.Id.Split('_')[0] switch
+        {
+            "ShopArmor" => "MapIconShopArmor_58x58", "ShopInn" => "MapIconShopInn_58x58", "ShopJewelry" => "MapIconShopJewelery_58x58",
+            "ShopDye" => "MapIconShopDyeing_58x58", _ => "MapIconShopGeneral_58x58",
+        }, true),
+        "temple" => (p.Id switch
+        {
+            "LargeDungeonFire" => "MapIconDungeonLarge_L_Golon", "LargeDungeonWater" => "MapIconDungeonLarge_L_Zola", "LargeDungeonWind" => "MapIconDungeonLarge_L_Rito",
+            "LargeDungeonThunder" => "MapIconDungeonLarge_L_Geldo", "LargeDungeonSoul" => "MapIconDungeonLarge_L_Laumi", _ => "MapIconDungeonLargeCastle",
+        }, false),
+        "tear" => ("MapIconDragonTears_00", false),
+        _ => null,
+    };
+
+    static string IconFolder => Tk.P.Builder.MapIconFolder;
+    static bool HasGameIcons => !Program.Demo && File.Exists(Path.Combine(IconFolder, "done"));
+
+    /// <summary>A layer's icon, not done: the game's, coloured as the layer, else the app's drawn one.</summary>
+    static Avalonia.Media.Imaging.Bitmap? RowIcon(string id, string color, string glyph) =>
+        HasGameIcons && GameIcon.TryGetValue(id, out var name)
+            ? (id == "place" ? Icons.Plain(name, IconFolder) : Icons.Tinted(name, Look.Parse(color), IconFolder)) ?? Icons.Drawn(glyph, Look.Parse(color))
+            : Icons.Drawn(glyph, Look.Parse(color));
+
     protected override Control Build()
     {
         if (Tk.P.Data == null) return Rows.Page(Ui.Header("Map"), Tk.NotReady());
@@ -53,7 +90,7 @@ public sealed class TkMap : ViewBase
         var off = Tk.P.Settings.MapLayersOff;
         foreach (var (id, label, color, glyph) in Kinds)
         {
-            var cb = new CheckBox { IsChecked = !off.Contains(id), Content = Ui.Row(8, new Image { Source = Icons.Drawn(glyph, Look.Parse(color)), Width = 18, Height = 18 }, Ui.Text(label, "small")) };
+            var cb = new CheckBox { IsChecked = !off.Contains(id), Content = Ui.Row(8, new Image { Source = RowIcon(id, color, glyph), Width = HasGameIcons ? 26 : 18, Height = HasGameIcons ? 26 : 18, Margin = new Thickness(HasGameIcons ? -4 : 0) }, Ui.Text(label, "small")) };
             var kind = id;
             cb.IsCheckedChanged += (_, _) => { Tk.P.SaveSettings(s => { s.MapLayersOff.Remove(kind); if (cb.IsChecked != true) s.MapLayersOff.Add(kind); }); Restyle(); };
             list.Children.Add(cb);
@@ -79,10 +116,16 @@ public sealed class TkMap : ViewBase
         };
         pins = Load();
         layer = Tk.P.Settings.MapLayer;
+        // files built before the map icons were read: read just them now, then show them
+        Tk.P.Builder.MapIconsAdded -= OnIconsAdded;
+        Tk.P.Builder.MapIconsAdded += OnIconsAdded;
+        if (!Program.Demo) Tk.P.Builder.EnsureMapIcons(Tk.P.Settings.InstallFolder);
         Setup();
         detail.Content = Ui.Text("Pick a marker on the map.", "muted");
         return g;
     }
+
+    void OnIconsAdded() => Avalonia.Threading.Dispatcher.UIThread.Post(Setup);
 
     string PinsFile => Path.Combine(Tk.P.Folder, "pins.json");
     List<TkPin> Load()
@@ -115,13 +158,16 @@ public sealed class TkMap : ViewBase
             var it = new MapItem { X = x, Z = z, Id = id, Tag = tag, Shape = MarkShape.Icon, Size = size };
             byLayer[kind].Add(it); canvas.Items.Add(it);
         }
-        foreach (var s in d.Shrines) Add("shrine", s.Id, s.X, s.Z, s.Layer, s, 24);
-        foreach (var s in d.Lightroots) Add("lightroot", s.Id, s.X, s.Z, s.Layer, s, 22);
-        foreach (var s in d.Towers) Add("tower", s.Id, s.X, s.Z, s.Layer, s, 24);
-        foreach (var k in d.Koroks) Add("korok", "korok:" + k.Id, k.X, k.Z, k.Layer, k, 16);
+        // (the game's icons have room around them: drawn a little larger than the app's own)
+        bool g = HasGameIcons;
+        foreach (var s in d.Shrines) Add("shrine", s.Id, s.X, s.Z, s.Layer, s, g ? 30 : 24);
+        foreach (var s in d.Lightroots) Add("lightroot", s.Id, s.X, s.Z, s.Layer, s, g ? 28 : 22);
+        foreach (var s in d.Towers) Add("tower", s.Id, s.X, s.Z, s.Layer, s, g ? 34 : 24);
+        foreach (var k in d.Koroks) Add("korok", "korok:" + k.Id, k.X, k.Z, k.Layer, k, g ? 18 : 16);
         foreach (var p in d.Places)
-            Add(p.Kind is "cave" ? "cave" : p.Kind is "well" ? "well" : "place", p.Id, p.X, p.Z, p.Layer, p, p.Kind is "landmark" ? 14 : 20);
-        foreach (var p in pins.Where(p => p.Layer == layer)) Add("pins", "pin", p.X, p.Z, layer, p, 24);
+            Add(p.Kind is "cave" ? "cave" : p.Kind is "well" ? "well" : "place", p.Id, p.X, p.Z, p.Layer, p,
+                p.Kind is "landmark" or "sky" ? 14 : g && p.Kind == "temple" ? 36 : g && p.Kind is "cave" or "well" ? 22 : 20);
+        foreach (var p in pins.Where(p => p.Layer == layer)) Add("pins", "pin", p.X, p.Z, layer, p, g ? 28 : 24);
         Restyle();
     }
 
@@ -142,12 +188,22 @@ public sealed class TkMap : ViewBase
             var todo = Icons.Drawn(k.glyph, Look.Parse(k.color));
             var done = Icons.Drawn(k.glyph, Look.Parse("#4FD2FF"));
             var outline = Icons.DrawnOutline(k.glyph);
+            bool game = HasGameIcons;
+            string? layerIcon = game && GameIcon.TryGetValue(kind, out var gi) && kind != "place" ? gi : null;
             foreach (var it in items)
             {
                 var key = KeyOf(it);
                 bool isDone = key != "" && Tk.P.IsDone(key);
                 it.Icon = isDone ? done : todo;
                 it.Outline = outline;
+                // the game's own icon: coloured as the layer (blue when done), or a tile as the game draws it
+                var own = layerIcon != null ? (layerIcon, false) : game && it.Tag is TotkPlace pl ? PlaceIcon(pl) : null;
+                if (own is var (name, plain))
+                {
+                    var c = Look.Parse(isDone ? "#4FD2FF" : kind == "place" ? "#E8F4F8" : k.color);
+                    var ic = plain ? Icons.Plain(name, IconFolder) : Icons.Tinted(name, c, IconFolder);
+                    if (ic != null) { it.Icon = ic; it.Outline = plain ? null : Icons.Outline(name, IconFolder); }
+                }
                 it.Visible = !off.Contains(kind) && !(hide && isDone);
                 if (kind == "place" && it.Tag is TotkPlace p && p.Kind == "landmark") it.MinZoom = 5;
                 if (kind == "korok") it.MinZoom = 4;

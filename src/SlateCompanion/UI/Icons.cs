@@ -26,21 +26,22 @@ public static class Icons
     }
 
     /// <summary>The icon as the game stores it (for icons with their own light tile and dark symbol).</summary>
-    public static Bitmap? Plain(string name)
+    /// <param name="folder">Where the game's icons were saved: Savage Wind's map icons unless given (TOTK's are its own).</param>
+    public static Bitmap? Plain(string name, string? folder = null)
     {
-        if (plain.TryGetValue(name, out var b)) return b;
-        var path = Path.Combine(Folder, name + ".png");
+        var path = Path.Combine(folder ?? Folder, name + ".png");
+        if (plain.TryGetValue(path, out var b)) return b;
         try { b = File.Exists(path) ? new Bitmap(path) : null; } catch (Exception) { b = null; }
-        return plain[name] = b;
+        return plain[path] = b;
     }
 
     /// <summary>The mask filled with one colour, keeping its alpha.</summary>
-    public static Bitmap? Tinted(string name, Color color)
+    public static Bitmap? Tinted(string name, Color color, string? folder = null)
     {
-        var key = (name, color.ToUInt32());
+        var path = Path.Combine(folder ?? Folder, name + ".png");
+        var key = (path, color.ToUInt32());
         if (tinted.TryGetValue(key, out var b)) return b;
         b = null;
-        var path = Path.Combine(Folder, name + ".png");
         if (File.Exists(path))
         {
             try
@@ -61,7 +62,7 @@ public static class Icons
         return tinted[key] = b;
     }
 
-    public static Bitmap? Outline(string name) => Tinted(name, Color.FromArgb(200, 0, 0, 0));
+    public static Bitmap? Outline(string name, string? folder = null) => Tinted(name, Color.FromArgb(200, 0, 0, 0), folder);
 
     /// <summary>
     /// For the few map layers the game has no icon for (memory spots, Great Fairy fountains): one of the app's own

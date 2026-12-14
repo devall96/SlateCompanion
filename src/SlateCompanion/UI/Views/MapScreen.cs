@@ -24,7 +24,21 @@ public sealed class MapScreen : ViewBase
         ("places", "Towns, stables & landmarks", "#C9D8DE", ["village", "stable", "castle", "lab", "landmark", "hestu"]),
         ("pins", "My pins", "#FFFFFF", []),
     ];
-    static readonly Dictionary<string, string> GameIcon = new() { ["player"] = "Nt_MapPlayerIconNew_00" };
+    // The game's own map icons (from the player's files), as the game shows them; the drawn icons below only without them.
+    static readonly Dictionary<string, string> GameIcon = new()
+    {
+        ["shrine"] = "Nt_MapDungeonNewL_03", ["shrine_dlc"] = "Sd_MapDungeonNewLDLC_03", ["tower"] = "Nt_MapTowerNewL_03",
+        ["korok"] = "Nt_MapIconKologL", ["castle"] = "Nt_MapCastleL_00", ["stable"] = "Nt_MapHatagoL_00", ["village"] = "Nt_MapCityIcon_00",
+        ["lab"] = "Nt_MapReserchCenterL_00", ["hestu"] = "Nt_StampIconLeafL_00", ["pin"] = "Nt_MapPinNewFL_00", ["player"] = "Nt_MapPlayerIconNew_00",
+    };
+    // tiles with their own light ground and dark symbol: drawn as the game stores them
+    static readonly HashSet<string> Boxed = ["castle", "stable", "village", "lab"];
+    // each Divine Beast's own icon (Nt_IconSinJuNewMapL_00..03: Rudania, Ruta, Medoh, Naboris)
+    static readonly Dictionary<string, string> BeastIcon = new()
+    {
+        ["RemainsFire"] = "Nt_IconSinJuNewMapL_00", ["RemainsWater"] = "Nt_IconSinJuNewMapL_01",
+        ["RemainsWind"] = "Nt_IconSinJuNewMapL_02", ["RemainsElectric"] = "Nt_IconSinJuNewMapL_03",
+    };
     const string PinColor = "#FF5D5D";
     // The app's own line icons (32x32 paths), drawn the same way on both games' maps.
     static readonly Dictionary<string, string> Glyph = new()
@@ -169,6 +183,7 @@ public sealed class MapScreen : ViewBase
         {
             var it = new MapItem { X = p.X, Z = p.Z, Id = "pin", Tag = p, Size = 24, Shape = MarkShape.Icon,
                 Icon = Icons.Drawn(Glyph["pin"], Look.Parse(PinColor)), Outline = Icons.DrawnOutline(Glyph["pin"]) };
+            if (useGame && Icons.Tinted(GameIcon["pin"], Look.Parse(PinColor)) is { } own) { it.Icon = own; it.Outline = Icons.Outline(GameIcon["pin"]); it.Size = 26; }
             byLayer["pins"].Add(it); canvas.Items.Add(it);
         }
     }
@@ -213,11 +228,37 @@ public sealed class MapScreen : ViewBase
     {
         string? type = it.Tag switch { Korok => "korok", Marker m => m.Type, _ => null };
         if (type == null || !Glyph.TryGetValue(type, out var glyph)) return;
+        if (type == "landmark") it.MinZoom = 5;  // small places only once zoomed in, as on the TOTK map
+        if (useGame && GameStyle(it, type, done)) return;
         it.Shape = MarkShape.Icon;
         it.Icon = Icons.Drawn(glyph, done ? DoneC : ColorOf(type));
         it.Outline = Icons.DrawnOutline(glyph);
         it.Size = SizeOf(type);
-        if (type == "landmark") it.MinZoom = 5;  // small places only once zoomed in, as on the TOTK map
+    }
+
+    /// <summary>
+    /// The game's own icon for a marker: coloured as its layer and blue once done (shrines, towers, Koroks, Divine
+    /// Beasts...), or a town's, stable's, castle's or lab's tile as the game draws it. False where the game has none
+    /// (memories, Great Fairies, landmarks) or the icons aren't there.
+    /// </summary>
+    static bool GameStyle(MapItem it, string type, bool done)
+    {
+        Bitmap? icon = null, outline = null;
+        double size;
+        if (it.Tag is Marker m && type == "divine_beast" && BeastIcon.TryGetValue(m.Id, out var beast))
+        {
+            icon = Icons.Tinted(beast, done ? DoneC : ColorOf(type)); outline = Icons.Outline(beast); size = 34;
+        }
+        else if (GameIcon.TryGetValue(type, out var name))
+        {
+            if (Boxed.Contains(type)) icon = Icons.Plain(name);
+            else { icon = Icons.Tinted(name, done ? DoneC : type == "hestu" ? Look.Parse("#E8F4F8") : ColorOf(type)); outline = Icons.Outline(name); }
+            size = type switch { "tower" => 32, "shrine" or "shrine_dlc" or "castle" => 30, "lab" => 26, "korok" => 20, _ => 24 };
+        }
+        else return false;
+        if (icon == null) return false;
+        it.Shape = MarkShape.Icon; it.Icon = icon; it.Outline = outline; it.Size = size;
+        return true;
     }
 
     /// <summary>The colour a kind of marker has while not done.</summary>
@@ -234,11 +275,19 @@ public sealed class MapScreen : ViewBase
     };
 
     /// <summary>The icon a layer's row shows: the same one the map draws for that layer (not yet done).</summary>
-    static Bitmap? RowIcon(string layer) => layer switch
+    Bitmap? RowIcon(string layer) => useGame && GameRowIcon(layer) is { } own ? own : layer switch
     {
         "places" => Icons.Drawn(Glyph["village"], ColorOf("village")),
         "pins" => Icons.Drawn(Glyph["pin"], ColorOf("pin")),
         _ => Glyph.TryGetValue(layer, out var g) ? Icons.Drawn(g, ColorOf(layer)) : null,
+    };
+
+    static Bitmap? GameRowIcon(string layer) => layer switch
+    {
+        "divine_beast" => Icons.Tinted(BeastIcon["RemainsWater"], ColorOf(layer)),
+        "places" => Icons.Plain(GameIcon["village"]),
+        "pins" => Icons.Tinted(GameIcon["pin"], ColorOf("pin")),
+        _ => GameIcon.TryGetValue(layer, out var n) ? Icons.Tinted(n, ColorOf(layer)) : null,
     };
 
     void DrawLayerList()
@@ -258,7 +307,7 @@ public sealed class MapScreen : ViewBase
             };
             // the map's own icon for the layer; a coloured dot only if the icons aren't there
             Control swatch = RowIcon(id) is { } icon
-                ? new Image { Source = icon, Width = 20, Height = 20, Stretch = Stretch.Uniform }
+                ? new Image { Source = icon, Width = useGame ? 26 : 20, Height = useGame ? 26 : 20, Stretch = Stretch.Uniform, Margin = new Thickness(useGame ? -3 : 0) }
                 : new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Look.Parse(color)), BoxShadow = BoxShadows.Parse($"0 0 6 0 {color}") };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,28,*,Auto") };
             g.Children.Add(cb);
