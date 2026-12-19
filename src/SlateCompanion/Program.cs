@@ -105,6 +105,12 @@ public static class Program
             }
             catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
         }
+        // --data-folder: where Slate Companion keeps its data (portable mode included), for tests
+        if (args.Length == 1 && args[0] == "--data-folder")
+        {
+            Console.WriteLine(Store.DefaultFolder() + (Store.PortableFolder() != null ? " (portable)" : ""));
+            return 0;
+        }
         // --sw-list: every copy of Savage Wind found (where saves are looked for), with its version and data folder
         if (args.Length >= 1 && args[0] == "--sw-list")
         {

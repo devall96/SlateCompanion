@@ -46,7 +46,7 @@ public sealed class AppSettings
 
 /// <summary>
 /// The app's own data: settings plus JSON documents (checklist ticks, pins, history). Nothing here touches a save.
-/// Windows: %APPDATA%\SlateCompanion. Linux: $XDG_CONFIG_HOME/slatecompanion or ~/.config/slatecompanion.
+/// Windows: %APPDATA%\SlateCompanion. Linux: $XDG_CONFIG_HOME/slatecompanion or ~/.config/slatecompanion. Portable: see PortableFolder.
 /// </summary>
 public sealed partial class Store
 {
@@ -65,11 +65,36 @@ public sealed partial class Store
     {
         var env = Environment.GetEnvironmentVariable("SLATECOMPANION_DATA");
         if (!string.IsNullOrWhiteSpace(env)) return env;
+        if (PortableFolder() is { } portable) return portable;
         if (OperatingSystem.IsWindows())
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlateCompanion");
         var xdg = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         return Path.Combine(!string.IsNullOrEmpty(xdg) && Path.IsPathRooted(xdg) ? xdg
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"), "slatecompanion");
+    }
+
+    /// <summary>
+    /// Portable mode: with a portable.txt beside the program, everything is kept in a "data" folder there, so the
+    /// whole folder can be moved, copied or backed up. The portable zip of a release has Velopack's ".portable" mark
+    /// in its top folder, above "current" (which an update replaces), so its data goes in that top folder too. An
+    /// AppImage with a portable.txt beside it keeps "SlateCompanion-data" beside it. Null when not portable.
+    /// </summary>
+    public static string? PortableFolder()
+    {
+        try
+        {
+            var app = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            var root = app;
+            if (Path.GetFileName(app) == "current" && Path.GetDirectoryName(app) is { } top
+                && (File.Exists(Path.Combine(top, "Update.exe")) || File.Exists(Path.Combine(top, "UpdateNix")))) root = top;
+            if (File.Exists(Path.Combine(root, ".portable")) || File.Exists(Path.Combine(root, "portable.txt")) || File.Exists(Path.Combine(app, "portable.txt")))
+                return Path.Combine(root, "data");
+            if (Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image && Path.GetDirectoryName(image) is { } beside
+                && File.Exists(Path.Combine(beside, "portable.txt")))
+                return Path.Combine(beside, "SlateCompanion-data");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return null;
     }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,40}$")]

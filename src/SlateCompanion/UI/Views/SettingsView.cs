@@ -55,7 +55,7 @@ public sealed class SettingsView : ViewBase
             Ui.Panel(UpdatesPanel(), "panel"),
             Ui.Text("SAVES FOUND", "h2"), savesList,
             Ui.Text("ABOUT", "h2"),
-            Ui.Panel(Ui.Text($"Slate Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · an unofficial fan-made companion for The Legend of Zelda: Breath of the Wild. Not affiliated with Nintendo; game names, the map and icons are © Nintendo and come from your own copy of the game. Your ticks, pins and history are kept in {App.Store.Folder}.", "muted small")));
+            Ui.Panel(Ui.Text($"Slate Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · an unofficial fan-made companion for The Legend of Zelda: Breath of the Wild. Not affiliated with Nintendo; game names, the map and icons are © Nintendo and come from your own copy of the game. Your ticks, pins and history are kept in {App.Store.Folder}{(Store.PortableFolder() != null && Environment.GetEnvironmentVariable("SLATECOMPANION_DATA") is not { Length: > 0 } ? " (portable mode: everything stays in this folder)" : "")}.", "muted small")));
         add.Margin = new Thickness(0, 0, 14, 0);
         scroll = new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = page } };
         return scroll;

@@ -37,7 +37,8 @@ dotnet vpk pack `
   --icon src/SlateCompanion/Assets/icon.ico `
   --outputDir releases
 if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
-# The portable zip isn't offered (one installer), and assets.*.json is vpk's own upload checklist.
-Remove-Item releases\*-Portable.zip, releases\assets.*.json -ErrorAction SilentlyContinue
-Write-Host "== Done. Installer: releases\SlateCompanion-win-Setup.exe" -ForegroundColor Green
+# The portable zip is offered beside the installer (its ".portable" mark keeps all data in its own folder);
+# assets.*.json is vpk's own upload checklist.
+Remove-Item releases\assets.*.json -ErrorAction SilentlyContinue
+Write-Host "== Done. Installer: releases\SlateCompanion-win-Setup.exe, portable: releases\SlateCompanion-win-Portable.zip" -ForegroundColor Green
 Get-ChildItem releases | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}

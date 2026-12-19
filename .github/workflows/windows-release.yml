@@ -151,3 +151,26 @@ jobs:
         with:
           name: release-update-windows
           path: screenshot-*.png
+
+  portable:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ inputs.version }}
+    steps:
+      - name: The portable zip keeps everything in its own folder
+        shell: pwsh
+        run: |
+          gh release download "v$env:V" -R "${{ github.repository }}" -p SlateCompanion-win-Portable.zip -D zip
+          Expand-Archive zip\SlateCompanion-win-Portable.zip -DestinationPath "$PWD\Slate"
+          Get-ChildItem Slate -Force | Select-Object -Expand Name
+          $exe = "$PWD\Slate\current\SlateCompanion.exe"
+          $out = & cmd /c "`"$exe`" --data-folder"
+          "data folder: $out"
+          if ($out -ne "$PWD\Slate\data (portable)") { Write-Error "not portable: $out"; exit 1 }
+          $p = Start-Process $exe -ArgumentList '--cooking-selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput cooking.txt
+          Get-Content cooking.txt | Select-Object -Last 2
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (-not (Test-Path "$PWD\Slate\data\logs")) { Write-Error "no data folder beside the program"; exit 1 }
+          if (Test-Path "$env:APPDATA\SlateCompanion") { Write-Error "wrote to AppData"; exit 1 }
+          "portable: all data in Slate\data"
