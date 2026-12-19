@@ -65,12 +65,12 @@ public sealed class SettingsView : ViewBase
 
     static Control InterfaceLanguage()
     {
-        var picker = new ComboBox { ItemsSource = new[] { "简体中文", "English" }, SelectedIndex = App.Progress.Settings.UiLanguage == "en" ? 1 : 0, MinWidth = 150 };
+        var picker = new ComboBox { ItemsSource = new[] { "English", "简体中文" }, SelectedIndex = App.Progress.Settings.UiLanguage == "en" ? 0 : 1, MinWidth = 150 };
         var status = Ui.Text("Restart Slate Companion to apply the interface language.", "faint small");
         picker.SelectionChanged += (_, _) =>
         {
             if (picker.SelectedIndex < 0) return;
-            App.Progress.SaveSettings(s => s.UiLanguage = picker.SelectedIndex == 1 ? "en" : "zh-CN");
+            App.Progress.SaveSettings(s => s.UiLanguage = picker.SelectedIndex == 0 ? "en" : "zh-CN");
         };
         return Ui.Stack(4, Ui.Row(10, Ui.Text("Interface language", "h3"), picker), status);
     }
@@ -299,14 +299,15 @@ public sealed class SettingsView : ViewBase
     }
 
     /// <summary>The games on the switch at the top: the other one can be set up (or taken off the switch) here.</summary>
-    static Control GamesPanel()
+    internal static Control GamesPanel()
     {
         var games = Ui.Stack(8, Ui.Text("GAMES", "h2"), Ui.Text("The switch at the top of the window moves between the games set up here. Each keeps its own settings, saves and look.", "faint"));
-        foreach (var g in new[] { "botw", "totk" })
+        foreach (var def in Games.All)
         {
+            var g = def.Id;
             bool on = App.Games.Contains(g);
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            row.Children.Add(Ui.Stack(1, Ui.Text(Look.GameName(g), "h3"), Ui.Text(g == "totk" ? "TOTK PC" : "Savage Wind", "faint")));
+            row.Children.Add(Ui.Stack(1, Ui.Text(def.Name, "h3"), Ui.Text(def.Port, "faint")));
             var game = g;
             Control right = g == Look.Game ? Ui.Tag("On screen", "blue")
                 : on ? Ui.Button("Switch to it", () => App.SwitchGame(game), "small")

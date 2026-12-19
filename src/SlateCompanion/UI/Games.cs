@@ -115,9 +115,10 @@ public static class Games
         Status = () =>
         {
             var p = App.Progress;
-            if (p.Error != null) return ("Save unreadable: " + p.Error, "Orange", null);
-            if (!p.Linked) return ("No save linked — add one", "Faint", null);
-            return ($"{p.Source?.Label.Replace(" (in use)", "")} · slot {p.Slot} · saved {Ui.Ago(p.Modified)}", "Glow", p.Modified);
+            if (p.Error != null) return (L10n.T("Save unreadable: " + p.Error), "Orange", null);
+            if (!p.Linked) return (L10n.T("No save linked — add one"), "Faint", null);
+            string where = p.Source?.Label.Replace(" (in use)", "") ?? "";
+            return (L10n.Chinese ? $"{where} · 存档 {p.Slot} · 保存于 {Ui.Ago(p.Modified)}" : $"{where} · slot {p.Slot} · saved {Ui.Ago(p.Modified)}", "Glow", p.Modified);
         },
         Play = new("SAVAGE WIND", "YOUR COPIES OF SAVAGE WIND",
             () => (App.Progress.Settings.UseClearSkies, App.Progress.Settings.ClearSkiesPreset, App.Progress.Settings.GameProgram),

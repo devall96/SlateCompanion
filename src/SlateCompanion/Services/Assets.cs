@@ -95,7 +95,7 @@ public static class Assets
 
     public static string OfficialName(string name)
     {
-        if (!On || !UI.L10n.Chinese || UI.Look.Totk || string.IsNullOrWhiteSpace(name) || name.Length > 100) return name;
+        if (!On || !UI.L10n.Chinese || (UI.Look.Game != "botw") || string.IsNullOrWhiteSpace(name) || name.Length > 100) return name;
         lock (languageLock)
         {
             if (officialNames == null)
@@ -117,19 +117,19 @@ public static class Assets
 
     public static string DisplayActor(string? actor, string fallback)
     {
-        if (!On || !UI.L10n.Chinese || UI.Look.Totk) return fallback;
+        if (!On || !UI.L10n.Chinese || (UI.Look.Game != "botw")) return fallback;
         var zh = ChineseTexts();
         return actor != null ? zh.GetValueOrDefault(actor + "_Name") ?? zh.GetValueOrDefault(actor + "_BaseName") ?? OfficialName(fallback) : OfficialName(fallback);
     }
 
-    public static string DisplayQuest(string id, string fallback) => On && UI.L10n.Chinese && !UI.Look.Totk
+    public static string DisplayQuest(string id, string fallback) => On && UI.L10n.Chinese && !(UI.Look.Game != "botw")
         ? ChineseTexts().GetValueOrDefault($"QL_{id}_Name") ?? OfficialName(fallback) : fallback;
 
     public static string DisplayMarker(Marker marker)
     {
         if (marker.Type == "memory" && App.Data.Flags.Memories.FirstOrDefault(x => x.Flag == marker.Flag) is { } memory)
             return OfficialName(memory.Name);
-        if (!On || !UI.L10n.Chinese || UI.Look.Totk) return marker.Name;
+        if (!On || !UI.L10n.Chinese || (UI.Look.Game != "botw")) return marker.Name;
         var zh = ChineseTexts();
         // The location-marker table commonly uses the internal location ID as its label.
         // Require the English value to agree with the reference name before using a direct ID.

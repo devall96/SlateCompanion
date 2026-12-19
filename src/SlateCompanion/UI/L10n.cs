@@ -37,8 +37,8 @@ public static class L10n
             ("Cooking effect: ", "料理效果："), ("Treasure chests: ", "宝箱："), ("Korok seed ", "克洛格的果实 "),
             ("A crash report was saved: ", "崩溃报告已保存："), ("Couldn't check: ", "检查失败："), ("Update failed: ", "更新失败："),
         }) if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return translated + value[prefix.Length..];
-        // Do not use BOTW's names for the separate TOTK game.
-        if (!Look.Totk && App.MapBuilder != null) return Assets.OfficialName(value);
+        // BotW's names only on the BotW screens (never for TOTK or Ocarina)
+        if (Look.Game == "botw" && App.MapBuilder != null) return Assets.OfficialName(value);
         return value;
     }
 
