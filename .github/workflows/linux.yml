@@ -3,6 +3,10 @@
 name: Linux AppImage
 
 on:
+  # every push to main and every pull request is built and tested (publishing stays a manual run)
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       publish:
@@ -81,6 +85,10 @@ jobs:
         run: |
           APP="$(find "$PWD/squashfs-root" -name SlateCompanion -type f -perm -u+x | head -n1)"
           SLATECOMPANION_DATA="$PWD/selftest" "$APP" --totk-selftest
+          # the Play screen, on a stand-in install (exit code 1 if any check fails)
+          SLATECOMPANION_DATA="$PWD/play-totk" "$APP" --totk-fake "$PWD/fake-totk"
+          SLATECOMPANION_DATA="$PWD/play-totk" xvfb-run -a -s "-screen 0 1440x900x24" "$APP" --totk --play-check "$PWD/play-shots" | tee play-totk.txt
+          grep -qF "play-check: all passed" play-totk.txt
           export SLATECOMPANION_DATA="$PWD/profile-totk"
           xvfb-run -a -s "-screen 0 1440x900x24" bash -c "\"$APP\" --totk & pid=\$!; sleep 15; import -window root screenshot-totk.png; kill \$pid || true"
           test -s screenshot-totk.png

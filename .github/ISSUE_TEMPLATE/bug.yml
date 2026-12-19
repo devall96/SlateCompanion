@@ -1,0 +1,54 @@
+name: Something's wrong
+description: Slate Companion shows something wrong, misses something, or crashes.
+labels: [bug]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options:
+        - Breath of the Wild (Savage Wind)
+        - Tears of the Kingdom (TOTK PC recomp)
+        - Ocarina of Time (Longshot)
+        - Not about one game
+    validations:
+      required: true
+  - type: input
+    id: recomp
+    attributes:
+      label: The game's version
+      description: Savage Wind's, the TOTK PC recomp's or Longshot's version, as its launcher or title screen shows it.
+      placeholder: e.g. Savage Wind 0.7.1, TOTK PC 0.5.3, Longshot 4.2.0
+  - type: input
+    id: slate
+    attributes:
+      label: Slate Companion's version
+      description: Settings › About.
+      placeholder: e.g. 1.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Your system
+      options:
+        - Windows
+        - Linux
+        - Steam Deck
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Where in the app, and what you did just before. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Slate Companion's log
+      description: >-
+        Settings › Open logs folder, then attach slatecompanion.log (drag it here). The log has your folder paths in it;
+        remove anything you'd rather not share.
