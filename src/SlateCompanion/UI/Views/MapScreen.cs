@@ -31,6 +31,13 @@ public sealed class MapScreen : ViewBase
         ["shrine"] = "Nt_MapDungeonNewL_03", ["shrine_dlc"] = "Sd_MapDungeonNewLDLC_03", ["tower"] = "Nt_MapTowerNewL_03",
         ["korok"] = "Nt_MapIconKologL", ["castle"] = "Nt_MapCastleL_00", ["stable"] = "Nt_MapHatagoL_00", ["village"] = "Nt_MapCityIcon_00",
         ["lab"] = "Nt_MapReserchCenterL_00", ["hestu"] = "Nt_StampIconLeafL_00", ["pin"] = "Nt_MapPinNewFL_00", ["player"] = "Nt_MapPlayerIconNew_00",
+        // the game's quest marker (the ring it puts on a tracked quest; drawn large, as the ring is small in its square) and its skull map stamp
+        ["quests"] = "Nt_MapChallengeIcon_00", ["bosses"] = "Nt_StampIconDokuroL_00",
+    };
+    // a field boss's own map stamp: the game's bow stamp for Lynels, its ore stamp for Taluses, the skull for the rest
+    static string BossIcon(string kind) => kind switch
+    {
+        "Lynel" => "Nt_MapStampIconMarge_00#1", "Talus" => "Nt_StampIconStoneL_00", _ => GameIcon["bosses"],
     };
     // tiles with their own light ground and dark symbol: drawn as the game stores them
     static readonly HashSet<string> Boxed = ["castle", "stable", "village", "lab"];
@@ -191,6 +198,7 @@ public sealed class MapScreen : ViewBase
             var it = new MapItem { X = b.X, Z = b.Z, Id = b.Id, Tag = b, Shape = MarkShape.Icon, Size = 16, MinZoom = KorokMinZoom };
             byLayer["bosses"].Add(it); canvas.Items.Add(it);
         }
+        Spread([.. byLayer["quests"], .. byLayer["bosses"]]);
         canvas.RaceLines.Clear();
         raceLines.Clear();
         foreach (var s in App.Data.RaceSegments)
@@ -223,6 +231,33 @@ public sealed class MapScreen : ViewBase
         BossPin b => $"boss:{b.Id}",  // a save-backed revival flag: grey when killed, red when alive
         _ => "",
     };
+
+    /// <summary>
+    /// Quest and boss pins that stand (almost) on the same spot, such as Riju's two quests or a quest giver beside
+    /// another, would hide each other. Each such cluster is set out on a small ring around its spot, in screen
+    /// pixels, so it stays side by side at every zoom.
+    /// </summary>
+    static void Spread(List<MapItem> items)
+    {
+        const double Near = 16, Radius = 11;  // world units counted as the same spot; ring radius in pixels
+        var placed = new HashSet<MapItem>();
+        foreach (var it in items)
+        {
+            if (placed.Contains(it)) continue;
+            var cluster = new List<MapItem> { it };
+            for (int i = 0; i < cluster.Count; i++)  // anything near any member joins the cluster
+                foreach (var o in items)
+                    if (!cluster.Contains(o) && !placed.Contains(o) && Math.Abs(o.X - cluster[i].X) < Near && Math.Abs(o.Z - cluster[i].Z) < Near)
+                        cluster.Add(o);
+            foreach (var c in cluster) placed.Add(c);
+            if (cluster.Count < 2) continue;
+            for (int i = 0; i < cluster.Count; i++)
+            {
+                double a = -Math.PI / 2 + 2 * Math.PI * i / cluster.Count;
+                cluster[i].Nudge = new Vector(Math.Cos(a) * Radius, Math.Sin(a) * Radius);
+            }
+        }
+    }
 
     /// <summary>Whether an item's thing is done. A spot with several stacked quests is done only once every
     /// quest there is, so ticking one of them does not call the whole spot finished.</summary>
@@ -293,11 +328,17 @@ public sealed class MapScreen : ViewBase
         {
             icon = Icons.Tinted(beast, done ? DoneC : ColorOf(type)); outline = Icons.Outline(beast); size = 34;
         }
+        else if (it.Tag is BossPin b)
+        {
+            // grey once the save says it's killed (until the Blood Moon brings it back), red while it's alive
+            string name = BossIcon(b.Kind);
+            icon = Icons.Tinted(name, App.Progress.FromSave(KeyOf(it)) ? Grey : ColorOf(type)); outline = Icons.Outline(name); size = 22;
+        }
         else if (GameIcon.TryGetValue(type, out var name))
         {
             if (Boxed.Contains(type)) icon = Icons.Plain(name);
             else { icon = Icons.Tinted(name, done ? DoneC : type == "hestu" ? Look.Parse("#E8F4F8") : ColorOf(type)); outline = Icons.Outline(name); }
-            size = type switch { "tower" => 32, "shrine" or "shrine_dlc" or "castle" => 30, "lab" => 26, "korok" => 20, _ => 24 };
+            size = type switch { "quests" => 36, "tower" => 32, "shrine" or "shrine_dlc" or "castle" => 30, "lab" => 26, "korok" => 20, _ => 24 };
         }
         else return false;
         if (icon == null) return false;
@@ -340,6 +381,7 @@ public sealed class MapScreen : ViewBase
     static Bitmap? GameRowIcon(string layer) => layer switch
     {
         "divine_beast" => Icons.Tinted(BeastIcon["RemainsWater"], ColorOf(layer)),
+        "bosses" => Icons.Tinted(GameIcon["bosses"], ColorOf(layer)),
         "places" => Icons.Plain(GameIcon["village"]),
         "pins" => Icons.Tinted(GameIcon["pin"], ColorOf("pin")),
         _ => GameIcon.TryGetValue(layer, out var n) ? Icons.Tinted(n, ColorOf(layer)) : null,

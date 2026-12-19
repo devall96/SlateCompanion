@@ -38,15 +38,16 @@ public static class Icons
     /// <summary>The mask filled with one colour, keeping its alpha.</summary>
     public static Bitmap? Tinted(string name, Color color, string? folder = null)
     {
-        var path = Path.Combine(folder ?? Folder, name + ".png");
-        var key = (path, color.ToUInt32());
+        var (file, cell) = Split(name);
+        var path = Path.Combine(folder ?? Folder, file + ".png");
+        var key = (path + "#" + cell, color.ToUInt32());
         if (tinted.TryGetValue(key, out var b)) return b;
         b = null;
         if (File.Exists(path))
         {
             try
             {
-                using var src = SKBitmap.Decode(path);
+                using var src = Load(path, cell);
                 using var dst = new SKBitmap(new SKImageInfo(src.Width, src.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
                 for (int y = 0; y < src.Height; y++)
                     for (int x = 0; x < src.Width; x++)
@@ -60,6 +61,26 @@ public static class Icons
             catch (Exception) { b = null; }
         }
         return tinted[key] = b;
+    }
+
+    /// <summary>"Sheet#3" names the fourth square of a sheet the game keeps several icons in, side by side
+    /// (Nt_MapStampIconMarge_00 holds the map stamps: sword, bow, shield, pot, star, chest, skull, leaf, ore).</summary>
+    static (string file, int cell) Split(string name)
+    {
+        int i = name.IndexOf('#');
+        return i < 0 ? (name, -1) : (name[..i], int.Parse(name[(i + 1)..]));
+    }
+
+    static SKBitmap Load(string path, int cell)
+    {
+        var all = SKBitmap.Decode(path);
+        if (cell < 0) return all;
+        int side = all.Height;
+        if ((cell + 1) * side > all.Width) { all.Dispose(); throw new ArgumentOutOfRangeException(nameof(cell)); }
+        var one = new SKBitmap(new SKImageInfo(side, side, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        using (all) all.ExtractSubset(one, new SKRectI(cell * side, 0, (cell + 1) * side, side));
+        var copy = one.Copy(); one.Dispose();
+        return copy;
     }
 
     public static Bitmap? Outline(string name, string? folder = null) => Tinted(name, Color.FromArgb(200, 0, 0, 0), folder);

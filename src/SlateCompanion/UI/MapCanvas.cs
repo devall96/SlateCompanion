@@ -26,6 +26,8 @@ public sealed class MapItem
     public double MinZoom { get; set; } = double.NegativeInfinity;  // hidden below this zoom
     public double MaxZoom { get; set; } = double.PositiveInfinity;
     public bool Visible { get; set; } = true;
+    /// <summary>Screen pixels to shift the icon by, so pins at (almost) the same spot sit side by side.</summary>
+    public Vector Nudge { get; set; }
     public object? Tag { get; init; }
 }
 
@@ -180,7 +182,7 @@ public sealed class MapCanvas : Control
         foreach (var it in Items)
         {
             if (!it.Visible || Zoom < it.MinZoom || Zoom > it.MaxZoom) continue;
-            var p = ToScreen(it.X, it.Z);
+            var p = ToScreen(it.X, it.Z) + it.Nudge;
             double r = it.Size / 2;
             if (p.X < -r || p.Y < -r || p.X > size.Width + r || p.Y > size.Height + r) continue;
             DrawItem(ctx, it, p);
@@ -422,7 +424,7 @@ public sealed class MapCanvas : Control
         foreach (var it in Items)
         {
             if (!it.Visible || Zoom < it.MinZoom || Zoom > it.MaxZoom) continue;
-            var s = ToScreen(it.X, it.Z);
+            var s = ToScreen(it.X, it.Z) + it.Nudge;
             double d = Math.Abs(s.X - p.X) + Math.Abs(s.Y - p.Y);
             if (d <= Math.Max(10, it.Size * 0.6) && d < bestD) { best = it; bestD = d; }
         }
