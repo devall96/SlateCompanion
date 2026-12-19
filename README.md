@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/art/banner.png" alt="Slate Companion"></p>
 
+<p align="center"><a href="https://ko-fi.com/devall96"><img src="https://img.shields.io/badge/Ko--fi-Support%20my%20work-FF5E5B?logo=ko-fi&logoColor=white" alt="Support me on Ko-fi"></a></p>
+
 **Slate Companion** is a companion app for *The Legend of Zelda: Breath of the Wild*, *Tears of the Kingdom* and *Ocarina of Time* on Windows and Linux, styled after the Sheikah Slate and the Purah Pad. It reads your save while you play and ticks off shrines, Korok seeds, towers, memories and quests by itself, shows the in-game map with Link's live position from [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp), and puts a walkthrough, every quest, a cooking simulator, the Hyrule Compendium, armor upgrades and your stats in one place, and manages your save files. It can also start Savage Wind for you, with [Clear Skies](https://github.com/devall96/ClearSkies) if you use it. Everything it shows from the game comes from **your own copy**, built once from your Savage Wind folder.
 
 > [!TIP]
