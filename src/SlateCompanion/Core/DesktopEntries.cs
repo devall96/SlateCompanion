@@ -95,7 +95,8 @@ public static class DesktopEntries
             if (File.Exists(p) && File.ReadAllText(p) == text) return;
             File.WriteAllText(p + ".tmp", text);
             File.Move(p + ".tmp", p, true);
-            File.SetUnixFileMode(p, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(p, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn($"desktop entry {name}: {e.Message}"); }
     }

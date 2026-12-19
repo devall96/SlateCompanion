@@ -17,6 +17,8 @@ public static class Program
     /// game files: for screenshots that show only the app itself.
     /// </summary>
     public static bool Demo => Args.Contains("--demo");
+    /// <summary>Set by --play-check / --web-check when a check failed, so the program exits with 1 (CI and scripts see it).</summary>
+    public static bool CheckFailed;
 
     [STAThread]
     public static int Main(string[] args)
@@ -53,12 +55,21 @@ public static class Program
             if (d != null) Console.WriteLine($"{d.Images.Count} pictures, {d.Markers.Values.Sum(m => m.Count)} markers ({string.Join(", ", d.Markers.Values.SelectMany(m => m).GroupBy(m => m.K).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}), {d.Icons.Count} icons, world map {(d.World != null ? "yes" : "no")}");
             return gm.State == "ready" ? 0 : 1;
         }
+        // Self-test commands take folders after them, never options: an option there is a typo, not a folder to read
+        if (args.Length >= 2 && args[0] is "--totk-selftest" or "--longshot-selftest" or "--cooking-selftest" or "--longshot-fake" or "--totk-fake"
+            && args.Skip(1).FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal)) is { } bad)
+        {
+            Console.Error.WriteLine($"{args[0]}: unknown option {bad} (only folders go after it)");
+            return 2;
+        }
         // --totk-selftest [totk data folder] [profile folder]: checks of the TOTK readers (no game files needed without arguments)
         if (args.Length >= 1 && args[0] == "--totk-selftest") return Totk.TotkSelfTest.Run(args);
         // --longshot-selftest [copy of a Longshot profile]: checks of the Longshot side on made-up trees (no game files needed)
         if (args.Length >= 1 && args[0] == "--longshot-selftest") return Longshot.LongshotSelfTest.Run(args);
         // --longshot-fake <folder>: a stand-in Longshot (a script) and profile, set as this data folder's (for --play-check)
         if (args.Length >= 2 && args[0] == "--longshot-fake") return Longshot.LongshotSelfTest.Fake(args);
+        // --totk-fake <folder>: a stand-in TOTK PC install and Clear Skies, set as this data folder's (for --play-check)
+        if (args.Length >= 2 && args[0] == "--totk-fake") return Totk.TotkSelfTest.Fake(args);
         // --cooking-selftest: the Breath of the Wild cooking pot against its recorded in-game results
         if (args.Length >= 1 && args[0] == "--cooking-selftest")
         {
@@ -131,6 +142,7 @@ public static class Program
         try
         {
             int code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            if (code == 0 && CheckFailed) code = 1;
             Log.Info($"Closed ({code})");
             return code;
         }

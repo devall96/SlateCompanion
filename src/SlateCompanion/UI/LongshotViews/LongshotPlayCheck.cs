@@ -29,7 +29,7 @@ public static class LongshotPlayCheck
         k.Report("copies list", k.Shows("YOUR COPIES OF LONGSHOT"));
         k.Report("chosen copy marked", k.Shows("Play starts this one"));
         foreach (var b in new[] { "Open folder", "Its logs", "Profile folder", "Rename", "Remove from list", "Add a copy you have…" }) k.Report($"button \"{b}\" there", k.Btn(b) != null);
-        k.Report("Clear Skies waits behind its switch", k.All().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Clear Skies support for Longshot is coming", StringComparison.Ordinal) == true));
+        k.Report("Clear Skies note for Longshot", k.All().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Longshot doesn't need Clear Skies", StringComparison.Ordinal) == true));
         await Task.Delay(1500);
         k.Report("graphics rows from Longshot", k.Shows("HDR paper white (nits)") && k.Shows("203  (default)"));
         k.Report("graphics rows from the file", k.Shows("Look (ReShade preset)") && k.Shows("system/reshade-presets:clarity-base"));

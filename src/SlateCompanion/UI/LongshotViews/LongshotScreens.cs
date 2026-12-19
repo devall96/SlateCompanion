@@ -435,7 +435,7 @@ public sealed class LsPlay : ViewBase
         s.Children.Add(LaunchView.Head(Ui.Img(logo, 52), "CLEAR SKIES", "Clarity looks for Ocarina of Time on Longshot."));
         if (!st.ClearSkiesLongshot)
         {
-            s.Children.Add(Ls.Wrap("Clear Skies support for Longshot is coming. Longshot already has its own looks and HDR (below): until then, Play starts Longshot directly."));
+            s.Children.Add(Ls.Wrap("Longshot doesn't need Clear Skies: it has the twenty Clarity looks and HDR built in. Pick a look in Longshot's graphics menu while you play; Play starts Longshot directly."));
             clear.Content = Ui.Panel(s); return;
         }
         var cs = Cs;

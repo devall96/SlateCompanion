@@ -226,6 +226,7 @@ public sealed class MainWindow : Window
         {
             await hooks.Own(new UI.PlayCheckKit(Report, Shows, Btn, Press, Reopen, Shot, All));
             Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
+            if (fails > 0) Program.CheckFailed = true;
             Close();
             return;
         }
@@ -278,6 +279,7 @@ public sealed class MainWindow : Window
 
         hooks.SetCs(beforeCs, beforePreset);
         Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
+            if (fails > 0) Program.CheckFailed = true;
         Close();
     }
 
@@ -324,6 +326,7 @@ public sealed class MainWindow : Window
         Go("home");
         await Task.Delay(TimeSpan.FromSeconds((int.TryParse(Environment.GetEnvironmentVariable("SLATE_ZD_UNLOAD_SECONDS"), out var u) && u > 0 ? u : 30) + 3));
         Report($"chromium {(Chromium.Present ? "present" : "missing")}, page opened {ZeldaDungeonView.Loads}, closed {ZeldaDungeonView.Unloads}");
+        if (!Chromium.Present || ZeldaDungeonView.Loads == 0) Program.CheckFailed = true;
         Close();
 
         void Shot(string name)
@@ -332,7 +335,11 @@ public sealed class MainWindow : Window
             rtb.Render(this);
             rtb.Save(Path.Combine(folder, name));
         }
-        static void Report(string text) { Console.WriteLine("web-check: " + text); Log.Info("web-check: " + text); }
+        static void Report(string text)
+        {
+            Console.WriteLine("web-check: " + text); Log.Info("web-check: " + text);
+            if (text.EndsWith(" broken", StringComparison.Ordinal)) Program.CheckFailed = true;
+        }
     }
 
     /// <summary>--screenshots &lt;folder&gt;: opens every screen in turn, saves a picture of each, then quits (for checking the UI).</summary>

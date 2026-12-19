@@ -93,18 +93,20 @@ public static class Astc
     {
         var (b, t, q) = Shape(levels);
         int p = start;
+        // (one set of buffers for the whole stream: stackalloc inside the loop would grow the stack with every group)
+        Span<int> mm = stackalloc int[5];
+        Span<int> tr = stackalloc int[5];
+        Span<int> qu = stackalloc int[3];
         if (t != 0)
         {
             for (int i = 0; i < n; i += 5)
             {
-                int[] mm = new int[5];
                 int T = 0;
                 mm[0] = Bits(src, p, b); p += b; T |= Bits(src, p, 2); p += 2;
                 mm[1] = Bits(src, p, b); p += b; T |= Bits(src, p, 2) << 2; p += 2;
                 mm[2] = Bits(src, p, b); p += b; T |= Bits(src, p, 1) << 4; p += 1;
                 mm[3] = Bits(src, p, b); p += b; T |= Bits(src, p, 2) << 5; p += 2;
                 mm[4] = Bits(src, p, b); p += b; T |= Bits(src, p, 1) << 7; p += 1;
-                Span<int> tr = stackalloc int[5];
                 Trits(T, tr);
                 for (int k = 0; k < 5 && i + k < n; k++) { tq[i + k] = tr[k]; m[i + k] = mm[k]; }
             }
@@ -113,12 +115,10 @@ public static class Astc
         {
             for (int i = 0; i < n; i += 3)
             {
-                int[] mm = new int[3];
                 int Q = 0;
                 mm[0] = Bits(src, p, b); p += b; Q |= Bits(src, p, 3); p += 3;
                 mm[1] = Bits(src, p, b); p += b; Q |= Bits(src, p, 2) << 3; p += 2;
                 mm[2] = Bits(src, p, b); p += b; Q |= Bits(src, p, 2) << 5; p += 2;
-                Span<int> qu = stackalloc int[3];
                 Quints(Q, qu);
                 for (int k = 0; k < 3 && i + k < n; k++) { tq[i + k] = qu[k]; m[i + k] = mm[k]; }
             }

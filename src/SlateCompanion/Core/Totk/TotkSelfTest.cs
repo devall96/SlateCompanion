@@ -20,6 +20,48 @@ public static class TotkSelfTest
         Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}");
     }
 
+    /// <summary>
+    /// --totk-fake &lt;folder&gt;: a stand-in TOTK PC install (totk-install.json, a romfs index, a program that exits at
+    /// once, a made-up save slot) and a stand-in Clear Skies, set as this data folder's, so --play-check can work the
+    /// TOTK Play screen without the game (CI). Nothing of the game is in it.
+    /// </summary>
+    public static int Fake(string[] args)
+    {
+        var root = Path.GetFullPath(args[1]);
+        var install = Path.Combine(root, "TOTK");
+        Directory.CreateDirectory(Path.Combine(install, "romfs"));
+        Directory.CreateDirectory(Path.Combine(install, "logs"));
+        File.WriteAllText(Path.Combine(install, "totk-install.json"),
+            "{\"release\":\"0.5.3+fake\",\"inputs\":{\"update\":{\"name\":\"made-up update [1.4.3].nsp\"}}}");
+        File.WriteAllText(Path.Combine(install, "romfs", "index.json"), "{\"status\":\"pass\",\"files\":[]}");
+        File.WriteAllBytes(Path.Combine(install, "romfs", "romfs.bin"), []);
+        File.WriteAllText(Path.Combine(install, "logs", "totk.log"), "made up for the self-test\n");
+        foreach (var n in OperatingSystem.IsWindows() ? new[] { "totk.exe" } : ["totk"])
+        {
+            var p = Path.Combine(install, n);
+            File.WriteAllText(p, OperatingSystem.IsWindows() ? "" : "#!/bin/sh\nexit 0\n");
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(p, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var slot = Path.Combine(install, "profile", "save", "0000000000000001", "slot_00");
+        Directory.CreateDirectory(slot);
+        var rng = new Random(11);
+        var save = new byte[4096];
+        rng.NextBytes(save);
+        File.WriteAllBytes(Path.Combine(slot, "progress.sav"), save);
+        var cs = Path.Combine(root, "ClearSkies", OperatingSystem.IsWindows() ? "ClearSkies.exe" : "ClearSkies-0.3.0-x86_64.AppImage");
+        Directory.CreateDirectory(Path.GetDirectoryName(cs)!);
+        File.WriteAllText(cs, "");
+
+        var store = new Store();
+        using (var p = new TotkProgress(store.Folder))
+            p.SaveSettings(x => { x.InstallFolder = install; x.ClearSkiesProgram = cs; });
+        var st = store.LoadSettings();
+        st.Games = [.. (st.Games ?? []).Append("totk").Distinct()];
+        store.SaveSettings(st);
+        Console.WriteLine(install);
+        return 0;
+    }
+
     public static int Run(string[] args)
     {
         failed = passed = 0;
