@@ -106,7 +106,7 @@ New in 1.1. On first start, or in **Settings → Games**, tick **Ocarina of Time
 - **Checklists of everything in the Remake**: 368 things in four groups (Skulltulas & hearts, Dungeons & songs, Items & equipment, Side quests), each with where, as which Link, and a Zelda Dungeon button. Songs, stones and medallions show the pause menu's own icons.
 - **Play**: starts Longshot with your profile (as Recomp Launcher does), your copies of Longshot, and its **Graphics & HDR** settings, changed through Longshot's own settings tool while the game is closed. **Save files**: back up, restore and copy slots (whole, never changed, never while the game runs).
 
-**Not there for Ocarina of Time (yet):** your progress is **ticked by hand** (Longshot's saves are the Remake's own format, which isn't known yet), there's no live position, and Clear Skies for Longshot is coming (Play starts Longshot directly until then).
+**Not there for Ocarina of Time (yet):** your progress is **ticked by hand** (Longshot's saves are the Remake's own format, which isn't known yet), and there's no live position. **Clear Skies isn't needed for Longshot:** it has the twenty Clarity looks and HDR built in, in its own graphics menu.
 
 ## Clear Skies: full HDR and TOTK
 
