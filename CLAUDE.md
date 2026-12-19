@@ -20,3 +20,8 @@ game's files aren't there (demo mode, CI).
 Why: 1.0.0 swapped the map icons for drawn ones. Players found that confusing, and 1.1.0 put the games' own
 icons back (`Core/Totk/TotkBuilder.cs`, `UI/TotkViews/TkMap.cs`, `UI/Views/MapScreen.cs`,
 `Core/Longshot/LongshotGameMaps.cs`, `UI/LongshotViews/LsMap.cs`).
+
+## Every release updates the pages too
+With every release, update in the same push: the version in the csproj, docs/release-notes-<version>.md, the top
+banner in README.md, the callouts in docs/index.html (the GitHub Pages site), and any line naming the game versions
+it works with. Search README.md and docs/index.html for the old version number before tagging.
