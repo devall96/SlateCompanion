@@ -33,6 +33,8 @@ public sealed class SettingsView : ViewBase
         liveOn.IsCheckedChanged += (_, _) => p.SaveSettings(s => s.LiveEnabled = liveOn.IsChecked == true);
         var bg = new CheckBox { Content = L10n.T("Keep it moving while Slate Companion is in the background (a second screen)"), IsChecked = p.Settings.LiveInBackground };
         bg.IsCheckedChanged += (_, _) => p.SaveSettings(s => s.LiveInBackground = bg.IsChecked == true);
+        var smooth = new CheckBox { Content = L10n.T("Glide Link's marker between updates (smooth follow; it still jumps after a warp)"), IsChecked = p.Settings.SmoothFollow };
+        smooth.IsCheckedChanged += (_, _) => p.SaveSettings(s => s.SmoothFollow = smooth.IsChecked == true);
         var port = new NumericUpDown { Value = p.Settings.LivePort, Minimum = 1, Maximum = 65535, Increment = 1, FormatString = "0", Width = 140 };
         port.ValueChanged += (_, _) => p.SaveSettings(s => s.LivePort = (int)(port.Value ?? 7777));
         var live = Ui.Panel(Ui.Stack(10, Ui.Text("LIVE POSITION (SAVAGE WIND)", "h2"),
@@ -44,7 +46,7 @@ public sealed class SettingsView : ViewBase
                 liveResult.Text = r["connected"]?.GetValue<bool>() == true && r["x"] != null
                     ? (L10n.Chinese ? $"已连接。林克位置 x {r["x"]!.GetValue<double>():0}，y {r["y"]!.GetValue<double>():0}，z {r["z"]!.GetValue<double>():0}。" : $"Connected. Link is at x {r["x"]!.GetValue<double>():0}, y {r["y"]!.GetValue<double>():0}, z {r["z"]!.GetValue<double>():0}.")
                     : L10n.T("Not connected: " + (r["error"]?.GetValue<string>() ?? "no answer"));
-            }, "small")), bg, liveResult));
+            }, "small")), bg, smooth, liveResult));
 
 
         var page = Ui.Stack(16, Ui.Header("Saves & settings"),

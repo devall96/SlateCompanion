@@ -615,9 +615,9 @@ public sealed class MapScreen : ViewBase
                 bool hourMoved = (canvas.Hour is null) != (tint is null) || (tint is double t && Math.Abs(t - canvas.Hour!.Value) >= 0.25);
                 if (prev == null || Math.Abs(prev.Value.x - x) > 0.05 || Math.Abs(prev.Value.z - z) > 0.05 || prev.Value.yaw != yaw || hourMoved)
                 {
-                    canvas.Live = (x, z, yaw);
                     canvas.Hour = tint;
-                    if (follow.IsChecked == true) canvas.SetView(x, z); else canvas.Redraw();
+                    // slide over the time until the next update (#9); a warp or a loading screen jumps
+                    canvas.MoveLive(x, z, yaw, App.Progress.Settings.SmoothFollow, follow.IsChecked == true, liveTimer?.Interval.TotalMilliseconds ?? 1000);
                 }
                 liveInfo.Text = (L10n.Chinese ? $"● 实时位置  x {x:0} · z {z:0}" : $"● Live  x {x:0} · z {z:0}") + (hour is double h ? $" · {Clock(h)}" : "");
                 clockBox.IsVisible = hour != null;
@@ -626,6 +626,7 @@ public sealed class MapScreen : ViewBase
             }
             else
             {
+                canvas.StopGlide();
                 if (canvas.Live != null || canvas.Hour != null) { canvas.Live = null; canvas.Hour = null; canvas.Redraw(); }
                 clockBox.IsVisible = false;
                 liveInfo.Text = (L10n.Chinese ? "实时位置：" : "Live: ") + L10n.T(r["error"]?.GetValue<string>() ?? "waiting for Savage Wind");

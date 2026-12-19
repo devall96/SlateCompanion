@@ -125,6 +125,59 @@ public sealed class MapCanvas : Control
         SetView(0, 0, Math.Floor(z * 2) / 2);
     }
 
+    // ------------------------------------------------------------------ Link's marker gliding between updates (#9)
+
+    /// <summary>Farther than this between two updates is a warp or a loading screen: the marker jumps.</summary>
+    public const double JumpDistance = 120;
+    (double x, double z, double? yaw) glideFrom, glideTo;
+    long glideStart, lastFrame;
+    double glideMs;
+    bool glideFollow, gliding;
+
+    /// <summary>
+    /// Link's new position from Savage Wind. Smooth: the marker (and the view, when following) slides there over
+    /// <paramref name="ms"/>, the time until the next update, one step per frame; otherwise, or after a warp, it jumps.
+    /// </summary>
+    public void MoveLive(double x, double z, double? yaw, bool smooth, bool follow, double ms)
+    {
+        var from = Live;
+        if (!smooth || from == null || Math.Abs(x - from.Value.x) + Math.Abs(z - from.Value.z) > JumpDistance
+            || TopLevel.GetTopLevel(this) is not { } top)
+        {
+            gliding = false;
+            Live = (x, z, yaw);
+            if (follow) SetView(x, z); else Redraw();
+            return;
+        }
+        glideFrom = from.Value; glideTo = (x, z, yaw);
+        glideStart = Environment.TickCount64; glideMs = Math.Clamp(ms, 150, 1500); glideFollow = follow;
+        // a frame loop that stopped without finishing (the window was hidden) is started again
+        if (gliding && Environment.TickCount64 - lastFrame < 500) return;
+        gliding = true; lastFrame = Environment.TickCount64;
+        top.RequestAnimationFrame(GlideStep);
+    }
+
+    void GlideStep(TimeSpan _)
+    {
+        if (!gliding) return;
+        lastFrame = Environment.TickCount64;
+        double t = Math.Clamp((lastFrame - glideStart) / glideMs, 0, 1);
+        var (a, b) = (glideFrom, glideTo);
+        double? yaw = a.yaw is double ya && b.yaw is double yb ? ya + ((yb - ya + 540) % 360 - 180) * t : b.yaw;  // the short way round
+        Live = (a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, yaw);
+        if (glideFollow) { CenterX = Math.Clamp(Live.Value.x, -7000, 7000); CenterZ = Math.Clamp(Live.Value.z, -6000, 6000); }
+        InvalidateVisual();
+        if (t < 1 && TopLevel.GetTopLevel(this) is { } top) top.RequestAnimationFrame(GlideStep);
+        else gliding = false;
+    }
+
+    // SLATE_LIVE_TRACE=<file>: every drawn frame of Link's marker (ms, x, z), to check the glide in tests
+    static readonly StreamWriter? liveTrace = Environment.GetEnvironmentVariable("SLATE_LIVE_TRACE") is { Length: > 0 } f
+        ? new StreamWriter(f) { AutoFlush = true } : null;
+
+    /// <summary>Stop gliding (Link's position went away).</summary>
+    public void StopGlide() => gliding = false;
+
     public void Redraw()
     {
         if (redrawQueued) return;
@@ -187,6 +240,7 @@ public sealed class MapCanvas : Control
             if (p.X < -r || p.Y < -r || p.X > size.Width + r || p.Y > size.Height + r) continue;
             DrawItem(ctx, it, p);
         }
+        if (Live is { } traced) liveTrace?.WriteLine($"{Environment.TickCount64},{traced.x:0.00},{traced.z:0.00}");
         if (Saved != null) DrawItem(ctx, Saved, ToScreen(Saved.X, Saved.Z));
         if (Live is { } live)
         {

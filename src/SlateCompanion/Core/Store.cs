@@ -15,6 +15,7 @@ public sealed class AppSettings
     public string? SelectedSlot { get; set; }      // null = newest slot
     public int LivePort { get; set; } = 7777;
     public bool LiveEnabled { get; set; } = true;
+    public bool SmoothFollow { get; set; } = true;  // Link's marker glides between position updates instead of jumping
     public bool SearchedForSavageWind { get; set; }
     public string? GameFilesFolder { get; set; }   // a romfs (or a folder above it) to build the map and assets from
     public string UiLanguage { get; set; } = "en"; // UI language, independent of game-text pack
