@@ -51,6 +51,8 @@ public static class LongListCheck
             }
 
             for (int i = 0; i < Many; i++) Make(new DateTime(2018, 1, 1).AddHours(i));
+            // (a page opens again where it was scrolled to: at the end of the first rows, that would draw the next)
+            if (Rows()?.FindAncestorOfType<ScrollViewer>() is { } top) top.Offset = default;
             win.Go("home");
             await Task.Delay(500);
             var watch = Stopwatch.StartNew();

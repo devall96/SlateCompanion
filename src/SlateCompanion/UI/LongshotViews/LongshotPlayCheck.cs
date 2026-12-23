@@ -151,21 +151,28 @@ public static class LongshotPlayCheck
             k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", ninth == "to Slot 9" && To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEffectivelyEnabled == false);
             Pick("to", "Slot 4");
             k.Report("saves: Copy is free once one is chosen", Btn(App.Main, "Copy")?.IsEffectivelyEnabled == true);
+            using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                k.Report("saves: locked within seconds when Longshot starts, on the open screen", await Until(false));
+                k.Shot("saves-running");
+            }
+            k.Report("saves: free again within seconds when it closes, on the open screen", await Until(true));
+            // (while a question has the focus the screen behind it waits: it looks again when it's closed)
             Click(App.Main, "Restore");
             await Task.Delay(500);
             var question = Open();
             var asked = question == null ? "" : Words(question);
             using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
             {
-                k.Report("saves: locked within seconds when Longshot starts, on the open screen", await Until(false));
+                await Task.Delay(4000);
                 k.Report("saves: an open question stays as it was", question != null && ReferenceEquals(Open(), question) && Words(question) == asked);
-                k.Shot("saves-running");
                 if (question != null) Click(question, "Back up and restore");
                 await Task.Delay(700);
                 k.Report("saves: and is refused when it's answered while Longshot runs", Text(a) == "first" && Text(b) == "second");
                 CloseAll();
+                k.Report("saves: and the screen behind it is locked", await Until(false));
             }
-            k.Report("saves: free again within seconds when it closes, on the open screen", await Until(true));
+            k.Report("saves: free once Longshot has closed", await Until(true));
             k.Report("saves: Slot 4 is still chosen", To("to")?.SelectedItem as string == "to Slot 4");
             App.Main.WindowState = WindowState.Minimized;
             for (int i = 0; i < 20 && !App.Main.Paused; i++) await Task.Delay(100);
