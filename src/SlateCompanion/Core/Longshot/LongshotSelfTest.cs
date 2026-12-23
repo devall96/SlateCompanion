@@ -442,11 +442,11 @@ public static class LongshotSelfTest
 
             Save(older, "old", day);
             using (var p = App("old", b))
-                Check("profile: saves only in the older one: still the install's own, and they are pointed out", p.Profile == own && p.ProfilesWithSaves() is [var one] && one.Profile == older && one.Newest == day && p.Accounts().Count == 0);
+                Check("profile: saves only in the older one: still the install's own, and they are pointed out", p.Profile == own && p.ProfilesWithSaves() is [var one] && one == (older, day, 1) && p.Accounts().Count == 0);
             Save(own, "own", day.AddDays(1));
             using (var p = App("both", b))
             {
-                Check("profile: saves in both: the install's own is used, both listed with their dates", p.Profile == own && p.ProfilesWithSaves() is [var x, var y] && x == (own, day.AddDays(1)) && y == (older, day));
+                Check("profile: saves in both: the install's own is used, both listed with their dates", p.Profile == own && p.ProfilesWithSaves() is [var x, var y] && x == (own, day.AddDays(1), 1) && y == (older, day, 1));
                 Check("profile: Play starts the program with it", LongshotInstall.StartInfo(LongshotInstall.Program(b)!, p.Profile).ArgumentList.SequenceEqual(new[] { "--profile", own }));
                 Check("profile: the saves shown are its own", p.Accounts() is [var acc] && acc.StartsWith(own, StringComparison.Ordinal));
                 var slot = Path.Combine(p.Accounts()[0], "slot_00");
@@ -476,6 +476,46 @@ public static class LongshotSelfTest
                 p.PickProfile(null);
                 Check("pick: automatic again", p.PickedProfile == null && p.Profile == own);
                 Check("profiles to choose from: both", p.Profiles().Count(x => x == own || x == older) == 2);
+            }
+            // which place a backup is from, and what the Restore question says
+            using (var p = App("from", b))
+            {
+                string Slot(string profile) => Path.Combine(profile, "saves", "save", "00000000000000000000000000000a01", "slot_00");
+                LongshotSaves.Backup(p.BackupRoot, Slot(own), "manual");
+                LongshotSaves.Backup(p.BackupRoot, Slot(older), "manual");
+                var made = LongshotSaves.Backups(p.BackupRoot);
+                Check("backups: each names the profile it came from", made.Count == 2 && made.Single(x => x.From == own).Time == day.AddDays(1).ToLocalTime() && made.Single(x => x.From == older).Time == day.ToLocalTime());
+                var question = UI.LongshotViews.Ls.RestoreQuestion(made.Single(x => x.From == older), own, new LongshotSlot("slot_03", "", day.AddDays(1), 1), "slot_03");
+                Check("restore question: from which place, slot and date, over which, backed up first", question.Contains($"Slot 1, saved {day.ToLocalTime():g}, from {older}")
+                    && question.Contains($"Slot 4 of {own}, which has a save from {day.AddDays(1).ToLocalTime():g}") && question.Contains("backed up first"));
+                Check("restore question: into an empty slot", UI.LongshotViews.Ls.RestoreQuestion(made[0], own, null, "slot_05") is var empty && empty.Contains($"Slot 6 of {own}, which is empty") && !empty.Contains("backed up first"));
+                // (1.2.1's backups have no note; one that can't be read is the same)
+                foreach (var (what, note) in new[] { ("1.2.1's", null), ("an unreadable note's", "{") })
+                {
+                    foreach (var f in Directory.GetFiles(p.BackupRoot, "from.json", SearchOption.AllDirectories)) if (note == null) File.Delete(f); else File.WriteAllText(f, note);
+                    if (note != null) File.WriteAllText(Path.Combine(Directory.GetDirectories(p.BackupRoot)[0], "from.json"), note);
+                    Check($"backups: {what} say the place isn't recorded", LongshotSaves.Backups(p.BackupRoot) is { Count: 2 } old && old.All(x => x.From == null && UI.LongshotViews.Ls.Place(x) == "place not recorded")
+                        && UI.LongshotViews.Ls.RestoreQuestion(LongshotSaves.Backups(p.BackupRoot)[0], own, null, "slot_00").Contains("place not recorded"));
+                }
+                LongshotSaves.Restore(p.BackupRoot, own, made.Single(x => x.From == older).Folder, Slot(own));
+                Check("backups: the one made before a restore names its place too", LongshotSaves.Backups(p.BackupRoot).Any(x => x.Label == "Before restore" && x.From == own) && Text(own) == "old");
+                Save(own, "own", day.AddDays(1));
+            }
+            // the window: never larger than what the screen has free, its smallest size included
+            {
+                var F = SlateCompanion.MainWindow.FitSize;
+                Check("window: its usual size where there's room", F(1920, 1000, 1400, 900) == (1400, 900, 900, 600));
+                Check("window: fits a 1366x768 laptop, a Steam Deck, a TV at 265% and Windows at 200%", F(1366, 700, 1400, 900) == (1366, 700, 900, 600) && F(1280, 760, 1400, 900) == (1280, 760, 900, 600)
+                    && F(1449.06, 775.1, 1400, 900) == (1400, 775, 900, 600) && F(960, 480, 1400, 900) == (960, 480, 900, 480));
+            }
+            // more than the game's six slots (Longshot's own save slots mod: 50, in folders shared with Master Quest's)
+            {
+                var account = Path.Combine(top, "many", "save", "a");
+                foreach (var n in new[] { 0, 7, 12, 14, 13 }) { var d = Path.Combine(account, $"slot_{n:00}"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "progress.sav"), n.ToString()); }
+                string Labels(IEnumerable<string> names) => string.Join(", ", names.Select(LongshotSlot.LabelOf));
+                Check("slots: all that hold a save are listed, by the game's numbers", Labels(LongshotSaves.Shown(account)) == "Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6, Slot 7, Slot 8, Master Quest slot 2, Master Quest slot 7");
+                Check("slots: a save goes only into a slot of its own quest", Labels(LongshotSaves.Targets(account, "slot_12")) == "Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6, Slot 7, Slot 8"
+                    && Labels(LongshotSaves.Targets(account, "slot_07")) == string.Join(", ", Enumerable.Range(1, 7).Select(n => "Master Quest slot " + n)));
             }
             Check("nothing was moved, merged or written over", Text(own) == "own" && Text(older) == "old");
 

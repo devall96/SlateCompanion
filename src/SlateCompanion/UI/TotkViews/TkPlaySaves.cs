@@ -641,7 +641,7 @@ public sealed class TkSaves : ViewBase
         return w;
     }
 
-    static async Task<bool> Confirm(string title, string text, string okText)
+    internal static async Task<bool> Confirm(string title, string text, string okText)
     {
         var t = Ui.Text(text, "muted"); t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 540;
         return await Dialog(title, t, okText).ShowDialog<bool>(App.Main);

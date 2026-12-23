@@ -165,18 +165,18 @@ public sealed class LongshotProgress : IChecks, IDisposable
     }
 
     /// <summary>
-    /// Of the profile in use, the launcher's and the older one of Recomp Launcher's Longshot: those with saves, and when
-    /// the newest was written. (Two of them: the player may be looking for a save in the other.)
+    /// Of the profile in use, the launcher's and the older one of Recomp Launcher's Longshot: those with saves, when the
+    /// newest was written, and how many slots there are. (Two of them: the player may be looking for a save in the other.)
     /// </summary>
-    public List<(string Profile, DateTime Newest)> ProfilesWithSaves()
+    public List<(string Profile, DateTime Newest, int Slots)> ProfilesWithSaves()
     {
-        var r = new List<(string Profile, DateTime Newest)>();
+        var r = new List<(string Profile, DateTime Newest, int Slots)>();
         var install = Install;
         foreach (var d in (string[])[Profile, AutomaticProfile, .. install != null && LongshotInstall.FromRecompLauncher(install) ? LongshotInstall.OldProfiles() : []])
         {
             if (r.Any(x => LongshotInstall.SamePath(x.Profile, d))) continue;
             var slots = LongshotSaves.Accounts(LongshotInstall.SaveRoot(d, install)).SelectMany(LongshotSaves.Slots).ToList();
-            if (slots.Count > 0) r.Add((d, slots.Max(s => s.Modified)));
+            if (slots.Count > 0) r.Add((d, slots.Max(s => s.Modified), slots.Count));
         }
         return r;
     }

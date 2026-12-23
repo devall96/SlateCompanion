@@ -76,11 +76,36 @@ public sealed class MainWindow : Window
     DispatcherTimer? toastTimer;
     DateTime? lastStamp;
 
+    /// <summary>
+    /// Never larger than what the screen has free (a small laptop, a Steam Deck, a TV or Windows at 200%): the size, and the
+    /// smallest size too, or the window's edges can't be reached.
+    /// </summary>
+    void FitScreen(Avalonia.Platform.Screen? screen)
+    {
+        if (screen == null || WindowState != WindowState.Normal) return;
+        var free = screen.WorkingArea;
+        var bar = FrameSize is { } f && f.Height > ClientSize.Height ? f.Height - ClientSize.Height : 40;  // (not known before it's open)
+        var (w, h, minW, minH) = FitSize(free.Width / screen.Scaling, free.Height / screen.Scaling - bar, Width, Height);
+        (MinWidth, MinHeight) = (minW, minH);
+        if (w >= Width && h >= Height) return;
+        (Width, Height) = (w, h);
+        if (IsVisible) Position = new PixelPoint(free.X + (int)Math.Max(0, (free.Width - w * screen.Scaling) / 2), free.Y + (int)Math.Max(0, (free.Height - (h + bar) * screen.Scaling) / 2));
+    }
+
+    /// <summary>The size and smallest size of a window that wants to be w x h where only freeW x freeH is left.</summary>
+    public static (double W, double H, double MinW, double MinH) FitSize(double freeW, double freeH, double w, double h)
+    {
+        (freeW, freeH) = (Math.Max(320, Math.Floor(freeW)), Math.Max(240, Math.Floor(freeH)));
+        return (Math.Min(w, freeW), Math.Min(h, freeH), Math.Min(900, freeW), Math.Min(600, freeH));
+    }
+
     public MainWindow()
     {
         Title = "Slate Companion";
         Width = 1400; Height = 900; MinWidth = 900; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        FitScreen(Screens.Primary);
+        Opened += (_, _) => FitScreen(Screens.ScreenFromWindow(this));
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://SlateCompanion/Assets/icon.ico"))); } catch (Exception) { }
 
         // rail
@@ -108,7 +133,7 @@ public sealed class MainWindow : Window
         var pill = new Button { Content = Ui.Row(8, syncDot, syncText), CornerRadius = new CornerRadius(17), Padding = new Thickness(12, 6), MaxWidth = 520 };
         pill.Click += (_, _) => Go("settings");
         var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), Margin = new Thickness(18, 10) };
-        top.Children.Add(brand);
+        top.Children.Add(new Border { Child = brand, ClipToBounds = true });  // (a narrow window cuts the name off, not the buttons)
         Grid.SetColumn(gameSwitch, 1); gameSwitch.Margin = new Thickness(0, 0, 16, 0); top.Children.Add(gameSwitch);
         Grid.SetColumn(searchBtn, 2); searchBtn.Margin = new Thickness(0, 0, 12, 0); top.Children.Add(searchBtn);
         Grid.SetColumn(pill, 3); top.Children.Add(pill);

@@ -33,14 +33,14 @@ public static class SlotFiles
     public static string Why(string folderName) =>
         folderName.Length > 16 ? folderName[16..].TrimStart('-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Replace('-', ' ') : "";
 
-    /// <summary>A slot's folder replaced by a copy of another; what was there is backed up first.</summary>
-    public static void Replace(string root, string from, string slotFolder)
+    /// <summary>A slot's folder replaced by a copy of another; what was there is backed up first (backedUp: told where).</summary>
+    public static void Replace(string root, string from, string slotFolder, Action<string>? backedUp = null)
     {
         var slot = Trim(slotFolder);
         string tmp = slot + ".restoring", old = slot + ".old";
         // (a change cut off by a crash or a power cut left the slot under its other name)
         if (!Directory.Exists(slot) && Holds(old)) Directory.Move(old, slot);
-        if (Holds(slot)) Backup(root, slot, "before-restore");
+        if (Holds(slot)) { var made = Backup(root, slot, "before-restore"); backedUp?.Invoke(made); }
         try
         {
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);

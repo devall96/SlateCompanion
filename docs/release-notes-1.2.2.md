@@ -24,20 +24,23 @@ Longshot 4.2.0 from Recomp Launcher moved its profile (settings, mods and saves)
 The 1.2.1 notes said Longshot 4.2.0 from Recomp Launcher works. That was wrong, sorry.
 
 ### 🔎 Finding saves you made through Slate Companion
-1. Open **Ocarina of Time → Save files**. If two profiles have saves, both are listed, with the date of the newest save in each.
-2. To go on with the older profile, press **Use this profile**. Play and Save files use it from then on. The **Automatic** choice in Settings goes back.
-3. To bring a slot over to Longshot's own profile instead: press **Use this profile**, then **Back up** on the slot. Go back to the automatic profile, and **Restore** that backup into a slot.
+1. Open **Ocarina of Time → Save files**. If you have saves in two places, both are listed, with the date of the newest save, the number of slots, and which one is in use now.
+2. To go on with the other one, press **Switch to these saves** beside it. Play and Save files use it from then on, and you can switch back the same way.
+3. To bring one slot over instead: switch to the place it's in, press **Back up** on the slot, switch back, and press **Restore** on that backup. Every backup says which place it came from. Before anything is replaced, Slate Companion asks, and names both places with their dates.
 
 The older profile is `~/.config/Longshot` on Linux and `%APPDATA%\Longshot` on Windows. **Slate Companion doesn't move, merge or delete any of it.** Longshot itself copies older saves over only once, while its own profile has none.
 
 ### 🛠️ Fixed
 - **Ocarina of Time: one profile for everything.** Play, Save files, the graphics settings and the "is it running" check all use the profile that Longshot's own launcher starts it with, read from the installed version. The Play screen shows which one it is.
 - **Restore and Copy check the profile the save is in**, whichever profile is in use, and are refused while Longshot plays it.
-- **A profile you pick stays picked, for that copy of Longshot only.** Settings now has an **Automatic** choice too.
+- **A profile you pick stays picked, for that copy of Longshot only.** Settings now has an **Automatic** choice too, which follows your launcher.
+- **Backups say which profile they came from**, and Restore asks first. Backups made by 1.2.1 or older didn't note it: those say "Place not recorded".
+- **Save files lists every slot that holds a save**, also the ones past the game's six that Longshot adds, and Master Quest's.
 - **Safer save changes in all three games.** If the backup can't be made (full disk, a folder that can't be written), nothing is changed, and no half-made backup is left in the list. If a change fails half way, your slot is put back.
 - **Saves in a folder of your own:** Slate Companion now follows `save_dir` in Savage Wind's settings and `profile_dir` in the TOTK PC recomp's.
 - **Linux systems where `/home` is a link** (such as Fedora Silverblue and Bazzite): the Longshot Launcher's folders are recognised there too. A versions folder that can't be read no longer hides the others.
 - When Longshot can't build or start the game, the message names the log of the right build.
+- **Small or strongly scaled screens:** the window opens no larger than the screen, also at 200% scaling, so its buttons stay in reach.
 
 ### ✅ Works with
 | Game | Version checked |

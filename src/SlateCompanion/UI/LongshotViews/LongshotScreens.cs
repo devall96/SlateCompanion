@@ -58,14 +58,23 @@ public static class Ls
 
     public static TextBlock Wrap(string text, string cls = "muted small") { var t = Ui.Text(text, cls); t.TextWrapping = Avalonia.Media.TextWrapping.Wrap; return t; }
 
+    /// <summary>A row that goes on in the next line when it's too wide (a long path, a small window).</summary>
+    public static WrapPanel Flow(params Control[] items)
+    {
+        var w = new WrapPanel();
+        foreach (var c in items) { c.Margin = new Thickness(0, 0, 8, 0); c.VerticalAlignment = VerticalAlignment.Center; w.Children.Add(c); }
+        return w;
+    }
+
+    /// <summary>The profile in use, and whether it's the launcher's or one the player picked.</summary>
+    public static Control ProfileLine() => Flow(Ui.Text("Profile", "faint small"), Wrap(Ui.ShortPath(P.Profile), "small mono"), Ui.Text(P.PickedProfile != null ? "picked by you" : "automatic", "faint small"));
+
     /// <summary>The launcher this install came from.</summary>
     public static string Launcher => LongshotInstall.FromRecompLauncher(P.Install) ? "Recomp Launcher" : "the Longshot Launcher";
 
-    static string When(DateTime utc) => $"last saved {utc.ToLocalTime():g}" + (DateTime.UtcNow - utc < TimeSpan.FromDays(1) ? $" ({Ui.Ago(utc)})" : "");
-
     /// <summary>
-    /// Where the saves are, when that isn't only the profile in use: every profile with saves and its date, with a
-    /// button to use it. Null when there's nothing to tell. <paramref name="always"/>: also when the newest save is in the
+    /// The places with saves, when that isn't only the profile in use: one row each, with its date, its slots and the button
+    /// to switch to it. Null when there's nothing to tell. <paramref name="always"/>: also when the newest save is in the
     /// profile in use.
     /// </summary>
     public static Control? OtherSaves(bool always, Action changed)
@@ -76,27 +85,52 @@ public static class Ls
         var here = all.FirstOrDefault(x => InUse(x.Profile));
         var others = all.Where(x => !InUse(x.Profile)).ToList();
         if (others.Count == 0) return null;
-        bool newer = here.Profile != null && others.Any(o => o.Newest > here.Newest);
-        if (here.Profile != null && !newer && !always) return null;
-        var s = Ui.Stack(8, Ui.Text(here.Profile == null ? "Your saves are in another profile" : newer ? "Newer saves are in another profile" : "Another profile has saves too", "h3"));
-        var note = Wrap(here.Profile == null ? $"In use: {Ui.ShortPath(P.Profile)}, without saves so far." : $"In use: {Ui.ShortPath(here.Profile)}, {When(here.Newest)}.", "small");
-        s.Children.Add(note);
-        foreach (var o in others)
+        if (here.Profile != null && !always && !others.Any(o => o.Newest > here.Newest)) return null;
+        var s = Ui.Stack(10, Ui.Text(here.Profile == null ? "Your saves are in another place" : all.Count == 2 ? "You have saves in two places" : $"You have saves in {all.Count} places", "h3"));
+
+        void Row(string label, string dir, DateTime newest, int slots, bool inUse)
         {
-            var dir = o.Profile;
             bool automatic = LongshotInstall.SamePath(dir, P.AutomaticProfile);
-            var use = Ui.Button("Use this profile", () => { P.PickProfile(automatic ? null : dir); _ = P.RefreshAsync(); changed(); }, "small");
-            use.HorizontalAlignment = HorizontalAlignment.Left;
-            s.Children.Add(Wrap($"{Ui.ShortPath(dir)}, {When(o.Newest)}{(automatic ? $". {Launcher[..1].ToUpperInvariant() + Launcher[1..]} plays this one" : "")}.", "small"));
-            s.Children.Add(use);
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
+            var saved = slots == 0 ? "No saves here yet" : $"Last saved {newest.ToLocalTime():g} · {slots} {(slots == 1 ? "slot" : "slots")} used";
+            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h2"), Wrap(Ui.ShortPath(dir), "small mono"), Wrap(saved + (automatic ? $" · {Launcher} plays these" : ""), "small")));
+            if (!inUse)
+            {
+                var use = Ui.Button("Switch to these saves", async () =>
+                {
+                    P.PickProfile(automatic ? null : dir);
+                    changed();
+                    await P.RefreshAsync();
+                    // (after the refresh is shown, or its own message covers this one)
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => App.Main.Toast($"Play and Save files now use {Ui.ShortPath(dir)}. Nothing was moved or deleted."), Avalonia.Threading.DispatcherPriority.Background);
+                }, "small");
+                use.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(use, 1);
+                g.Children.Add(use);
+            }
+            s.Children.Add(g);
         }
-        if (LongshotInstall.FromRecompLauncher(P.Install) && LongshotInstall.SamePath(P.Profile, P.AutomaticProfile) && !LongshotInstall.OldProfiles().Any(d => LongshotInstall.SamePath(d, P.Profile)))
-            s.Children.Add(Wrap("Longshot 4.2 and newer keeps its profile in its own folder. " + (P.Accounts().Count == 0
-                ? "When it first starts with it, it copies the older saves there, and leaves the old ones where they are."
-                : "Slate Companion up to 1.2.1 started it with the older one, so what you saved that way is there. Longshot doesn't copy it over now that its own profile has been played."), "small"));
-        s.Children.Add(Wrap("Slate Companion moves or merges nothing. To bring one slot over: use the other profile, back the slot up on Save files, come back to this profile and restore it.", "small"));
+        Row("IN USE NOW", P.Profile, here.Newest, here.Slots, true);
+        foreach (var o in others) Row(here.Profile != null && o.Newest >= here.Newest ? o.Newest > here.Newest ? "NEWER SAVES" : "OTHER SAVES" : "OLDER SAVES", o.Profile, o.Newest, o.Slots, false);
+
+        bool moved = LongshotInstall.FromRecompLauncher(P.Install) && others.Select(o => o.Profile).Append(P.Profile).Any(d => LongshotInstall.OldProfiles().Any(x => LongshotInstall.SamePath(x, d)));
+        s.Children.Add(Wrap(!moved ? "Longshot can keep saves in more than one profile. Nothing is lost: each place keeps its own."
+            : P.PickedProfile == null && P.Accounts().Count == 0 ? "Longshot moved to a folder of its own in version 4.2. Nothing is lost: when it first starts there, it copies the older saves over."
+            : "Longshot moved to a folder of its own in version 4.2, but Slate Companion kept using the old one until 1.2.2. Nothing is lost: each place keeps its own saves.", "small"));
+        s.Children.Add(Wrap("Switching only changes which saves Play and Save files use. Nothing gets moved or deleted, and you can switch back.", "small"));
         return new Border { Classes = { "note" }, Child = s };
     }
+
+    /// <summary>What a restore will do, asked before it: from which place, slot and date, over what.</summary>
+    public static string RestoreQuestion(LongshotSaves.BackupSlot backup, string profile, LongshotSlot? now, string slot)
+    {
+        return $"From the backup: {LongshotSlot.LabelOf(backup.Slot)}, saved {backup.Time:g}, {Place(backup)}.\n\n"
+            + $"Into: {LongshotSlot.LabelOf(slot)} of {Ui.ShortPath(profile)}, {(now == null ? "which is empty" : $"which has a save from {now.Modified.ToLocalTime():g}")}.\n\n"
+            + (now == null ? "The backup stays." : "What's in that slot now is backed up first, and the backup you restore stays.");
+    }
+
+    /// <summary>Where a backup came from, or that it isn't known.</summary>
+    public static string Place(LongshotSaves.BackupSlot b) => b.From == null ? "place not recorded" : "from " + Ui.ShortPath(b.From);
 
     public static (int done, int total) Count(OotChecklists.List l) => (l.Items.Count(e => P.IsDone(l.Key(e))), l.Items.Length);
     public static (int done, int total) Count(OotChecklists.Group g) => g.Lists.Select(Count).Aggregate((0, 0), (a, b) => (a.Item1 + b.done, a.Item2 + b.total));
@@ -331,7 +365,7 @@ public sealed class LsPlay : ViewBase
             : LongshotInstall.SamePath(p.Profile, p.AutomaticProfile) ? $"Starts Longshot with the same profile as {Ls.Launcher}."
             : $"Starts Longshot with the profile you picked. {(LongshotInstall.FromRecompLauncher(install) ? "Recomp Launcher" : "The Longshot Launcher")} plays another one: {Ui.ShortPath(p.AutomaticProfile)}. Settings has the automatic choice."));
         if (exitNote != null) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(exitNote, "small") });
-        s.Children.Add(Ui.Row(8, Ui.Text("Profile", "faint small"), Ui.Text(Ui.ShortPath(p.Profile), "small mono"), Ui.Text(p.PickedProfile != null ? "picked by you" : "automatic", "faint small")));
+        s.Children.Add(Ls.ProfileLine());
         if (p.PickedProfile is { } gone && !Directory.Exists(gone)) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap("The profile you picked isn't there now. Pick another in Settings: Longshot would start a new one there.", "small") });
         if (Ls.OtherSaves(false, () => { Refresh(); _ = ReadGraphics(); }) is { } other) s.Children.Add(other);
         var log = Path.Combine(LongshotInstall.BuildFolder(install), "diagnostics", "logs");
@@ -567,12 +601,12 @@ public sealed class LsSaves : ViewBase
     {
         var p = Ls.P;
         var page = Ui.Stack(16, Ui.Header("Save files", Ui.Button("Open the backups folder", () => { Directory.CreateDirectory(p.BackupRoot); ErrorWindow.OpenPath(p.BackupRoot); }, "small ghost")));
-        page.Children.Add(Ls.Wrap("Longshot keeps up to six slots in each save. Slate Companion copies a slot folder whole: it never opens or changes the files inside. Before a slot is written over, what was in it is backed up."));
+        page.Children.Add(Ls.Wrap("Slate Companion copies a slot folder whole: it never opens or changes the files inside. Before a slot is written over, what was in it is backed up."));
         var busy = p.Busy();
         if (busy != null) page.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(busy, "small") });
 
         var accounts = p.Accounts();
-        var head = Ui.Stack(4, Ui.Row(8, Ui.Text("Profile", "faint small"), Ui.Text(Ui.ShortPath(p.Profile), "small mono"), Ui.Text(p.PickedProfile != null ? "picked by you" : "automatic", "faint small")));
+        var head = Ui.Stack(4, Ls.ProfileLine());
         if (accounts.Count > 1)
         {
             var pick = new ComboBox { ItemsSource = accounts.Select(Path.GetFileName).ToList(), SelectedIndex = Math.Max(0, accounts.FindIndex(a => Path.GetFileName(a) == p.Settings.SelectedAccount)) };
@@ -586,18 +620,18 @@ public sealed class LsSaves : ViewBase
         if (account == null) { page.Children.Add(Ui.Empty(p.Install == null ? "No Longshot install chosen yet." : "No saves in this profile yet: play once and they show here.")); body.Content = page; return; }
         var slots = LongshotSaves.Slots(account);
         var list = Ui.Stack(8, Ui.Text("SLOTS", "h2"));
-        foreach (var name in LongshotSaves.SlotNames)
+        foreach (var name in LongshotSaves.Shown(account))
         {
             var sl = slots.FirstOrDefault(x => x.Name == name);
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            var label = new LongshotSlot(name, Path.Combine(account, name), default, 0).Label;
+            var label = LongshotSlot.LabelOf(name);
             g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? "Empty" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB", "faint small")));
             var buttons = Ui.Row(6);
             if (sl != null)
             {
                 buttons.Children.Add(Ui.Button("Back up", () => Act(() => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual"); return "Backed up " + label; }), "small"));
-                var to = new ComboBox { ItemsSource = LongshotSaves.SlotNames.Where(n => n != name).Select(n => "to " + new LongshotSlot(n, "", default, 0).Label).ToList(), SelectedIndex = 0, MinWidth = 110 };
-                var targets = LongshotSaves.SlotNames.Where(n => n != name).ToList();
+                var to = new ComboBox { ItemsSource = LongshotSaves.Targets(account, name).Where(n => n != name).Select(n => "to " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = 0, MinWidth = 110 };
+                var targets = LongshotSaves.Targets(account, name).Where(n => n != name).ToList();
                 var copy = Ui.Button("Copy", () => Act(() => { LongshotSaves.Copy(p.BackupRoot, p.Profile, sl.Folder, account, targets[Math.Max(0, to.SelectedIndex)]); return $"{label} copied {to.SelectedItem}"; }), "small ghost");
                 copy.IsEnabled = busy == null;
                 buttons.Children.Add(copy); buttons.Children.Add(to);
@@ -613,10 +647,19 @@ public sealed class LsSaves : ViewBase
         foreach (var b in backups.Take(40))
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(Ui.Stack(2, Ui.Text($"{new LongshotSlot(b.Slot, "", default, 0).Label} · {b.Label}", "h3"), Ui.Text($"{b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small")));
-            var into = new ComboBox { ItemsSource = LongshotSaves.SlotNames.Select(n => "into " + new LongshotSlot(n, "", default, 0).Label).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(LongshotSaves.SlotNames, b.Slot)), MinWidth = 120 };
+            g.Children.Add(Ui.Stack(2, Ui.Text($"{LongshotSlot.LabelOf(b.Slot)} · {b.Label}", "h3"), Ls.Wrap($"saved {b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small"), Ls.Wrap(char.ToUpperInvariant(Ls.Place(b)[0]) + Ls.Place(b)[1..], "small")));
+            var places = LongshotSaves.Targets(account, b.Slot);
+            var into = new ComboBox { ItemsSource = places.Select(n => "into " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = Math.Max(0, places.IndexOf(b.Slot)), MinWidth = 120 };
             var backup = b;
-            var restore = Ui.Button("Restore", () => Act(() => { LongshotSaves.Restore(p.BackupRoot, p.Profile, backup.Folder, Path.Combine(account, LongshotSaves.SlotNames[Math.Max(0, into.SelectedIndex)])); return $"Restored {into.SelectedItem}"; }), "small");
+            var restore = Ui.Button("Restore", async () =>
+            {
+                var name = places[Math.Max(0, into.SelectedIndex)];
+                var target = Path.Combine(account, name);
+                var now = LongshotSaves.Slots(account).FirstOrDefault(x => x.Name == name);
+                var profile = p.Profile;
+                if (!await TotkViews.TkSaves.Confirm("Restore this backup?", Ls.RestoreQuestion(backup, profile, now, name), now == null ? "Restore" : "Back up and restore")) return;
+                Act(() => { LongshotSaves.Restore(p.BackupRoot, profile, backup.Folder, target); return $"Restored {into.SelectedItem} of {Ui.ShortPath(profile)}"; });
+            }, "small");
             restore.IsEnabled = busy == null;
             var right = Ui.Row(6, restore, into, Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
             Grid.SetColumn(right, 1); g.Children.Add(right);
@@ -655,10 +698,10 @@ public sealed class LsSettings : ViewBase
         // (first the automatic choice; a profile picked below it is for this install only)
         var picked = p.PickedProfile;
         if (picked != null && !profiles.Any(x => LongshotInstall.SamePath(x, picked))) profiles.Insert(0, picked);
-        var prof = new ComboBox { ItemsSource = profiles.Select(Ui.ShortPath).Prepend("Automatic: " + Ui.ShortPath(p.AutomaticProfile)).ToList(), SelectedIndex = picked == null ? 0 : 1 + profiles.FindIndex(x => LongshotInstall.SamePath(x, picked)), MinWidth = 320 };
+        var prof = new ComboBox { ItemsSource = profiles.Select(Ui.ShortPath).Select(x => "Always: " + x).Prepend($"Automatic (now: {Ui.ShortPath(p.AutomaticProfile)})").ToList(), SelectedIndex = picked == null ? 0 : 1 + profiles.FindIndex(x => LongshotInstall.SamePath(x, picked)), MinWidth = 320 };
         prof.SelectionChanged += (_, _) => { if (prof.SelectedIndex >= 0) { p.PickProfile(prof.SelectedIndex == 0 ? null : profiles[prof.SelectedIndex - 1]); _ = p.RefreshAsync(); } };
-        game.Children.Add(Ui.Row(8, Ui.Text("Profile", "faint small"), prof, Ui.Button("Add a profile folder…", AddProfile, "small ghost")));
-        game.Children.Add(Ls.Wrap("The profile is where Longshot keeps its settings, mods and saves. Play starts the game with it, and Save files works on its saves. Automatic is the one your launcher plays with; a profile you pick counts for this copy of Longshot only.", "faint small"));
+        game.Children.Add(Ls.Flow(Ui.Text("Profile", "faint small"), prof, Ui.Button("Add a profile folder…", AddProfile, "small ghost")));
+        game.Children.Add(Ls.Wrap("The profile is where Longshot keeps its settings, mods and saves. Play starts the game with it, and Save files works on its saves. Automatic follows your launcher, also when a new version moves its profile. Always stays with the one you pick, for this copy of Longshot only.", "faint small"));
         page.Children.Add(Ui.Panel(game));
 
         var opts = Ui.Stack(8, Ui.Text("PLAY", "h2"));
