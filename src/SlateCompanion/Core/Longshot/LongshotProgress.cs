@@ -154,9 +154,12 @@ public sealed class LongshotProgress : IChecks, IDisposable
     {
         get
         {
-            var folder = Settings.InstallFolder ?? "";
-            return Settings.PickedProfiles.TryGetValue(folder, out var p) ? p
-                : folder.Length > 0 ? Settings.PickedProfiles.FirstOrDefault(x => x.Key.Length > 0 && LongshotInstall.SamePath(x.Key, folder)).Value : null;
+            lock (gate)
+            {
+                var folder = Settings.InstallFolder ?? "";
+                return Settings.PickedProfiles.TryGetValue(folder, out var p) ? p
+                    : folder.Length > 0 ? Settings.PickedProfiles.FirstOrDefault(x => x.Key.Length > 0 && LongshotInstall.SamePath(x.Key, folder)).Value : null;
+            }
         }
     }
 
@@ -221,9 +224,17 @@ public sealed class LongshotProgress : IChecks, IDisposable
 
     public bool Ready => Install != null;
 
+    void Look()
+    {
+        // (an error in a timer would close the app)
+        try { if (read.profile != Playing) _ = RefreshAsync(); }
+        catch (Exception e) { if (!lookFailed) Log.Warn("Longshot's profile couldn't be looked at: " + e.Message); lookFailed = true; }
+    }
+    bool lookFailed;
+
     public async Task RefreshAsync()
     {
-        lock (gate) look ??= new Timer(_ => { if (read.profile != Playing) _ = RefreshAsync(); }, null, 2000, 2000);
+        lock (gate) look ??= new Timer(_ => Look(), null, 2000, 2000);
         var (profile, account, slots) = await Task.Run(() =>
         {
             var from = Playing;

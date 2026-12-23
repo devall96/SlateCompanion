@@ -76,7 +76,8 @@ public static class LongshotInstall
     {
         if (install == null) return OldProfile();
         if (!FromRecompLauncher(install)) return LongshotLauncher.SettingsUnreadable(install) ? null : LongshotLauncher.ProfileFor(install);
-        return StartTemplate(install) is { } t && !(t[0] is '~' or '$' || t.Contains('%')) ? Expand(Path.IsPathRooted(t) || t.StartsWith('{') ? t : "{install}/" + t, install) : null;
+        try { return StartTemplate(install) is { Length: > 0 } t && !(t[0] is '~' or '$' || t.Contains('%')) ? Expand(Path.IsPathRooted(t) || t.StartsWith('{') ? t : "{install}/" + t, install) : null; }
+        catch (ArgumentException) { return null; }  // (not a path)
     }
 
     /// <summary>A manifest path with its {config}, {local} and {install} filled in (other placeholders: null).</summary>

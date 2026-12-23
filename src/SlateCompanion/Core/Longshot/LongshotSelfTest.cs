@@ -116,6 +116,7 @@ public static class LongshotSelfTest
     public static int Run(string[] args)
     {
         int pass = 0, fail = 0;
+        _ = Avalonia.Threading.Dispatcher.UIThread;  // (belongs to the thread that asks first: this one)
         void Check(string what, bool ok) { if (ok) pass++; else fail++; Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); }
         var work = Path.Combine(Path.GetTempPath(), "slate-longshot-selftest-" + Environment.ProcessId);
         try
@@ -437,13 +438,36 @@ public static class LongshotSelfTest
             }
             Check("profile: --profile=<folder> is read too", LongshotInstall.LauncherProfile(Install("equals", true, "--profile={install}/profile")) == Path.Combine(top, "equals", "profile"));
             // a manifest that says it in a way that isn't known here: not guessed, asked
-            foreach (var (what, args) in new (string, string[])[] { ("names none", ["--other"]), ("another placeholder", ["--profile", "{somewhere}/profile"]), ("another option", ["--data", "{install}/profile"]), ("~", ["--profile", "~/x"]), ("%APPDATA%", ["--profile", "%APPDATA%/x"]) })
+            foreach (var (what, args) in new (string, string[])[] { ("names none", ["--other"]), ("another placeholder", ["--profile", "{somewhere}/profile"]), ("another option", ["--data", "{install}/profile"]), ("~", ["--profile", "~/x"]), ("%APPDATA%", ["--profile", "%APPDATA%/x"]), ("a folder that is none", ["--profile", "/"]), ("a path that can't be", ["--profile", "/a\0b"]) })
                 using (var p = App("unknown " + args[^1].Length, Install("unknown " + args[^1].Length, true, args)))
                 {
                     bool asks = p.ProfileUnknown && p.KnownAutomatic == null && p.Busy() != null && p.Accounts().Count == 0;
                     p.PickProfile(older);
                     Check($"profile: a manifest with {what}: not guessed; the one picked is used", asks && !p.ProfileUnknown && p.Profile == older);
                 }
+            // a save read before is not shown for a profile that isn't in use any more, or can't be told
+            {
+                var at = Install("changes", true, "--profile", "{install}/profile");
+                foreach (var dir in new[] { "profile", "other" })
+                {
+                    var slot = Path.Combine(at, dir, "saves", "save", "00000000000000000000000000000a01", dir == "profile" ? "slot_00" : "slot_01");
+                    Directory.CreateDirectory(slot);
+                    File.WriteAllText(Path.Combine(slot, "progress.sav"), dir);
+                }
+                using var p = App("changes", at);
+                string Shows() => p.Account == null ? "none" : string.Join(",", p.Slots.Select(s => s.Name));
+                void Read() { p.RefreshAsync().GetAwaiter().GetResult(); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+                Read();
+                var known = Shows();
+                Install("changes", true, "--profile", "{somewhere}/profile");
+                var unknown = Shows() + p.Accounts().Count + (p.Newest == null);
+                Read();
+                var still = Shows();
+                Install("changes", true, "--profile", "{install}/other");
+                var next = Shows();
+                Read();
+                Check($"the save read is only shown for the profile in use, none while it can't be told ({known}, {unknown}, {still}, {next}, {Shows()})", (known, unknown, still, next, Shows()) == ("slot_00", "none0True", "none", "none", "slot_01"));
+            }
             {
                 var (version, _) = MakeFake(Path.Combine(top, "damaged"), true);
                 var launcher = Path.Combine(LongshotLauncher.Of(version)!.Control, "launcher-settings.json");

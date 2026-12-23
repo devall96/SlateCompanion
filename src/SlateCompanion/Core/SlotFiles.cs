@@ -36,6 +36,7 @@ public static class SlotFiles
 
     static string BackupNow(string root, string slot, string why, Func<string?>? busy, string? place)
     {
+        SafeFiles.ClearUnfinished(root, "", Partial);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var top = Path.Combine(root, $"{stamp}-{why}");  // (one made in the same second gets its own folder)
         for (int n = 2; Directory.Exists(top) || Directory.Exists(top + Partial); n++) top = Path.Combine(root, $"{stamp}-{n}-{why}");

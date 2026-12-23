@@ -113,8 +113,12 @@ public static class SafeFiles
         foreach (var f in files) CopyFile(Path.Combine(from, f), Path.Combine(to, f));
         foreach (var d in dirs) SyncFolder(Path.Combine(to, d));
         SyncFolder(to);
+        AfterCopy?.Invoke(to);
         if (Difference(from, to) is { } what) throw new IOException(what);
     }
+
+    /// <summary>For the self-test: runs between a copy and its comparison with the original.</summary>
+    internal static Action<string>? AfterCopy;
 
     public static void CopyFile(string from, string to)
     {
@@ -234,6 +238,9 @@ public static class SafeFiles
     {
         var real = Real(folder);
         Remove(real + Gone);
+        // (left from an earlier change that was done, and older than what the backup holds: PutBack must not take it for this slot)
+        Remove(real + Old);
+        if (Directory.Exists(real + ".old") && Directory.Exists(real + ".restoring")) Remove(real + ".restoring");
         lastCheck();
         Directory.Move(real, real + Gone);
         try
@@ -263,22 +270,51 @@ public static class SafeFiles
         return true;
     }
 
-    /// <summary><see cref="PutBack"/> for every folder in one, unless something is using it or another Slate Companion is changing a save.</summary>
+    /// <summary>The folders in one that a cut-off change left aside: under the other name, or as a link whose folder is under it.</summary>
+    static List<string> CutOff(string? parent)
+    {
+        if (parent == null || !Directory.Exists(parent)) return [];
+        var names = Directory.GetDirectories(parent).Where(d => d.EndsWith(Old, StringComparison.Ordinal)).Select(d => d[..^Old.Length])
+            .Concat(Directory.GetDirectories(parent, "*.old").Where(d => d.EndsWith(".old", StringComparison.Ordinal)).Select(d => d[..^4]));
+        var links = Directory.GetFileSystemEntries(parent).Where(IsLink);
+        return [.. names.Concat(links).Where(d => !There(Real(d))).Distinct()];
+    }
+
+    /// <summary>Puts back what a cut-off change left aside in these folders (the caller holds the turn and knows nothing uses them).</summary>
+    public static void PutBackIn(params string?[] parents) { foreach (var p in parents) foreach (var d in CutOff(p)) PutBack(d); }
+
+    /// <summary>The same for a list being read: not while something uses the folder, or another Slate Companion is changing a save.</summary>
     public static void PutBackAll(string? parent, Func<string?> busy)
     {
         try
         {
-            if (parent == null || !Directory.Exists(parent)) return;
-            var cut = Directory.GetDirectories(parent).Where(d => d.EndsWith(Old, StringComparison.Ordinal) || d.EndsWith(".old", StringComparison.Ordinal)).Select(d => d[..^(d.EndsWith(Old, StringComparison.Ordinal) ? Old : ".old").Length]).Where(d => !There(d)).ToList();
-            if (cut.Count == 0) return;
+            if (CutOff(parent).Count == 0) return;
             using var turn = SaveTurn.Take(0);
-            if (busy() != null) return;
-            foreach (var d in cut) PutBack(d);
+            if (busy() == null) PutBackIn(parent);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("Saves: couldn't put a cut-off slot back: " + e.Message); }
     }
 
     static void Remove(string dir) { if (IsLink(dir)) RemoveLink(dir); else if (Directory.Exists(dir)) Directory.Delete(dir, true); else if (File.Exists(dir)) File.Delete(dir); }
+
+    /// <summary>
+    /// Backups of Slate Companion's own that were never finished (the app or the PC stopped while they were made): they have
+    /// a name only an unfinished one has. The caller holds the turn, so none is being made; one of the last hour is left.
+    /// </summary>
+    public static void ClearUnfinished(string root, string before, string after)
+    {
+        try
+        {
+            if (!Directory.Exists(root)) return;
+            foreach (var d in Directory.GetDirectories(root))
+            {
+                var name = Path.GetFileName(d);
+                if (!name.StartsWith(before, StringComparison.Ordinal) || !name.EndsWith(after, StringComparison.Ordinal) || name.Length < before.Length + 15 || IsLink(d)) continue;
+                if (DateTime.TryParseExact(name.Substring(before.Length, 15), "yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var made) && made < DateTime.Now.AddHours(-1)) TryRemove(d);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("Saves: unfinished backups couldn't be cleared away: " + e.Message); }
+    }
 
     public static void TryRemove(string dir)
     {
@@ -295,9 +331,15 @@ public static class SaveTurn
         var file = Path.Combine(Path.GetTempPath(), $"slatecompanion-{Environment.UserName}-saves.lock");
         for (var until = DateTime.UtcNow.AddSeconds(waitSeconds); ; Thread.Sleep(50))
             try { return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) when (DateTime.UtcNow < until) { }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException("Another Slate Companion is changing a save right now. Nothing was changed: try again in a moment.", e); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (!Held(e)) throw new IOException($"Slate Companion can't write to the folder for temporary files ({Path.GetTempPath()}), which it needs to change a save safely. Nothing was changed. ({e.Message})", e);
+                if (DateTime.UtcNow >= until) throw new IOException("Another Slate Companion is changing a save right now. Nothing was changed: try again in a moment.", e);
+            }
     }
+
+    /// <summary>The file is locked by another program (Windows: sharing or lock violation; Linux and macOS: EAGAIN).</summary>
+    static bool Held(Exception e) => e is IOException && (OperatingSystem.IsWindows() ? (e.HResult & 0xFFFF) is 32 or 33 : e.HResult == (OperatingSystem.IsMacOS() ? 35 : 11));
 }
 
 /// <summary>Is one of these programs running? Also under Wine or Proton, where it keeps its Windows name. When that can't be told: yes.</summary>

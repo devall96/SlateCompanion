@@ -584,7 +584,8 @@ public sealed class LsPlay : ViewBase
     void DrawGraphics()
     {
         var s = Ui.Stack(8, Ui.Text("GRAPHICS & HDR", "h2"), Ls.Wrap("This profile's settings, as Longshot reports them. Change one here (it goes through Longshot's own settings tool while the game is closed) or in the game's menu."));
-        if (rows == null) s.Children.Add(Ui.Text("Reading…", "faint small"));
+        if (Ls.P.ProfileUnknown) s = Ui.Stack(8, Ui.Text("GRAPHICS & HDR", "h2"), Ls.Wrap("Longshot's settings are shown here once you've chosen the profile you play with."));
+        else if (rows == null) s.Children.Add(Ui.Text("Reading…", "faint small"));
         else if (rows.Count == 0) s.Children.Add(Ui.Text("No settings found for this profile yet.", "muted small"));
         else
             foreach (var r in rows)

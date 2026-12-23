@@ -66,6 +66,7 @@ public static class SaveManager
     {
         var list = new List<SaveSlot>();
         SafeFiles.PutBackAll(Path.GetDirectoryName(t.SaveDir), () => Busy(t.SaveDir));
+        SafeFiles.PutBackAll(t.SaveDir, () => Busy(t.SaveDir));
         SafeFiles.PutBackAll(t.Save0, () => Busy(t.SaveDir));
         if (!Directory.Exists(t.Save0)) return list;
         foreach (var dir in Directory.GetDirectories(t.Save0).Where(d => Path.GetFileName(d).All(char.IsAsciiDigit)).OrderBy(d => int.Parse(Path.GetFileName(d))))
@@ -104,7 +105,8 @@ public static class SaveManager
 
     /// <summary>
     /// The save folder's lock, as Savage Wind takes it, for one change (<paramref name="turn"/>: and Slate Companion's own,
-    /// one change at a time). A folder that is a link has a second one, beside the folder it leads to.
+    /// one change at a time). A folder that is a link has a second one, beside the folder it leads to. (A link further up
+    /// doesn't: that's the same file by another path, which can't be locked twice.)
     /// </summary>
     sealed class SaveLock : IDisposable
     {
@@ -116,7 +118,8 @@ public static class SaveManager
             try
             {
                 if (turn) this.turn = SaveTurn.Take();
-                foreach (var dir in new[] { saveDir, SafeFiles.Real(saveDir) }.Distinct())
+                foreach (var dir in new[] { saveDir, SafeFiles.Real(saveDir) }.Select(d => Path.TrimEndingDirectorySeparator(Path.GetFullPath(d)))
+                    .DistinctBy(d => Path.Combine(SafeFiles.Real(Path.GetDirectoryName(d)!), Path.GetFileName(d)), OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal))
                 {
                     SafeFiles.MakeFolder(Path.GetDirectoryName(dir)!);
                     if (OperatingSystem.IsWindows())
@@ -131,7 +134,7 @@ public static class SaveManager
             catch (IOException e)
             {
                 Dispose();
-                throw turn && this.turn == null ? new SaveException("Another Slate Companion is busy", e.Message)
+                throw turn && this.turn == null ? new SaveException("The saves weren't changed", e.Message)
                     : new SaveException("These saves are in use", "A running Savage Wind has this save folder. Close it first. Nothing was changed.");
             }
             catch (UnauthorizedAccessException e) { Dispose(); throw new SaveException("The save folder can't be written", $"Nothing was changed. ({e.Message})"); }
@@ -163,6 +166,7 @@ public static class SaveManager
     static string? BackupNoLock(string saveDir)
     {
         if (!Directory.Exists(saveDir) || !Directory.EnumerateFileSystemEntries(saveDir).Any()) return null;
+        SafeFiles.ClearUnfinished(saveDir + "-backups", ".making-save-", "");
         var dest = NewBackupPath(saveDir);
         var making = Path.Combine(saveDir + "-backups", ".making-" + Path.GetFileName(dest));
         try
@@ -208,7 +212,7 @@ public static class SaveManager
         try
         {
             SafeFiles.PutBack(t.SaveDir);
-            if (Directory.Exists(t.Save0)) foreach (var d in Directory.GetDirectories(t.Save0, "*" + SafeFiles.Old)) SafeFiles.PutBack(d[..^SafeFiles.Old.Length]);
+            SafeFiles.PutBackIn(t.SaveDir, t.Save0);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveException("The saves weren't changed", e.Message); }
     }

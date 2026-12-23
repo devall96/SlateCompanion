@@ -14,7 +14,8 @@ namespace SlateCompanion;
 public static class SaveSelfTest
 {
     static int pass, fail;
-    static void Check(bool ok, string what) { if (ok) pass++; else fail++; Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); }
+    static void Check(bool ok, string what) { if (ok) pass++; else fail++; Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}{way}"); }
+    static string way = "";
 
     /// <summary>One way to change a save. Watched: the folder that must not change when it's refused or fails.</summary>
     sealed record Change(string Name, string Watched, string Backups, Action Do, Action? DoWhileRunning, Func<string, string> BackedUp, Action<string> PutBack);
@@ -30,29 +31,39 @@ public static class SaveSelfTest
         }
         try
         {
-            foreach (var (game, process, make) in new (string, string, Func<string, List<Change>>)[] { ("BotW", "savagewind", Botw), ("TOTK", "totk", Totk), ("OoT", "longshot", Oot) })
-            {
-                var names = make(Fresh(work)).Select(c => c.Name).ToList();
-                for (int i = 0; i < names.Count; i++)
-                {
-                    int n = i;
-                    Change One(string at) => make(Fresh(at))[n];
-                    Works(game, One(work));
-                    Running(game, process, One(work), work);
-                    // (the Windows program under Wine or Proton keeps its name)
-                    if (OperatingSystem.IsLinux() && process != "longshot") Running(game, process + ".exe", One(work), work);
-                    foreach (var part in game switch { "BotW" => new[] { "save_0", "." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
-                    CannotWrite(game, One(work));
-                    if (disk != null) DiskFull(game, () => One(disk), disk);
-                }
-            }
-            Folders(Fresh(work));
-            Careful(Fresh(work));
+            All(work, disk);
+            // the same again with every folder reached through a link further up (games on another disk, /home on Silverblue)
+            Directory.CreateDirectory(work + "-real");
+            Link(work + "-link", work + "-real");
+            way = " [through a link]";
+            All(Path.Combine(work + "-link", "x"), null);
         }
         catch (Exception e) { fail++; Console.WriteLine("FAIL " + e); }
-        finally { foreach (var d in new[] { work, disk }) if (d != null) Remove(d); }
+        finally { if (Directory.Exists(work + "-link")) SafeFiles.RemoveLink(work + "-link"); foreach (var d in new[] { work, work + "-real", disk }) if (d != null) Remove(d); }
         Console.WriteLine($"{pass} passed, {fail} failed");
         return fail == 0 ? 0 : 1;
+    }
+
+    static void All(string work, string? disk)
+    {
+        foreach (var (game, process, make) in new (string, string, Func<string, List<Change>>)[] { ("BotW", "savagewind", Botw), ("TOTK", "totk", Totk), ("OoT", "longshot", Oot) })
+        {
+            var names = make(Fresh(work)).Select(c => c.Name).ToList();
+            for (int i = 0; i < names.Count; i++)
+            {
+                int n = i;
+                Change One(string at) => make(Fresh(at))[n];
+                Works(game, One(work));
+                Running(game, process, One(work), work);
+                // (the Windows program under Wine or Proton keeps its name)
+                if (OperatingSystem.IsLinux() && process != "longshot") Running(game, process + ".exe", One(work), work);
+                foreach (var part in game switch { "BotW" => new[] { "save_0", ".", ".." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
+                CannotWrite(game, One(work));
+                if (disk != null) DiskFull(game, () => One(disk), disk);
+            }
+        }
+        Folders(Fresh(work));
+        Careful(Fresh(work));
     }
 
     // ---------------------------------------------------------------- what is checked for each
@@ -294,6 +305,46 @@ public static class SaveSelfTest
         foreach (var d in new[] { placeA, placeB, placeA + SafeFiles.New }) { Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "f"), d); }
         Check(Fails(() => SafeFiles.Swap([(placeA + SafeFiles.New, placeA), (placeB + SafeFiles.New, placeB)], () => { })) && File.ReadAllText(Path.Combine(placeA, "f")) == placeA && File.ReadAllText(Path.Combine(placeB, "f")) == placeB, "two folders changed together, the second fails: both are back");
 
+        // a copy that isn't the same as what it was made of (a bad disk): noticed, in the backup and in the new slot
+        foreach (var nth in new[] { 1, 2 })
+        {
+            two = Slot("slot_01", "two");
+            int copies = 0;
+            SafeFiles.AfterCopy = d => { if (++copies == nth) { var f = Directory.GetFiles(d, "progress.sav", SearchOption.AllDirectories)[0]; var b = File.ReadAllBytes(f); b[^1] ^= 1; File.WriteAllBytes(f, b); } };
+            Remove(root);
+            bool stopped = Fails(() => SlotFiles.Replace(root, one, two)); int made = copies; copies = 0;
+            bool kept = nth == 2 || (Fails(() => SlotFiles.Delete(root, two)) && Count(root) == 0);
+            SafeFiles.AfterCopy = null;
+            Check(stopped && made == nth && kept && Text(two) == "two", $"a copy that differs in one byte ({(nth == 1 ? "the backup" : "the new slot")}): stopped, nothing changed");
+        }
+
+        // a slot that is deleted stays deleted, also with an older one left beside it by a change that was done
+        two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older");
+        SlotFiles.Delete(root, two); SafeFiles.PutBackAll(account, () => null);
+        Check(!Directory.Exists(two), "a deleted slot doesn't come back from what an earlier change left");
+        two = Slot("slot_01", "two"); Slot("slot_01.old", "older"); Slot("slot_01.restoring", "half");
+        SlotFiles.Delete(root, two); SafeFiles.PutBackAll(account, () => null);
+        Check(!Directory.Exists(two), "nor from what 1.2.1 left");
+        foreach (var left in Directory.GetDirectories(account).Where(d => Path.GetFileName(d).Contains('.'))) Remove(left);
+        two = Slot("slot_01", "two");
+
+        // half-made backups of the app's own are cleared away with the next backup, and nothing else is
+        foreach (var d in new[] { "20260101-000000-manual.partial", "20260101-000000-manual", "my own.partial", $"{DateTime.Now:yyyyMMdd-HHmmss}-manual.partial" }) Directory.CreateDirectory(Path.Combine(root, d, "x"));
+        SlotFiles.Backup(root, two, "manual");
+        Check(!Directory.Exists(Path.Combine(root, "20260101-000000-manual.partial")) && Directory.Exists(Path.Combine(root, "20260101-000000-manual")) && Directory.Exists(Path.Combine(root, "my own.partial")) && Directory.GetDirectories(root, "*.partial").Length == 2, "an unfinished backup is cleared away, and nothing else");
+        Remove(root);
+
+        // the folder for temporary files can't be written: said so, not "another Slate Companion"
+        if (!OperatingSystem.IsWindows())
+        {
+            var tmp = Environment.GetEnvironmentVariable("TMPDIR");
+            string why = "";
+            Environment.SetEnvironmentVariable("TMPDIR", Path.Combine(at, "no such folder"));
+            try { SlotFiles.Replace(root, one, two); } catch (IOException e) { why = e.Message; }
+            Environment.SetEnvironmentVariable("TMPDIR", tmp);
+            Check(why.Contains("temporary files") && Text(two) == "two", "no folder for temporary files: says so, nothing changed");
+        }
+
         // links in a slot: followed for the backup when it's the slot itself, else refused
         foreach (var (what, to) in new[] { ("a link in the slot", one), ("a link to nowhere in the slot", Path.Combine(at, "nowhere")), ("a link in a circle", account) })
         {
@@ -334,9 +385,18 @@ public static class SaveSelfTest
                 game?.Dispose();
                 Check(stopped && Same(before, Tree(save)), "BotW: the game started during a change: noticed before the save is touched");
             }
+            // a whole restore cut off by a crash, with save_0 a link: the folder it leads to is put back
+            var far = Path.Combine(at, "away", "save_0");
+            Directory.Move(Path.Combine(save, "save_0"), far); Link(Path.Combine(save, "save_0"), far);
+            before = Tree(save);
+            Directory.Move(far, far + SafeFiles.Old);
+            Check(SaveManager.Slots(t).Count == 1 && Same(before, Tree(save)), "BotW: save_0 a link and a restore cut off by a crash: put back when the saves are listed");
+            Directory.Move(far, far + SafeFiles.Old);
+            SaveManager.Restore(t, whole!);
+            Check(Same(Tree(whole!), Tree(save)) && SafeFiles.IsLink(Path.Combine(save, "save_0")) && Same(before, Tree(Newest(save + "-backups")!)), "BotW: and before the next restore, so its backup is complete");
             // a slot left aside by a crash is back in the list, and older leftovers aren't shown
             Directory.Move(Path.Combine(save, "save_0", "0"), Path.Combine(save, "save_0", "0" + SafeFiles.Old));
-            Check(SaveManager.Slots(t).Select(x => x.Name).SequenceEqual(["0"]), "BotW: a slot left aside by a crash is put back when the saves are listed");
+            Check(SaveManager.Slots(t).Select(x => x.Name).SequenceEqual(["0", "1"]), "BotW: a slot left aside by a crash is put back when the saves are listed");
         }
 
         // leftovers beside the slots aren't slots, and one cut off is put back
