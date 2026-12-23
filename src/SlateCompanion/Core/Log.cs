@@ -60,6 +60,31 @@ public static class Log
         return home.Length > 3 ? s.Replace(home, "~", StringComparison.OrdinalIgnoreCase) : s;
     }
 
+    /// <summary>
+    /// The same for a window, where the path may be copied: %USERPROFILE%\… on Windows (Explorer takes that), ~ elsewhere.
+    /// Also the home folder by its other names: where a link leads, and Windows' short form in the folder for temporary files.
+    /// </summary>
+    public static string Shown(string s) => Shown(s, Homes(), OperatingSystem.IsWindows());
+
+    internal static string Shown(string s, IEnumerable<string> homes, bool windows)
+    {
+        foreach (var home in homes.Where(h => h.Length > 3).Distinct().OrderByDescending(h => h.Length))
+            s = System.Text.RegularExpressions.Regex.Replace(s, System.Text.RegularExpressions.Regex.Escape(home) + @"(?![\w.~-])", windows ? "%USERPROFILE%" : "~", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        return windows ? System.Text.RegularExpressions.Regex.Replace(s, @"(?<![\w~])~(?=\\)", "%USERPROFILE%") : s;
+    }
+
+    static IEnumerable<string> Homes()
+    {
+        var home = Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        yield return home;
+        string? real = null;
+        try { if (home.Length > 0) real = SafeFiles.Real(home); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (real != null) yield return real;
+        // C:\Users\LONGNA~1\AppData\Local\Temp
+        var temp = Path.GetTempPath();
+        if (OperatingSystem.IsWindows() && temp.IndexOf(@"\AppData\", StringComparison.OrdinalIgnoreCase) is > 0 and var at) yield return temp[..at];
+    }
+
     /// <summary>Writes a crash report (the error, the app and system, the last log lines). Returns its path, or null.</summary>
     public static string? Crash(Exception e, string where)
     {

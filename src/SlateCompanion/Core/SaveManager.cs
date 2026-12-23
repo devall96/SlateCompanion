@@ -221,7 +221,10 @@ public static class SaveManager
                 var bas = Path.Combine(t.SaveDir + "-backups", "leftover-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
                 var to = bas;
                 for (int i = 2; Directory.Exists(to) || Directory.Exists(to + SlotFiles.Partial); i++) to = $"{bas}-{i}";
-                SafeFiles.Keep(left, to, Path.GetFileName(Plain(left)));
+                var rel = Path.GetRelativePath(t.SaveDir, Plain(left));
+                IEnumerable<string> Newest(string kind) => Directory.Exists(t.SaveDir + "-backups") ? Directory.GetDirectories(t.SaveDir + "-backups", kind + "-*").OrderByDescending(SlotFiles.Made).Take(10) : [];
+                SafeFiles.Keep(left, to, Path.GetFileName(Plain(left)), Newest("leftover").Select(b => Path.Combine(b, Path.GetFileName(Plain(left))))
+                    .Concat(rel.StartsWith("..", StringComparison.Ordinal) ? [] : Newest("save").Select(b => Path.GetFullPath(Path.Combine(b, rel)))));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveException("The saves weren't changed", e.Message); }
@@ -239,7 +242,7 @@ public static class SaveManager
         var beside = new List<string> { made };
         try
         {
-            if (Directory.Exists(made)) Directory.Delete(made, true);
+            SafeFiles.Remove(made);
             fill(made);
             var pairs = new List<(string, string)>();
             var there = Directory.Exists(real) ? Directory.GetFileSystemEntries(real) : [];
@@ -264,7 +267,7 @@ public static class SaveManager
                     var place = SafeFiles.Real(Path.Combine(real, Path.GetFileName(e)));
                     var part = place + SafeFiles.New;  // (beside the folder it goes in place of: that can be another disk)
                     beside.Add(part);
-                    if (Directory.Exists(part)) Directory.Delete(part, true);
+                    SafeFiles.Remove(part);
                     if (Directory.Exists(e)) SafeFiles.Copy(e, part); else SafeFiles.CopyFile(e, part);
                     pairs.Add((part, place));
                 }
@@ -391,7 +394,7 @@ public static class SaveManager
         try
         {
             if (SafeFiles.LinkInside(dir) is { } link) throw new IOException($"It has a link in it ({link}), which would be lost.");
-            if (Directory.Exists(made)) Directory.Delete(made, true);
+            SafeFiles.Remove(made);
             SafeFiles.MakeFolder(made);
             foreach (var (name, data) in files)
             {

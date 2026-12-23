@@ -30,18 +30,18 @@ public sealed class ErrorWindow : Window
             Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = Ui.Brush("OrangeSoft"), BorderBrush = Ui.Brush("Orange"), BorderThickness = new Thickness(1.5),
             Child = new TextBlock { Text = "!", FontSize = 22, FontWeight = FontWeight.Bold, Foreground = Ui.Brush("Orange"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         }, Ui.Text(title, "h1"));
-        var msg = Ui.Text(message, "muted");
+        var msg = Ui.Text(Log.Shown(message), "muted");
         msg.TextWrapping = TextWrapping.Wrap;
         var body = Ui.Stack(14, head, msg);
 
         var all = $"Slate Companion {Log.Version}\n{title}\n{message}\n\n{details}\n\nLast log lines:\n{Log.Recent()}";
         if (!string.IsNullOrWhiteSpace(details))
         {
-            var box = new TextBox { Text = Log.Scrub(details), IsReadOnly = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, DejaVu Sans Mono, monospace"), FontSize = 11, MaxHeight = 220, AcceptsReturn = true };
+            var box = new TextBox { Text = Log.Shown(details), IsReadOnly = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, DejaVu Sans Mono, monospace"), FontSize = 11, MaxHeight = 220, AcceptsReturn = true };
             ScrollViewer.SetHorizontalScrollBarVisibility(box, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
             body.Children.Add(new Expander { Header = L10n.T("Technical details"), Content = box, HorizontalAlignment = HorizontalAlignment.Stretch });
         }
-        if (crashFile != null) body.Children.Add(Ui.Text("A crash report was saved: " + Ui.ShortPath(crashFile), "faint small"));
+        if (crashFile != null) body.Children.Add(Ui.Text("A crash report was saved: " + Log.Shown(crashFile), "faint small"));
 
         var copy = Ui.Button("Copy details", () => { _ = Clipboard?.SetTextAsync(Log.Scrub(all)); }, "small");
         var logs = Ui.Button("Open logs folder", () => OpenPath(Log.Folder), "small ghost");

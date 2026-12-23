@@ -60,6 +60,9 @@ public static class SaveSelfTest
                 foreach (var part in game switch { "BotW" => new[] { "save_0", ".", ".." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
                 CannotWrite(game, One(work));
                 if (disk != null) DiskFull(game, () => One(disk), disk);
+                if (names[n] == "edit a slot") continue;  // (one file replaced in one step: nothing is set aside)
+                ReadOnly(game, One(work));
+                InTheWay(game, One(work));
             }
         }
         Folders(Fresh(work));
@@ -128,6 +131,59 @@ public static class SaveSelfTest
         bool refused = Fails(c.Do);
         File.SetUnixFileMode(c.Backups, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         Check(refused && Same(before, Tree(c.Watched)), $"{game} {c.Name}: backup folder can't be written: stopped, the save as it was");
+    }
+
+    /// <summary>A save with read-only files (Windows) or folders (else), changed twice with a restore after each: nothing stays beside it.</summary>
+    static void ReadOnly(string game, Change c)
+    {
+        var before = Tree(c.Watched);
+        bool whole = true, clean = true;
+        for (int i = 0; i < 2; i++)
+        {
+            Protect(c.Watched); c.Do();
+            var made = Newest(c.Backups)!;
+            whole &= Same(before, Tree(c.BackedUp(made)));
+            Protect(c.Watched); c.PutBack(made);
+            clean &= Beside(c).Count == 0;
+        }
+        Check(whole && Same(before, Tree(c.Watched)), $"{game} {c.Name}: twice with read-only files, restored after each");
+        Check(clean && Count(c.Backups) == (game != "BotW" && c.Name == "delete a slot" ? 2 : 4), $"{game} {c.Name}: nothing left beside the save, and one backup for each change of a save");
+    }
+
+    /// <summary>(A slot's folder that can't be written stands for Windows' read-only files, which can't be deleted there.)</summary>
+    static void Protect(string dir)
+    {
+        if (!Directory.Exists(dir)) return;
+        foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) if (!SafeFiles.IsLink(f)) File.SetAttributes(f, FileAttributes.ReadOnly);
+        if (OperatingSystem.IsWindows()) return;
+        foreach (var d in Directory.GetDirectories(dir, "*", SearchOption.AllDirectories).Append(dir))
+            if (Directory.GetDirectories(d).Length == 0) File.SetUnixFileMode(d, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+    }
+
+    static List<string> Beside(Change c) => [.. Directory.GetFileSystemEntries(Path.GetDirectoryName(c.Watched)!, "*", SearchOption.AllDirectories).Where(f => Path.GetFileName(f).Contains(".slate-"))];
+
+    /// <summary>What an earlier change left, and can't be deleted: the change goes on when it can be renamed, else it's refused with the reason. One copy of it.</summary>
+    static void InTheWay(string game, Change c)
+    {
+        var slot = game == "BotW" ? Path.Combine(c.Watched, "save_0", "1") : c.Watched;
+        var left = slot + SafeFiles.Old;
+        Directory.CreateDirectory(left); File.WriteAllText(Path.Combine(left, "progress.sav"), "older");
+        // (without what Slate Companion set aside)
+        Dictionary<string, byte[]> Saves() => Tree(c.Watched).Where(x => !x.Key.Contains(".slate-")).ToDictionary();
+        var before = Saves();
+        int Kept() => Directory.Exists(c.Backups) ? Directory.GetDirectories(c.Backups, "*leftover*").Length : 0;
+        string Try() { try { c.Do(); return ""; } catch (Exception e) when (e is IOException or SaveManager.SaveException) { return e.Message; } }
+        SafeFiles.Stuck = (from, to) => from.EndsWith("1" + SafeFiles.Old, StringComparison.Ordinal);
+        string first = Try(), second = Try();
+        Check(first.Contains(Path.GetFileName(left)) && first.Contains("It is backed up, but it can't be moved or deleted") && second == first && Same(before, Saves()) && File.Exists(Path.Combine(left, "progress.sav")) && Kept() == 1, $"{game} {c.Name}: a leftover in use: refused with the reason, nothing changed, one copy of it");
+        SafeFiles.Stuck = (from, to) => to == null;
+        first = Try();
+        var after = Saves();
+        SafeFiles.PutBackAll(Path.GetDirectoryName(slot), () => null);
+        Check(first == "" && !Same(before, after) && Same(after, Saves()) && !Directory.Exists(left) && Kept() == 1, $"{game} {c.Name}: a leftover that can only be renamed: done, it isn't put back, still one copy");
+        c.PutBack(Directory.GetDirectories(c.Backups).Where(d => !d.Contains("leftover")).OrderBy(SlotFiles.Made).Last());
+        Check(Same(before, Saves()) && Kept() == 1, $"{game} {c.Name}: and restored, with the old one still undeletable");
+        SafeFiles.Stuck = null;
     }
 
     /// <summary>The same change with less and less room, from enough for everything to none at all.</summary>
@@ -322,7 +378,7 @@ public static class SaveSelfTest
         two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older"); Remove(root);
         SlotFiles.Delete(root, two); SafeFiles.PutBackAll(account, () => null);
         Check(!Directory.Exists(two), "a deleted slot doesn't come back from what an earlier change left");
-        Check(LongshotSaves.Backups(root) is { Count: 2 } kept2 && kept2.Any(b => b.Label == "Leftover" && Text(b.Folder) == "older") && !Directory.Exists(two + SafeFiles.Old), "and that is kept as a backup of its own");
+        Check(LongshotSaves.Backups(root) is { Count: 2 } kept2 && kept2.Any(b => b.Label == "Left from an earlier change" && Text(b.Folder) == "older") && !Directory.Exists(two + SafeFiles.Old), "and that is kept as a backup of its own");
         two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older"); Slot("slot_01" + SafeFiles.Gone, "deleted once"); Remove(root);
         SlotFiles.Replace(root, one, two);
         Check(Text(two) == "one" && LongshotSaves.Backups(root).Select(b => Text(b.Folder)).Order().SequenceEqual(["deleted once", "older", "two"]), "the same when a slot is replaced: both kept");
@@ -341,6 +397,10 @@ public static class SaveSelfTest
         SlotFiles.Backup(root, two, "manual");
         Check(Directory.GetDirectories(root, "*.partial").Length == 2 && LongshotSaves.Backups(root).Count == 1, "unfinished backups are left alone, and not listed");
         Remove(root);
+
+        // error windows: a path without the user's name, which can be pasted
+        Check(Log.Shown(@"Access to 'C:\Users\Some One\AppData\x' is denied, C:\Users\Some One2\y, ~\z, SLOT~1\a", [@"C:\Users\some one"], true) == @"Access to '%USERPROFILE%\AppData\x' is denied, C:\Users\Some One2\y, %USERPROFILE%\z, SLOT~1\a"
+            && Log.Shown("/home/one/x and /var/home/one, /home/one2/y", ["/home/one", "/var/home/one"], false) == "~/x and ~, /home/one2/y", "error windows show the user folder as %USERPROFILE% or ~");
 
         // the folder for temporary files can't be written: said so, not "another Slate Companion"
         if (!OperatingSystem.IsWindows())

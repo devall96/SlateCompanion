@@ -662,7 +662,7 @@ run "it builds (Release)" build src/SlateCompanion
 if [ -f "$APP" ]; then
     run "self-test: Tears of the Kingdom" self_test totk 61
     run "self-test: Ocarina of Time (Longshot)" self_test longshot 205
-    run "self-test: changing saves, in all three games" self_test saves 390
+    run "self-test: changing saves, in all three games" self_test saves 490
     run "self-test: cooking" self_test cooking 24
     if unshare -rm true 2>/dev/null; then run "self-test: changing saves on a full disk" full_disk 22
     else not_checked "changing saves on a full disk (needs a small disk of its own: Linux's unshare without root)"; fi

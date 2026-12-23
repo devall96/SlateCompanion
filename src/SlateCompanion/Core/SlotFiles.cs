@@ -68,9 +68,9 @@ public static class SlotFiles
     /// <summary>What an earlier change left beside a slot goes to the backups (as "leftover"), so nothing is lost and its name is free.</summary>
     static void KeepLeftovers(string root, string slot)
     {
+        var inside = Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
         foreach (var left in SafeFiles.Leftovers([slot]))
-            try { SafeFiles.Keep(left, Free(root, "leftover"), Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot))); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"{Path.GetFileName(left)}, left from an earlier change, couldn't be backed up, so nothing was changed. ({e.Message})", e); }
+            SafeFiles.Keep(left, Free(root, "leftover"), inside, Stamps(root).OrderByDescending(Made).Take(10).Select(b => Path.Combine(b, inside)));
     }
 
     /// <summary>The folders of a backup root that hold a finished backup.</summary>
@@ -98,6 +98,7 @@ public static class SlotFiles
     {
         var name = Path.GetFileName(folder);
         if (name.StartsWith("save-", StringComparison.Ordinal)) name = name[5..];
+        else if (name.StartsWith("leftover-", StringComparison.Ordinal)) name = name[9..];
         if (name.Length >= 15 && DateTime.TryParseExact(name[..15], "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
             return (t, int.TryParse(new string(name[15..].TrimStart('-').TakeWhile(char.IsAsciiDigit).Take(9).ToArray()), out var n) ? n : 0);
         try { return (Directory.GetLastWriteTime(folder), 0); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (DateTime.MinValue, 0); }
@@ -132,7 +133,7 @@ public static class SlotFiles
         var made = real + SafeFiles.New;
         try
         {
-            if (Directory.Exists(made)) Directory.Delete(made, true);
+            SafeFiles.Remove(made);
             SafeFiles.Copy(from, made);
             SafeFiles.Swap([(made, real)], () => LastCheck(real, backup, busy));
         }

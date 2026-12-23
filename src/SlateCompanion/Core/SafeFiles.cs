@@ -10,8 +10,8 @@ namespace SlateCompanion;
 public static class SafeFiles
 {
     /// <summary>Beside a folder that is being changed: the new one, the old one, and one that was deleted.</summary>
-    public const string New = ".slate-new", Old = ".slate-old", Gone = ".slate-deleted";
-    static bool Ours(string name) => name.EndsWith(New, StringComparison.Ordinal) || name.EndsWith(Old, StringComparison.Ordinal) || name.EndsWith(Gone, StringComparison.Ordinal);
+    public const string New = ".slate-new", Old = ".slate-old", Gone = ".slate-deleted", Kept = ".slate-done";
+    static bool Ours(string name) => name.EndsWith(New, StringComparison.Ordinal) || name.EndsWith(Old, StringComparison.Ordinal) || name.EndsWith(Gone, StringComparison.Ordinal) || name.EndsWith(Kept, StringComparison.Ordinal);
 
     // ---------------------------------------------------------------- links
 
@@ -204,7 +204,7 @@ public static class SafeFiles
     // ---------------------------------------------------------------- put in place, take away
 
     static bool There(string path) => Directory.Exists(path) || File.Exists(path);
-    static void Move(string from, string to) { if (File.Exists(from)) File.Move(from, to); else Directory.Move(from, to); }
+    static void Move(string from, string to) { if (Stuck?.Invoke(from, to) == true) throw new IOException("(self-test) it can't be moved"); if (File.Exists(from)) File.Move(from, to); else Directory.Move(from, to); }
 
     /// <summary>
     /// Finished new folders (or files) put in place of others. <paramref name="lastCheck"/> runs directly before the first
@@ -236,7 +236,7 @@ public static class SafeFiles
             }
             throw;
         }
-        foreach (var (_, place) in pairs) TryRemove(place + Old);
+        foreach (var (_, place) in pairs) Discard(place + Old);
     }
 
     static void LeadsSomewhere(string path, string name) { if (IsLink(path) && !There(Real(path))) throw new IOException($"{name} is a link to {Real(path)}, which isn't there. Bring that back or remove the link, then try again."); }
@@ -248,25 +248,42 @@ public static class SafeFiles
         [.. folders.SelectMany(f => new[] { Real(f) + Old, Real(f) + Gone }).Distinct().Where(There)];
 
     /// <summary>
-    /// A leftover kept before a change needs its name: copied to <paramref name="inside"/> in the new folder
-    /// <paramref name="top"/> like a backup, compared, and only then removed. It is usually older than the save beside it, but
-    /// it could be the only copy of something.
+    /// A leftover makes room for a change: copied to <paramref name="inside"/> in the new folder <paramref name="top"/> like a
+    /// backup and compared, unless one of <paramref name="backups"/> holds the same, and only then removed. It is usually
+    /// older than the save beside it, but it could be the only copy of something.
     /// </summary>
-    public static void Keep(string leftover, string top, string inside)
+    public static void Keep(string leftover, string top, string inside, IEnumerable<string> backups)
     {
-        var to = Path.Combine(top + SlotFiles.Partial, inside);
-        if (Directory.Exists(leftover)) Copy(leftover, to);
-        else
+        if (!backups.Any(b => SameAs(leftover, b)))
+            try
+            {
+                var to = Path.Combine(top + SlotFiles.Partial, inside);
+                if (Directory.Exists(leftover)) Copy(leftover, to);
+                else
+                {
+                    MakeFolder(Path.GetDirectoryName(to)!);
+                    CopyFile(leftover, to);
+                    if (!SameFile(leftover, to)) throw new IOException($"{Path.GetFileName(leftover)} wasn't copied whole.");
+                }
+                SyncFolder(Path.GetDirectoryName(to)!);
+                Directory.Move(top + SlotFiles.Partial, top);
+                SyncFolder(Path.GetDirectoryName(top)!);
+                Log.Info($"Saves: {Path.GetFileName(leftover)}, left from an earlier change, kept in {top}");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"{Path.GetFileName(leftover)}, left from an earlier change, couldn't be backed up, so nothing was changed. ({e.Message})", e); }
+        string done;
+        try { done = SetDone(leftover); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            MakeFolder(Path.GetDirectoryName(to)!);
-            CopyFile(leftover, to);
-            if (!SameFile(leftover, to)) throw new IOException($"{Path.GetFileName(leftover)} wasn't copied whole.");
+            throw new IOException($"{leftover} is left from an earlier change and in the way. It is backed up, but it can't be moved or deleted. Close the program that uses it, or delete it by hand, then try again. Nothing was changed. ({e.Message})", e);
         }
-        SyncFolder(Path.GetDirectoryName(to)!);
-        Directory.Move(top + SlotFiles.Partial, top);
-        SyncFolder(Path.GetDirectoryName(top)!);
-        Log.Info($"Saves: {Path.GetFileName(leftover)}, left from an earlier change, kept in {top}");
-        Remove(leftover);
+        TryRemove(done);
+    }
+
+    static bool SameAs(string a, string b)
+    {
+        try { return Directory.Exists(a) ? Directory.Exists(b) && Difference(a, b) == null : File.Exists(b) && SameFile(a, b); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>A folder taken away in one step (it is either there whole or gone), then deleted as best it can. A link to it goes too.</summary>
@@ -284,7 +301,7 @@ public static class SafeFiles
             SyncFolder(Path.GetDirectoryName(real)!);
         }
         catch (Exception) { Directory.Move(real + Gone, real); throw; }
-        TryRemove(real + Gone);
+        Discard(real + Gone);
     }
 
     static bool Holds(string dir) => Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
@@ -330,7 +347,48 @@ public static class SafeFiles
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("Saves: couldn't put a cut-off slot back: " + e.Message); }
     }
 
-    static void Remove(string dir) { if (IsLink(dir)) RemoveLink(dir); else if (Directory.Exists(dir)) Directory.Delete(dir, true); else if (File.Exists(dir)) File.Delete(dir); }
+    /// <summary>For the self-test: what can't be moved (from, to) or deleted (from, null).</summary>
+    internal static Func<string, string?, bool>? Stuck;
+
+    /// <summary>
+    /// What a change took out of a save, which its backup holds: renamed first, to a name nothing is ever put back from and no
+    /// change needs, then deleted. What can't be renamed (a program uses it) stays whole, for the next change to deal with.
+    /// </summary>
+    static void Discard(string path)
+    {
+        if (!There(path)) return;
+        try { TryRemove(SetDone(path)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn($"Saves: couldn't remove {path} (it's in the backups): {e.Message}"); }
+    }
+
+    static string SetDone(string path)
+    {
+        var bas = path[..^(path.EndsWith(Old, StringComparison.Ordinal) ? Old : Gone).Length];
+        var done = bas + Kept;
+        for (int n = 2; There(done); n++) done = $"{bas}-{n}{Kept}";
+        Move(path, done);
+        return done;
+    }
+
+    /// <summary>Takes off what keeps the folder's contents from being deleted (Windows: a file's read-only mark; else: a folder's).</summary>
+    static void Unlock(string path)
+    {
+        if (IsLink(path)) return;
+        if (Directory.Exists(path))
+        {
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            foreach (var p in Directory.GetFileSystemEntries(path)) Unlock(p);
+        }
+        if (OperatingSystem.IsWindows() && File.GetAttributes(path) is var a && (a & FileAttributes.ReadOnly) != 0) File.SetAttributes(path, a & ~FileAttributes.ReadOnly);
+    }
+
+    public static void Remove(string dir)
+    {
+        if (!There(dir) && !IsLink(dir)) return;
+        if (Stuck?.Invoke(dir, null) == true) throw new IOException("(self-test) it can't be deleted");
+        if (Ours(dir) || dir.EndsWith(".restoring", StringComparison.Ordinal)) Unlock(dir);  // (never a save itself, or a backup)
+        if (IsLink(dir)) RemoveLink(dir); else if (Directory.Exists(dir)) Directory.Delete(dir, true); else if (File.Exists(dir)) File.Delete(dir);
+    }
 
     public static void TryRemove(string dir)
     {
