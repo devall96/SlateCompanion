@@ -85,7 +85,9 @@ public static class GameText
             if (c == 0) break;
             if (c == 0x0E)  // control tag: group, type, parameter size, parameters
             {
+                int group = le ? d[j] | d[j + 1] << 8 : d[j] << 8 | d[j + 1], type = le ? d[j + 2] | d[j + 3] << 8 : d[j + 2] << 8 | d[j + 3];
                 int ps = le ? d[j + 4] | d[j + 5] << 8 : d[j + 4] << 8 | d[j + 5];
+                if (group == 201 && type == 10) sb.Append(FirstForm(d, j + 6, Math.Min(j + 6 + ps, end), le));
                 j += 6 + ps;
                 continue;
             }
@@ -93,6 +95,18 @@ public static class GameText
             sb.Append((char)c);
         }
         return Paragraphs(sb.ToString());
+    }
+
+    /// <summary>
+    /// A name TOTK's Russian text keeps only inside a tag, in all its cases (each with its length in bytes before it):
+    /// the first is the name as it stands alone. Anything not in that form gives nothing.
+    /// </summary>
+    static string FirstForm(byte[] d, int start, int end, bool le)
+    {
+        if (start + 2 > end) return "";
+        int len = le ? d[start] | d[start + 1] << 8 : d[start] << 8 | d[start + 1];
+        if (len == 0 || len % 2 != 0 || start + 2 + len > end) return "";
+        return (le ? Encoding.Unicode : Encoding.BigEndianUnicode).GetString(d, start + 2, len);
     }
 
     static string Paragraphs(string text)

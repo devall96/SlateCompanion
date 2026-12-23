@@ -87,8 +87,8 @@ public static class LongshotSelfTest
             && UI.LongshotViews.LsMap.VariantName("01", "kakariko-village") == "Later on" && UI.LongshotViews.LsMap.VariantName("State00", "fire-temple") == "As it starts");
     }
 
-    /// <summary>A one-message MSBT in UTF-8 (labels, then texts), as the Remake has them.</summary>
-    internal static byte[] Msbt8(string label, byte[] text)
+    /// <summary>A one-message MSBT (labels, then texts): in UTF-8 as the Remake has them, or UTF-16 as TOTK does.</summary>
+    internal static byte[] Msbt8(string label, byte[] text, bool utf8 = true)
     {
         var lbl = new List<byte>();
         lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(12));
@@ -96,7 +96,7 @@ public static class LongshotSelfTest
         var txt = new List<byte>();
         txt.AddRange(BitConverter.GetBytes(1)); txt.AddRange(BitConverter.GetBytes(8)); txt.AddRange(text); txt.Add(0);
         var d = new List<byte>();
-        d.AddRange("MsgStdBn"u8.ToArray()); d.AddRange(new byte[] { 0xFF, 0xFE, 0, 0, 0, 3, 2, 0 }); d.AddRange(new byte[16]);
+        d.AddRange("MsgStdBn"u8.ToArray()); d.AddRange(new byte[] { 0xFF, 0xFE, 0, 0, (byte)(utf8 ? 0 : 1), 3, 2, 0 }); d.AddRange(new byte[16]);
         void Section(string magic, List<byte> body)
         {
             d.AddRange(System.Text.Encoding.ASCII.GetBytes(magic)); d.AddRange(BitConverter.GetBytes(body.Count)); d.AddRange(new byte[8]);

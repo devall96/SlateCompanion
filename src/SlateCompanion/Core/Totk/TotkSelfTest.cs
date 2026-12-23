@@ -112,6 +112,14 @@ public static class TotkSelfTest
                     catch (Exception e) when (e is IOException or InvalidDataException or KeyNotFoundException) { Check(false, $"{how}: {e.Message}"); }
                 }
             }
+            // a name kept in a tag with all its cases (Russian): "\u000e", group 201, type 10, size, then each form with its size
+            static byte[] Tag(params string[] forms)
+            {
+                var body = forms.SelectMany(x => BitConverter.GetBytes((ushort)(x.Length * 2)).Concat(System.Text.Encoding.Unicode.GetBytes(x))).ToArray();
+                return [0x0E, 0, 201, 0, 10, 0, .. BitConverter.GetBytes((ushort)body.Length), .. body, 0, 0];
+            }
+            Check(GameText.Read(Longshot.LongshotSelfTest.Msbt8("Name", Tag("Лес", "Леса", "Лесу"), false)).GetValueOrDefault("Name") == "Лес", "a name kept with all its cases reads as the first");
+            Check(GameText.Read(Longshot.LongshotSelfTest.Msbt8("Name", [0x0E, 0, 201, 0, 10, 0, 2, 0, 0xFF, 0x7F, (byte)'A', 0, 0, 0], false)).GetValueOrDefault("Name") == "A", "a tag that isn't one is skipped as before");
             Check(TotkFiles.Newest(["C.Product.99.x", "C.Product.140.x", "C.Product.110.x"]) == "C.Product.140.x" && TotkFiles.Newest(["b.x", "a.x"]) == "a.x" && TotkFiles.Newest([]) == null, "the newest is by number, not by spelling");
         }
         finally { try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
