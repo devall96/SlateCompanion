@@ -63,7 +63,7 @@ public static class TotkProbe
             else if (what.StartsWith("msbt:"))
             {
                 var parts = what[5..].Split(':');  // lang:file
-                var sarc = GameAssets.Sarc(f.Read($"Mals/{parts[0]}.Product.142.sarc.zs"));
+                var sarc = GameAssets.Sarc(f.Read(f.Versioned("Mals/" + parts[0], ".sarc.zs")));
                 var text = GameText.Read(sarc[parts[1]]);
                 File.WriteAllLines(Path.Combine(outDir, Path.GetFileName(parts[1]) + ".txt"), text.OrderBy(k => k.Key).Select(kv => kv.Key + "\t" + kv.Value.Replace("\n", "\\n")));
                 Console.WriteLine($"{parts[1]}: {text.Count} labels");

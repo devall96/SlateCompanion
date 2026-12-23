@@ -88,7 +88,7 @@ public static class LongshotSelfTest
     }
 
     /// <summary>A one-message MSBT in UTF-8 (labels, then texts), as the Remake has them.</summary>
-    static byte[] Msbt8(string label, byte[] text)
+    internal static byte[] Msbt8(string label, byte[] text)
     {
         var lbl = new List<byte>();
         lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(1)); lbl.AddRange(BitConverter.GetBytes(12));

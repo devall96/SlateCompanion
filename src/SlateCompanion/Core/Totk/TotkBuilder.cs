@@ -135,7 +135,7 @@ public sealed class TotkBuilder
     /// </summary>
     public static int MapIcons(TotkFiles f, string dir)
     {
-        var blarc = f.List("UI/LayoutArchive/").FirstOrDefault(n => Path.GetFileName(n).StartsWith("Common.", StringComparison.Ordinal) && n.EndsWith(".blarc.zs", StringComparison.Ordinal));
+        var blarc = TotkFiles.Newest(f.List("UI/LayoutArchive/").Where(n => Path.GetFileName(n).StartsWith("Common.", StringComparison.Ordinal) && n.EndsWith(".blarc.zs", StringComparison.Ordinal)));
         if (blarc == null) return 0;
         var layout = GameAssets.Sarc(f.Read(blarc));
         if (!layout.TryGetValue("timg/__Combined.bntx", out var bntx)) return 0;
@@ -196,13 +196,13 @@ public sealed class TotkBuilder
         mals.TryGetValue(file, out var b) ? GameText.Read(b) : [];
 
     static List<Dictionary<string, object?>> Table(TotkFiles f, string name) =>
-        Byml.List(Byml.Parse(f.Read($"RSDB/{name}.Product.143.rstbl.byml.zs"))).Select(Byml.Dict).OfType<Dictionary<string, object?>>().ToList();
+        Byml.List(Byml.Parse(f.Read(f.Versioned("RSDB/" + name, ".rstbl.byml.zs")))).Select(Byml.Dict).OfType<Dictionary<string, object?>>().ToList();
 
     static string Clean(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
 
     public static TotkData BuildData(TotkFiles f, string lang)
     {
-        var mals = GameAssets.Sarc(f.Read($"Mals/{lang}.Product.142.sarc.zs"));
+        var mals = GameAssets.Sarc(f.Read(f.Versioned("Mals/" + lang, ".sarc.zs")));
         var pouchText = Msbt(mals, "ActorMsg/PouchContent.msbt");
         var bookText = Msbt(mals, "ActorMsg/PictureBook.msbt");
         var locText = Msbt(mals, "LocationMsg/Location.msbt");
@@ -261,7 +261,7 @@ public sealed class TotkBuilder
         }
 
         // quests: names and texts from ChallengeMsg/Info_<id>, states from the game data list
-        var gdl = Byml.Dict(Byml.Dict(Byml.Parse(f.Read("GameData/GameDataList.Product.140.byml.zs")))?.GetValueOrDefault("Data")) ?? [];
+        var gdl = Byml.Dict(Byml.Dict(Byml.Parse(f.Read(f.Versioned("GameData/GameDataList", ".byml.zs"))))?.GetValueOrDefault("Data")) ?? [];
         var boolExp = new Dictionary<uint, List<object?>>();
         foreach (var e in Byml.List(gdl.GetValueOrDefault("BoolExp"))) boolExp[(uint)Byml.Int(Byml.Get(e, "Hash"))] = Byml.List(Byml.Get(e, "Values"));
         var enums = new Dictionary<uint, string[]>();

@@ -108,7 +108,7 @@ public static class TotkCooking
         var life = Byml.List(sys.GetValueOrDefault("EffectList")).FirstOrDefault(e => Byml.Str(e, "Name") == "LifeRecover");
 
         // tags: a bit per actor and tag
-        var tags = Byml.Dict(Byml.Parse(f.Read("RSDB/Tag.Product.143.rstbl.byml.zs"))) ?? [];
+        var tags = Byml.Dict(Byml.Parse(f.Read(f.Versioned("RSDB/Tag", ".rstbl.byml.zs")))) ?? [];
         var tagList = Byml.List(tags.GetValueOrDefault("TagList")).Select(t => t as string ?? "").ToList();
         var paths = Byml.List(tags.GetValueOrDefault("PathList")).Select(p => p as string ?? "").ToList();
         var bits = tags.GetValueOrDefault("BitTable") as byte[] ?? [];
@@ -128,7 +128,7 @@ public static class TotkCooking
 
         // ingredients: whatever has a cooking tag and is something the pouch holds
         var ingredients = new List<Ingredient>();
-        foreach (var row in Byml.List(Byml.Parse(f.Read("RSDB/PouchActorInfo.Product.143.rstbl.byml.zs"))).Select(Byml.Dict).OfType<Dictionary<string, object?>>())
+        foreach (var row in Byml.List(Byml.Parse(f.Read(f.Versioned("RSDB/PouchActorInfo", ".rstbl.byml.zs")))).Select(Byml.Dict).OfType<Dictionary<string, object?>>())
         {
             var id = row.GetValueOrDefault("__RowId") as string ?? "";
             if (!tagsOf.TryGetValue(id, out var t) || row.GetValueOrDefault("PouchCategory") as string != "Material") continue;

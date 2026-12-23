@@ -70,9 +70,99 @@ public static class TotkSelfTest
         Textures();
         Looks();
         BackupRestore();
+        GameVersions();
         if (args.Length > 1) RealData(args[1], args.Length > 2 ? args[2] : null);
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// The game's files under each update's own numbers (made-up files, nothing of the game): 1.1.0's, 1.2.1's and 1.4.3's,
+    /// and a set with older ones left beside them (broken on purpose, so reading one fails), as the recomp keeps them
+    /// (romfs.bin and index.json) and as an extracted folder. The tables are empty: what is checked is which file is read.
+    /// </summary>
+    static void GameVersions()
+    {
+        var work = Path.Combine(Path.GetTempPath(), "slate-totk-versions-" + Environment.ProcessId);
+        try
+        {
+            foreach (var (what, rsdb, mals, gdl, older) in new[] { ("1.1.0-like", 110, 110, 110, false), ("1.2.1-like", 121, 121, 110, false), ("1.4.3-like", 143, 142, 140, false), ("several numbers", 121, 121, 110, true) })
+            {
+                var files = MadeUpGame(rsdb, mals, gdl, "Place of " + what);
+                if (older) foreach (var (k, _) in files.Where(f => f.Key.Contains(".Product.")).ToList())
+                    foreach (var n in new[] { "99", "100" }) files[System.Text.RegularExpressions.Regex.Replace(k, @"\.Product\.\d+", ".Product." + n)] = "an older file"u8.ToArray();
+                foreach (var packed in new[] { true, false })
+                {
+                    var dir = Path.Combine(work, $"{what}-{packed}");
+                    WriteGame(dir, files, packed);
+                    var how = $"{what}, {(packed ? "romfs.bin" : "extracted folder")}";
+                    using var f = TotkFiles.Open(dir);
+                    if (f == null) { Check(false, how + ": opened"); continue; }
+                    try
+                    {
+                        Check(f.Versioned("Mals/USen", ".sarc.zs") == $"Mals/USen.Product.{mals}.sarc.zs" && f.Versioned("RSDB/Tag", ".rstbl.byml.zs") == $"RSDB/Tag.Product.{rsdb}.rstbl.byml.zs"
+                            && f.Versioned("GameData/GameDataList", ".byml.zs") == $"GameData/GameDataList.Product.{gdl}.byml.zs", how + ": the newest of each file");
+                        var d = TotkBuilder.BuildData(f, "USen");
+                        Check(d.Locations.GetValueOrDefault("Place") == "Place of " + what, how + ": names and tables read");
+                        Check(TotkCooking.Load(Path.Combine(work, "out-" + how), dir, d) != null, how + ": cooking tables read");
+                        string? missing = null;
+                        try { TotkBuilder.BuildData(f, "JPja"); } catch (FileNotFoundException e) { missing = e.Message; }
+                        Check(missing?.Contains("Mals/JPja") == true, how + ": a language that isn't there is named");
+                    }
+                    catch (Exception e) when (e is IOException or InvalidDataException or KeyNotFoundException) { Check(false, $"{how}: {e.Message}"); }
+                }
+            }
+            Check(TotkFiles.Newest(["C.Product.99.x", "C.Product.140.x", "C.Product.110.x"]) == "C.Product.140.x" && TotkFiles.Newest(["b.x", "a.x"]) == "a.x" && TotkFiles.Newest([]) == null, "the newest is by number, not by spelling");
+        }
+        finally { try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    }
+
+    static Dictionary<string, byte[]> MadeUpGame(int rsdb, int mals, int gdl, string place)
+    {
+        byte[] Byml(byte node) => [(byte)'Y', (byte)'B', 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, node, 0, 0, 0];   // an empty list (C0) or dictionary (C1)
+        using var c = new ZstdSharp.Compressor();
+        byte[] Zs(byte[] b) => c.Wrap(b).ToArray();
+        var r = new Dictionary<string, byte[]>
+        {
+            ["Pack/ZsDic.pack.zs"] = Zs(OneFileSarc("zs.zsdic", [])),
+            [$"Mals/USen.Product.{mals}.sarc.zs"] = Zs(OneFileSarc("LocationMsg/Location.msbt", Longshot.LongshotSelfTest.Msbt8("Place", System.Text.Encoding.UTF8.GetBytes(place)))),
+            [$"GameData/GameDataList.Product.{gdl}.byml.zs"] = Zs(Byml(0xC1)),
+            [$"RSDB/Tag.Product.{rsdb}.rstbl.byml.zs"] = Zs(Byml(0xC1)),
+            ["Cooking/CookingTable.game__cooking__Table.bgyml"] = Byml(0xC1),
+        };
+        foreach (var t in new[] { "Challenge", "PouchActorInfo", "EnhancementMaterialInfo" }) r[$"RSDB/{t}.Product.{rsdb}.rstbl.byml.zs"] = Zs(Byml(0xC0));
+        return r;
+    }
+
+    /// <summary>A SARC archive of one file.</summary>
+    static byte[] OneFileSarc(string name, byte[] body)
+    {
+        var n = System.Text.Encoding.UTF8.GetBytes(name + "\0");
+        int start = 0x14 + 0x0C + 0x10 + 8 + (n.Length + 7) / 8 * 8;
+        var d = new byte[start + body.Length];
+        "SARC"u8.CopyTo(d); d[4] = 0x14; d[6] = 0xFF; d[7] = 0xFE;
+        BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(8), d.Length); BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(0x0C), start);
+        "SFAT"u8.CopyTo(d.AsSpan(0x14)); d[0x18] = 0x0C; d[0x1A] = 1; d[0x1C] = 0x65;
+        d[0x27] = 1;                                                               // (it has a name, the first one)
+        BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(0x2C), body.Length);
+        "SFNT"u8.CopyTo(d.AsSpan(0x30)); d[0x34] = 8;
+        n.CopyTo(d, 0x38); body.CopyTo(d, start);
+        return d;
+    }
+
+    static void WriteGame(string dir, Dictionary<string, byte[]> files, bool packed)
+    {
+        Directory.CreateDirectory(dir);
+        if (!packed)
+        {
+            foreach (var (k, v) in files) { var p = Path.Combine(dir, k); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, v); }
+            return;
+        }
+        long at = 0;
+        var list = new List<object>();
+        using var bin = File.Create(Path.Combine(dir, "romfs.bin"));
+        foreach (var (k, v) in files) { list.Add(new { path = k, offset = at, size = v.Length }); bin.Write(v); at += v.Length; }
+        File.WriteAllText(Path.Combine(dir, "index.json"), System.Text.Json.JsonSerializer.Serialize(new { files = list }));
     }
 
     static void Hashing()

@@ -115,6 +115,23 @@ public sealed class TotkFiles : IDisposable
             .Where(k => k.StartsWith(prefix, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The path of a file the game names by the update that last changed it, "&lt;name&gt;.Product.&lt;number&gt;&lt;ending&gt;":
+    /// each update has its own numbers (Mals/USen is Product.142 in 1.4.3 and Product.121 in 1.2.1). When there are several,
+    /// the highest number, the newest, is taken. Null when there is none.
+    /// </summary>
+    public string? FindVersioned(string name, string ending) => Newest(List(name + ".Product.").Where(p => p.EndsWith(ending, StringComparison.Ordinal) && ProductNumber(p[name.Length..^ending.Length]) >= 0));
+
+    /// <summary>The path <see cref="FindVersioned"/> finds; a missing file is an error that names it.</summary>
+    public string Versioned(string name, string ending) => FindVersioned(name, ending) ?? throw new FileNotFoundException($"Not in the game files: {name}.Product.*{ending}");
+
+    /// <summary>Of files that differ in their Product number, the one with the highest (the same one whatever the order they're listed in).</summary>
+    public static string? Newest(IEnumerable<string> paths) =>
+        paths.OrderByDescending(p => System.Text.RegularExpressions.Regex.Match(p, @"\.Product\.\d+") is { Success: true } m ? ProductNumber(m.Value) : -1).ThenBy(p => p, StringComparer.Ordinal).FirstOrDefault();
+
+    /// <summary>The number of ".Product.142" (-1: anything else).</summary>
+    static int ProductNumber(string s) => s.StartsWith(".Product.", StringComparison.Ordinal) && int.TryParse(s[".Product.".Length..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1;
+
     public byte[] Raw(string p)
     {
         if (index == null) return File.ReadAllBytes(Path.Combine(root, p));
