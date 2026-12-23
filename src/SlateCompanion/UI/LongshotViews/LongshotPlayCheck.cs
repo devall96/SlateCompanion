@@ -174,7 +174,9 @@ public static class LongshotPlayCheck
             App.Main.Activate();
             for (int i = 0; i < 20 && App.Main.Paused; i++) await Task.Delay(100);
             await Task.Delay(500);
-            k.Report("saves: also after the window was minimized", slept && !App.Main.Paused && To("to")?.SelectedItem as string == "to Slot 4");
+            // (a display without a window manager can't minimize, or not bring back)
+            if (slept && !App.Main.Paused) k.Report("saves: also after the window was minimized", To("to")?.SelectedItem as string == "to Slot 4");
+            else Console.WriteLine($"play-check: NOT CHECKED: minimizing (paused {slept}, back {!App.Main.Paused}, active {App.Main.IsActive}, {To("to")?.SelectedItem})");
             Click(App.Main, "Copy");
             await Task.Delay(700);
             k.Report("saves: and Copy goes there, and nowhere else", Text(a, "slot_03") == "first" && Text(a, "slot_01") == "(none)" && Text(a) == "first" && To("to")?.SelectedItem as string == "to Slot 4");

@@ -40,7 +40,7 @@ public sealed class LongList : StackPanel
         rest = items.GetEnumerator();
         read.Clear();
         Fill();
-        Look();
+        Dispatcher.UIThread.Post(Look, DispatcherPriority.Background);  // (once it's laid out)
     }
 
     bool Read(int n)
