@@ -33,7 +33,7 @@ public sealed class SavesView : ViewBase
 
     protected override void OnShown(object? arg) { App.Progress.Changed += Saved; Refresh(); }
     public override void OnHidden() => App.Progress.Changed -= Saved;
-    protected override void OnLeft() => rows.Clear();
+    protected override void OnLeft() { if (App.Main.WindowState != WindowState.Minimized) rows.Clear(); }
     void Saved() { if (!busy) DrawSlots(); }  // (the game saved: the new dates)
 
     string NameOf(SwInstall i) => App.Progress.Settings.InstallNames.GetValueOrDefault(i.Exe) ?? i.Label;

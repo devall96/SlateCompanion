@@ -647,7 +647,7 @@ public sealed class LsSaves : ViewBase
         App.Main.Activated -= OnPoll; App.Main.Activated += OnPoll;
     }
     public override void OnHidden() { App.Longshot.Changed -= Redraw; poll?.Stop(); App.Main.Activated -= OnPoll; }
-    protected override void OnLeft() { chosen.Clear(); rows.Clear(); }  // (not when the window is only minimized)
+    protected override void OnLeft() { if (App.Main.WindowState != WindowState.Minimized) { chosen.Clear(); rows.Clear(); } }
 
     // Longshot started or closed: nothing else tells this screen, and its buttons are locked while the game runs
     DispatcherTimer? poll;

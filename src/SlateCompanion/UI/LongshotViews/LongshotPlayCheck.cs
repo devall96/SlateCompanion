@@ -167,6 +167,14 @@ public static class LongshotPlayCheck
             }
             k.Report("saves: free again within seconds when it closes, on the open screen", await Until(true));
             k.Report("saves: Slot 4 is still chosen", To("to")?.SelectedItem as string == "to Slot 4");
+            App.Main.WindowState = WindowState.Minimized;
+            for (int i = 0; i < 20 && !App.Main.Paused; i++) await Task.Delay(100);
+            bool slept = App.Main.Paused;
+            App.Main.WindowState = WindowState.Normal;
+            App.Main.Activate();
+            for (int i = 0; i < 20 && App.Main.Paused; i++) await Task.Delay(100);
+            await Task.Delay(500);
+            k.Report("saves: also after the window was minimized", slept && !App.Main.Paused && To("to")?.SelectedItem as string == "to Slot 4");
             Click(App.Main, "Copy");
             await Task.Delay(700);
             k.Report("saves: and Copy goes there, and nowhere else", Text(a, "slot_03") == "first" && Text(a, "slot_01") == "(none)" && Text(a) == "first" && To("to")?.SelectedItem as string == "to Slot 4");

@@ -27,13 +27,30 @@ public static class LongListCheck
     {
         const int Many = 300;
         var made = new List<string>();
-        for (int i = 0; i < Many; i++) made.Add(new DateTime(2018, 1, 1).AddHours(i).ToString("yyyyMMdd-HHmmss"));
-        foreach (var stamp in made) make(stamp);
+        void Make(DateTime when) { made.Add(when.ToString("yyyyMMdd-HHmmss")); make(made[^1]); }
         try
         {
             var win = App.Main;
             LongList? Rows() => win.GetVisualDescendants().OfType<LongList>().FirstOrDefault(l => l.IsEffectivelyVisible);
             async Task Settle() { for (int i = 0, n = -1; i < 100 && n != Rows()?.Children.Count; i++) { n = Rows()?.Children.Count ?? 0; await Task.Delay(100); } }
+            if (Look.Game != "botw")  // (its redraw is for the slots only)
+            {
+                // exactly as many as are drawn first, and then one more
+                win.Go("saves");
+                await Settle();
+                for (int i = Rows()?.Children.Count ?? 0; i < LongList.Step; i++) Make(new DateTime(2019, 1, 1).AddHours(i));
+                await redraw();
+                await Settle();
+                bool full = Rows()?.Children.Count == LongList.Step && !Rows()!.More;
+                if (Rows()?.FindAncestorOfType<ScrollViewer>() is { } page) page.Offset = new Vector(0, page.Extent.Height);
+                await Settle();
+                Make(new DateTime(2020, 1, 1));
+                await redraw();
+                await Settle();
+                report($"{LongList.Step} backups and one more: all {LongList.Step + 1} are there", full && Rows()?.Children.Count == LongList.Step + 1);
+            }
+
+            for (int i = 0; i < Many; i++) Make(new DateTime(2018, 1, 1).AddHours(i));
             win.Go("home");
             await Task.Delay(500);
             var watch = Stopwatch.StartNew();

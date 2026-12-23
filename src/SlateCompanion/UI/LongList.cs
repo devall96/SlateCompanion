@@ -40,6 +40,7 @@ public sealed class LongList : StackPanel
         rest = items.GetEnumerator();
         read.Clear();
         Fill();
+        Look();
     }
 
     bool Read(int n)

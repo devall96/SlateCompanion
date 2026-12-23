@@ -515,7 +515,7 @@ public sealed class TkSaves : ViewBase
     protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = Ui.Stack(16, body, backups) } };
     protected override void OnShown(object? arg) { App.Totk.Changed += Draw; Draw(); }
     public override void OnHidden() => App.Totk.Changed -= Draw;
-    protected override void OnLeft() => rows.Clear();
+    protected override void OnLeft() { if (App.Main.WindowState != WindowState.Minimized) rows.Clear(); }
 
     void Draw()
     {
