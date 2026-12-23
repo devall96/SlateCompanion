@@ -25,3 +25,4 @@ icons back (`Core/Totk/TotkBuilder.cs`, `UI/TotkViews/TkMap.cs`, `UI/Views/MapSc
 With every release, update in the same push: the version in the csproj, docs/release-notes-<version>.md, the top
 banner in README.md, the callouts in docs/index.html (the GitHub Pages site), and any line naming the game versions
 it works with. Search README.md and docs/index.html for the old version number before tagging.
+Run `scripts/check.sh` on the exact commit first: it runs every automatic check and lists what it can't check.
