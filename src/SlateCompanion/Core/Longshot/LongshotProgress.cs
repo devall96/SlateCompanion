@@ -71,7 +71,9 @@ public sealed class LongshotProgress : IChecks, IDisposable
         Settings = Read<LongshotSettings>("settings") ?? new LongshotSettings();
         Manual = new HashSet<string>(Read<List<string>>("checks") ?? []);
         // 1.2.1 and older kept one pick for every install: it stays with the install it was made for
-        if (Settings.Profile is { Length: > 0 } picked) SaveSettings(x => { x.PickedProfiles[x.InstallFolder ?? ""] = picked; x.Profile = null; });
+        if (Settings.Profile is { Length: > 0 } picked)
+            try { SaveSettings(x => { x.PickedProfiles[x.InstallFolder ?? ""] = picked; x.Profile = null; }); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("longshot/settings.json couldn't be written: " + e.Message); }  // (in use as it is; written with the next change)
         Names = new LongshotNames(Path.Combine(folder, "names"));
         GameMaps = new LongshotGameMaps(folder);
         watcher.Changed += () => _ = RefreshAsync();
@@ -97,7 +99,13 @@ public sealed class LongshotProgress : IChecks, IDisposable
 
     public void SaveSettings(Action<LongshotSettings> change)
     {
-        lock (gate) { change(Settings); Write("settings", Settings); }
+        lock (gate)
+        {
+            change(Settings);
+            // (a profile picked while no copy of Longshot was chosen goes with the one chosen next)
+            if (Settings.InstallFolder is { Length: > 0 } install && Settings.PickedProfiles.Remove("", out var early)) Settings.PickedProfiles.TryAdd(install, early);
+            Write("settings", Settings);
+        }
     }
 
     public bool IsDone(string key) => Manual.Contains(key);
@@ -124,7 +132,16 @@ public sealed class LongshotProgress : IChecks, IDisposable
     public string? Install => LongshotInstall.IsInstall(Settings.InstallFolder) ? Path.GetFullPath(Settings.InstallFolder!) : null;
 
     /// <summary>The profile the install's own launcher plays with: what Play uses unless the player picked another.</summary>
-    public string AutomaticProfile => LongshotInstall.LauncherProfile(Install);
+    public string AutomaticProfile => KnownAutomatic ?? LongshotInstall.OldProfile();
+
+    /// <summary>The same, or null when it can't be told.</summary>
+    public string? KnownAutomatic => LongshotInstall.LauncherProfile(Install);
+
+    /// <summary>
+    /// Which profile the game is played with can't be told: the install doesn't say it in a way known here, and the player
+    /// picked none. Nothing is started or changed until they do.
+    /// </summary>
+    public bool ProfileUnknown => PickedProfile == null && KnownAutomatic == null;
 
     /// <summary>The profile the player picked by hand for this install, or null (automatic).</summary>
     public string? PickedProfile
@@ -155,6 +172,7 @@ public sealed class LongshotProgress : IChecks, IDisposable
         var r = new List<string>();
         void Add(string? d) { if (d != null && LongshotInstall.IsProfile(d) && !r.Any(x => LongshotInstall.SamePath(x, d))) r.Add(Path.GetFullPath(d)); }
         Add(PickedProfile);
+        if (Install is { } dir && LongshotInstall.LauncherProfile(dir) == null) Add(Path.Combine(dir, "profile"));
         Add(AutomaticProfile);
         if (Install is { } i && !LongshotInstall.FromRecompLauncher(i) && LongshotLauncher.Of(i) is { } launcher)
             foreach (var d in LongshotLauncher.Profiles(launcher)) Add(d);
@@ -174,7 +192,8 @@ public sealed class LongshotProgress : IChecks, IDisposable
         var install = Install;
         foreach (var d in (string[])[Profile, AutomaticProfile, .. install != null && LongshotInstall.FromRecompLauncher(install) ? LongshotInstall.OldProfiles() : []])
         {
-            if (r.Any(x => LongshotInstall.SamePath(x.Profile, d))) continue;
+            // (one saves folder that two profiles share through a link is one place)
+            if (r.Any(x => LongshotInstall.SamePath(x.Profile, d) || LongshotInstall.SamePath(LongshotInstall.SaveRoot(x.Profile, install), LongshotInstall.SaveRoot(d, install)))) continue;
             var slots = LongshotSaves.Accounts(LongshotInstall.SaveRoot(d, install)).SelectMany(LongshotSaves.Slots).ToList();
             if (slots.Count > 0) r.Add((d, slots.Max(s => s.Modified), slots.Count));
         }
@@ -182,10 +201,17 @@ public sealed class LongshotProgress : IChecks, IDisposable
     }
 
     /// <summary>Why the saves shown must not be changed now: Longshot is using the profile they are in. Null: they can be.</summary>
-    public string? Busy() => LongshotLocks.Busy(LongshotLocks.OwnerOf(SaveRoot)) ?? LongshotLocks.Busy(Profile);
+    public string? Busy() => ProfileUnknown ? "Choose the profile you play with first." : LongshotSaves.Busy(SaveRoot, Sharing(SaveRoot));
+
+    /// <summary>The profile in use, and every other one known whose saves are the same folder (through a link): a game playing any of them writes there.</summary>
+    public List<string> Sharing(string saves) =>
+        [Profile, .. Profiles().Where(d => !LongshotInstall.SamePath(d, Profile) && (SafeFiles.Within(saves, LongshotInstall.SaveRoot(d, Install)) || SafeFiles.Within(LongshotInstall.SaveRoot(d, Install), saves)))];
 
     public string SaveRoot => LongshotInstall.SaveRoot(Profile, Install);
-    public List<string> Accounts() => LongshotSaves.Accounts(SaveRoot);
+    public List<string> Accounts() => ProfileUnknown ? [] : LongshotSaves.Accounts(SaveRoot);
+
+    /// <summary>The save folder shown: the one chosen in <paramref name="accounts"/>, or the first.</summary>
+    public string? Chosen(List<string> accounts) => accounts.FirstOrDefault(x => Path.GetFileName(x) == Settings.SelectedAccount) ?? accounts.FirstOrDefault();
 
     public bool Ready => Install != null;
 
@@ -193,8 +219,8 @@ public sealed class LongshotProgress : IChecks, IDisposable
     {
         var (account, slots) = await Task.Run(() =>
         {
-            var accounts = Accounts();
-            var a = accounts.FirstOrDefault(x => Path.GetFileName(x) == Settings.SelectedAccount) ?? accounts.FirstOrDefault();
+            var a = Chosen(Accounts());
+            SafeFiles.PutBackAll(a, Busy);
             return (a, a == null ? [] : LongshotSaves.Slots(a));
         });
         Dispatcher.UIThread.Post(() =>

@@ -23,7 +23,7 @@ public static class SaveSelfTest
     {
         var work = Path.Combine(Path.GetTempPath(), "slate-saves-selftest-" + Environment.ProcessId);
         string? disk = args.Length > 1 ? Path.Combine(Path.GetFullPath(args[1]), "slate-saves-selftest") : null;
-        if (Process.GetProcessesByName("savagewind").Length + Process.GetProcessesByName("totk").Length > 0)
+        if (Launcher.GameRunning() || TotkProgress.GameRunning())
         {
             Console.WriteLine("Savage Wind or the TOTK PC recomp is running, so changing a save is refused, as it should be: close it, then run this again.");
             return 1;
@@ -39,11 +39,15 @@ public static class SaveSelfTest
                     Change One(string at) => make(Fresh(at))[n];
                     Works(game, One(work));
                     Running(game, process, One(work), work);
+                    // (the Windows program under Wine or Proton keeps its name)
+                    if (OperatingSystem.IsLinux() && process != "longshot") Running(game, process + ".exe", One(work), work);
+                    foreach (var part in game switch { "BotW" => new[] { "save_0", "." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
                     CannotWrite(game, One(work));
                     if (disk != null) DiskFull(game, () => One(disk), disk);
                 }
             }
             Folders(Fresh(work));
+            Careful(Fresh(work));
         }
         catch (Exception e) { fail++; Console.WriteLine("FAIL " + e); }
         finally { foreach (var d in new[] { work, disk }) if (d != null) Remove(d); }
@@ -72,7 +76,36 @@ public static class SaveSelfTest
         bool refused = false;
         using (Stand(process, work, c.Watched))
             try { (c.DoWhileRunning ?? c.Do)(); } catch (Exception e) when (e is IOException or SaveManager.SaveException) { refused = true; }
-        Check(refused && Same(before, Tree(c.Watched)) && Count(c.Backups) == backups, $"{game} {c.Name}: refused while the game runs, nothing written");
+        Check(refused && Same(before, Tree(c.Watched)) && Count(c.Backups) == backups, $"{game} {c.Name}: refused while the game runs{(process.EndsWith(".exe") ? $" (as {process}, under Wine)" : "")}, nothing written");
+    }
+
+    /// <summary>The same change when the folder it's made in (or one above) is a link to another place: whole backup, changed there, and the link stays.</summary>
+    static void Linked(string game, Func<string, List<Change>> make, int n, string work, string part)
+    {
+        var c = make(Fresh(work))[n];
+        var what = $"{game} {c.Name}, {(part == "save_0" ? "save_0" : part == "." ? game == "BotW" ? "the save folder" : "the slot" : "the folder above")} a link";
+        var link = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(c.Watched, part)));
+        var real = Path.Combine(work, "other disk", "the real one");
+        var before = Tree(c.Watched);
+        Directory.CreateDirectory(Path.GetDirectoryName(real)!);
+        Directory.Move(link, real);
+        Link(link, real);
+        c.Do();
+        var made = Newest(c.Backups);
+        Check(made != null && Same(before, Tree(c.BackedUp(made))), $"{what}: a complete backup");
+        bool gone = c.Name == "delete a slot" && part == ".";
+        Check(gone && game != "BotW" ? !Directory.Exists(real) && !Directory.Exists(link) : SafeFiles.IsLink(link) && !Same(before, Tree(c.Watched)), $"{what}: done where the link leads{(gone && game != "BotW" ? "" : ", and the link stays")}");
+        if (made == null) return;
+        c.PutBack(made);
+        Check(Same(before, Tree(c.Watched)), $"{what}: the backup restores it exactly");
+    }
+
+    /// <summary>A link to a folder; on Windows a junction, which needs no special rights.</summary>
+    static void Link(string at, string to)
+    {
+        if (!OperatingSystem.IsWindows()) { Directory.CreateSymbolicLink(at, to); return; }
+        using var p = Process.Start(new ProcessStartInfo("cmd", $"/c mklink /J \"{at}\" \"{to}\"") { RedirectStandardOutput = true })!;
+        p.WaitForExit();
     }
 
     static void CannotWrite(string game, Change c)
@@ -153,9 +186,9 @@ public static class SaveSelfTest
         Change C(string name, string slot, Action a, Action running) => new(name, slot, root, a, running, b => Path.Combine(b, "0123456789abcdef", Path.GetFileName(slot)), b => TotkGame.Restore(root, Path.Combine(b, "0123456789abcdef", Path.GetFileName(slot)), slot));
         return
         [
-            C("restore a backup or import a slot", two, () => TotkGame.Restore(root, import, two), () => TotkGame.Restore(import, two)),
-            C("copy to another slot", two, () => TotkGame.Restore(root, one, two), () => TotkGame.CopyInto(one, account, "slot_01")),
-            C("delete a slot", two, () => TotkGame.Delete(root, two), () => TotkGame.Delete(two)),
+            C("restore a backup or import a slot", two, () => TotkGame.Restore(root, import, two), () => TotkGame.Restore(root, import, two, () => TotkGame.Busy(two))),
+            C("copy to another slot", two, () => TotkGame.Restore(root, one, two), () => TotkGame.Restore(root, one, two, () => TotkGame.Busy(two))),
+            C("delete a slot", two, () => TotkGame.Delete(root, two), () => TotkGame.Delete(root, two, () => TotkGame.Busy(two))),
         ];
     }
 
@@ -177,11 +210,11 @@ public static class SaveSelfTest
         var root = Path.Combine(at, "backups");
         // (the profile said to be in use is another one: the save's own must be the one looked at)
         var elsewhere = Path.Combine(at, "another profile");
-        Change C(string name, Action a) => new(name, two, root, a, null, b => Path.Combine(b, Path.GetFileName(account), "slot_01"), b => LongshotSaves.Restore(root, profile, Path.Combine(b, Path.GetFileName(account), "slot_01"), two));
+        Change C(string name, Action a) => new(name, two, root, a, null, b => Path.Combine(b, Path.GetFileName(account), "slot_01"), b => LongshotSaves.Restore(root, Path.Combine(b, Path.GetFileName(account), "slot_01"), two, profile));
         return
         [
-            C("restore a backup", () => LongshotSaves.Restore(root, elsewhere, kept, two)),
-            C("copy to another slot", () => LongshotSaves.Copy(root, elsewhere, one, account, "slot_01")),
+            C("restore a backup", () => LongshotSaves.Restore(root, kept, two, elsewhere)),
+            C("copy to another slot", () => LongshotSaves.Copy(root, one, account, "slot_01", elsewhere)),
         ];
     }
 
@@ -210,9 +243,16 @@ public static class SaveSelfTest
         File.WriteAllText(Path.Combine(totk, "other profile", "save-tx", "work", "x"), "");
         Check(TotkProgress.Writing(slot), "TOTK: a save being written in that profile is seen");
 
+        File.WriteAllText(Path.Combine(sw, "savagewind.ini"), $"save_dir = {sw}\nsave_dir = {own}\n");
+        Check(SaveManager.DefaultSaveDir(sw) == own, "BotW: save_dir there twice: the last one, as Savage Wind reads it");
+        Environment.SetEnvironmentVariable("SAVAGEWIND_SAVE_DIR", Path.Combine(at, "override"));
+        Check(SaveManager.Targets(install) is [{ InUse: true } over, { InUse: false }] && over.SaveDir == Path.Combine(at, "override"), "BotW: SAVAGEWIND_SAVE_DIR is the folder in use when it's set");
+        Environment.SetEnvironmentVariable("SAVAGEWIND_SAVE_DIR", null);
+
         // a change cut off half way (a crash, a power cut) left the slot beside its place
         var cut = Path.Combine(at, "cut", "0123", "slot_00");
         Directory.CreateDirectory(cut + ".old");
+        Directory.CreateDirectory(cut + ".restoring");
         File.WriteAllText(Path.Combine(cut + ".old", "progress.sav"), "the player's");
         var from = Path.Combine(at, "from");
         Directory.CreateDirectory(from);
@@ -222,6 +262,154 @@ public static class SaveSelfTest
             "a slot left aside by a crash is backed up, not deleted");
         var twice = new[] { 1, 2, 3 }.Select(_ => SlotFiles.Backup(Path.Combine(at, "same second"), cut, "manual")).ToList();
         Check(twice.Distinct().Count() == 3 && SlotFiles.Why("20260102-030405-2-before-restore") == "before restore", "backups made in the same second don't write over each other");
+    }
+
+    /// <summary>What must hold whatever goes wrong: nothing changed without a whole backup, and only what was named.</summary>
+    static void Careful(string at)
+    {
+        string root = Path.Combine(at, "backups"), account = Path.Combine(at, "p", "saves", "save", "0123");
+        string Slot(string name, string text)
+        {
+            var d = Path.Combine(account, name);
+            Remove(d);
+            Directory.CreateDirectory(d);
+            File.WriteAllText(Path.Combine(d, "progress.sav"), text);
+            File.WriteAllText(Path.Combine(d, "caption.sav"), text);
+            return d;
+        }
+        string Text(string slot) => File.Exists(Path.Combine(slot, "progress.sav")) ? File.ReadAllText(Path.Combine(slot, "progress.sav")) : "(gone)";
+        var one = Slot("slot_00", "one");
+        var two = Slot("slot_01", "two");
+
+        // the game started, or the slot written to, between the backup and the change
+        int asked = 0;
+        Check(Fails(() => SlotFiles.Replace(root, one, two, () => ++asked > 2 ? "it runs" : null)) && Text(two) == "two" && asked == 3, "a game started while the backup was made: noticed before the slot is touched");
+        asked = 0;
+        Check(Fails(() => SlotFiles.Replace(root, one, two, () => { if (++asked == 3) File.WriteAllText(Path.Combine(two, "progress.sav"), "newer"); return null; })) && Text(two) == "newer", "a slot written to after its backup: left as it is");
+        Check(Fails(() => SlotFiles.Delete(root, two, () => { File.AppendAllText(Path.Combine(two, "progress.sav"), "!"); return null; })) && Text(two).StartsWith("newer!"), "the same for Delete");
+        // the new slot can't be moved into place: the old one comes back
+        two = Slot("slot_01", "two"); asked = 0;
+        Check(Fails(() => SlotFiles.Replace(root, one, two, () => { if (++asked == 3) Directory.Delete(two + SafeFiles.New, true); return null; })) && Text(two) == "two" && Directory.GetDirectories(account).Length == 2, "a new slot that can't be put in place: the old one is back, and nothing is left beside it");
+        string placeA = Path.Combine(at, "swap a"), placeB = Path.Combine(at, "swap b");
+        foreach (var d in new[] { placeA, placeB, placeA + SafeFiles.New }) { Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "f"), d); }
+        Check(Fails(() => SafeFiles.Swap([(placeA + SafeFiles.New, placeA), (placeB + SafeFiles.New, placeB)], () => { })) && File.ReadAllText(Path.Combine(placeA, "f")) == placeA && File.ReadAllText(Path.Combine(placeB, "f")) == placeB, "two folders changed together, the second fails: both are back");
+
+        // links in a slot: followed for the backup when it's the slot itself, else refused
+        foreach (var (what, to) in new[] { ("a link in the slot", one), ("a link to nowhere in the slot", Path.Combine(at, "nowhere")), ("a link in a circle", account) })
+        {
+            two = Slot("slot_01", "two");
+            Link(Path.Combine(two, "sub"), to);
+            bool refused = Fails(() => SlotFiles.Replace(root, one, two)) & Fails(() => SlotFiles.Delete(root, two));
+            Check(refused && Text(two) == "two" && Text(one) == "one", $"{what}: refused, nothing changed");
+            SafeFiles.RemoveLink(Path.Combine(two, "sub"));
+        }
+        two = Slot("slot_01", "two");
+        var alias = Path.Combine(account, "slot_02");
+        Link(alias, two);
+        Check(Fails(() => SlotFiles.Replace(root, two, alias)) && Text(two) == "two", "a slot copied onto itself through a link: refused");
+        SafeFiles.RemoveLink(alias);
+
+        // Breath of the Wild: one slot of the save is a link
+        {
+            var data = Path.Combine(at, "sw"); var save = Path.Combine(data, "save"); var away = Path.Combine(at, "away", "1");
+            for (int s = 0; s < 2; s++) BotwSlot(Path.Combine(save, "save_0", s.ToString()), s);
+            Directory.CreateDirectory(Path.GetDirectoryName(away)!);
+            Directory.Move(Path.Combine(save, "save_0", "1"), away);
+            Link(Path.Combine(save, "save_0", "1"), away);
+            var t = SaveManager.Targets(new SwInstall(Path.Combine(data, "savagewind"), data))[0];
+            var before = Tree(save); var there = Tree(away);
+            var whole = SaveManager.Backup(t);
+            Check(whole != null && Same(before, Tree(whole)), "BotW: a slot that is a link is in the backup");
+            Check(Fails(() => SaveManager.Restore(t, whole!)) && Same(before, Tree(save)) && SafeFiles.IsLink(Path.Combine(save, "save_0", "1")), "BotW: a whole restore that would lose that link: refused, nothing changed");
+            SaveManager.CopySlot(t, "0", t, "1");
+            Check(SafeFiles.IsLink(Path.Combine(save, "save_0", "1")) && Same(Tree(Path.Combine(save, "save_0", "0")), Tree(away)), "BotW: a copy into it is written where it leads");
+            SaveManager.DeleteSlot(t, "1");
+            Check(!Directory.Exists(away) && !Directory.Exists(Path.Combine(save, "save_0", "1")) && Newest(save + "-backups") is { } b && Same(Tree(Path.Combine(b, "save_0", "1")), Tree(Path.Combine(save, "save_0", "0"))), "BotW: deleting it backs up what was there first");
+            // the game started while a slot is edited
+            if (!OperatingSystem.IsMacOS())
+            {
+                before = Tree(save);
+                IDisposable? game = null;
+                bool stopped = Fails(() => SaveManager.EditGameData(save, Path.Combine(save, "save_0", "0"), f => { game = Stand("savagewind", at, save); return f.SetWord("PlayReport_PlayTime", 0, 4711) ? "edited" : "not there"; }));
+                game?.Dispose();
+                Check(stopped && Same(before, Tree(save)), "BotW: the game started during a change: noticed before the save is touched");
+            }
+            // a slot left aside by a crash is back in the list, and older leftovers aren't shown
+            Directory.Move(Path.Combine(save, "save_0", "0"), Path.Combine(save, "save_0", "0" + SafeFiles.Old));
+            Check(SaveManager.Slots(t).Select(x => x.Name).SequenceEqual(["0"]), "BotW: a slot left aside by a crash is put back when the saves are listed");
+        }
+
+        // leftovers beside the slots aren't slots, and one cut off is put back
+        foreach (var (n, slots) in new (string, Func<List<string>>)[] { ("TOTK", () => [.. TotkProgress.SlotsOf(account).Select(x => x.Name)]), ("OoT", () => [.. LongshotSaves.Slots(account).Select(x => x.Name)]) })
+        {
+            foreach (var left in new[] { "slot_00.old", "slot_01.restoring", "slot_00" + SafeFiles.Old, "slot_05.my copy" }) Slot(left, "left");
+            Check(slots() is ["slot_00", "slot_01"], $"{n}: leftovers of a change aren't listed as slots");
+            foreach (var left in Directory.GetDirectories(account).Where(d => Path.GetFileName(d).Contains('.'))) Remove(left);
+        }
+        Directory.Move(one, one + SafeFiles.Old);
+        SafeFiles.PutBackAll(account, () => "it runs");
+        bool waited = !Directory.Exists(one);
+        SafeFiles.PutBackAll(account, () => null);
+        Check(waited && Text(one) == "one", "a slot left aside by a crash is put back, not while the game runs");
+        Slot("slot_03.old", "the player's own"); SafeFiles.PutBackAll(account, () => null);
+        Check(!Directory.Exists(Path.Combine(account, "slot_03")) && Directory.Exists(Path.Combine(account, "slot_03.old")), "a folder of the player's own (slot_03.old) is left alone");
+        Remove(Path.Combine(account, "slot_03.old"));
+
+        // Longshot's lock: one that can't be read, and a saves folder shared by two profiles through a link
+        var profile = Path.Combine(at, "p");
+        if (!OperatingSystem.IsWindows() && Environment.UserName != "root")
+        {
+            var locked = Path.Combine(profile, ".longshot.lock");
+            File.WriteAllText(locked, ""); File.SetUnixFileMode(locked, UnixFileMode.None);
+            Check(LongshotLocks.Busy(profile) != null && Fails(() => LongshotSaves.Restore(root, one, two)) && Text(two) == "two", "OoT: a lock that can't be read counts as the game running");
+            File.Delete(locked);
+        }
+        var second = Path.Combine(at, "second");
+        Directory.CreateDirectory(second);
+        Link(Path.Combine(second, "saves"), Path.Combine(profile, "saves"));
+        File.WriteAllText(Path.Combine(profile, ".longshot.lock"), "");
+        using (new FileStream(Path.Combine(profile, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Check(Fails(() => LongshotSaves.Copy(root, Path.Combine(second, "saves", "save", "0123", "slot_00"), Path.Combine(second, "saves", "save", "0123"), "slot_01", second)) && Text(two) == "two", "OoT: saves reached through a link: refused while the profile they are in is played");
+        // no backup of a slot the game may be writing
+        using (new FileStream(Path.Combine(profile, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            int had = Count(root);
+            Check(Fails(() => LongshotSaves.Backup(root, one, "manual")) && Count(root) == had, "OoT: Back up is refused while the game runs");
+        }
+        using (Stand("totk", at, one))
+        {
+            int had = Count(root);
+            Check(Fails(() => TotkGame.Backup(root, one, "by-hand", () => TotkGame.Busy(one))) && Count(root) == had, "TOTK: Back up is refused while the game runs");
+        }
+
+        // the last backup made is the first in the list, whatever the save's own date; all are there
+        var many = Path.Combine(at, "many");
+        for (int i = 0; i < 45; i++) SlotFiles.Backup(many, two, "manual");
+        File.SetLastWriteTimeUtc(Path.Combine(one, "progress.sav"), new DateTime(2020, 1, 1)); File.SetLastWriteTimeUtc(Path.Combine(one, "caption.sav"), new DateTime(2020, 1, 1));
+        var last = SlotFiles.Backup(many, one, "manual");
+        Check(LongshotSaves.Backups(many) is { Count: 46 } list && list[0].Folder == last && list[0].Time.Year is 2019 or 2020, "a backup just made of an old save is the first of 46, with the save's own date");
+        // half a backup is never in the list
+        Directory.Move(Path.GetDirectoryName(Path.GetDirectoryName(last))!, Path.GetDirectoryName(Path.GetDirectoryName(last)) + ".partial");
+        Check(LongshotSaves.Backups(many).Count == 45, "a backup that was never finished isn't listed");
+
+        // two Slate Companions: one change at a time
+        using (SaveTurn.Take())
+            Check(Fails(() => SlotFiles.Replace(root, one, two)) && Text(two) == "two", "another Slate Companion is changing a save: this one waits, then changes nothing");
+        int lost = 0, broken = 0;
+        for (int k = 0; k < 60; k++)
+        {
+            Remove(root);
+            two = Slot("slot_01", "original");
+            var x = Slot("slot_10", "xxxx"); var y = Slot("slot_11", "yyyy");
+            Task.WaitAll(new[] { x, y }.Select(f => Task.Run(() => Fails(() => SlotFiles.Replace(root, f, two)))).ToArray());
+            if (!Directory.EnumerateFiles(root, "progress.sav", SearchOption.AllDirectories).Any(f => File.ReadAllText(f) == "original")) lost++;
+            if (Text(two) is not ("xxxx" or "yyyy") || Directory.GetFiles(two).Select(File.ReadAllText).Distinct().Count() != 1) broken++;
+        }
+        Check(lost == 0 && broken == 0, $"two changes of one slot at the same moment, 60 times: the original always in a backup, the slot always whole ({lost}, {broken})");
+
+        // Tears of the Kingdom: the question names both profiles
+        var asks = TotkGame.RestoreQuestion(new TotkGame.BackupSlot("", "", new DateTime(2026, 1, 2), "slot_00", false, Path.Combine(at, "other profile")), two);
+        Check(asks.Contains(Path.Combine(at, "other profile")) && asks.Contains(account) && asks.Contains("Slot 01") && asks.Contains("backed up first"), "TOTK restore question: from which profile, over which slot of which profile");
     }
 
     // ---------------------------------------------------------------- made-up files
@@ -254,8 +442,18 @@ public static class SaveSelfTest
         catch (Exception e) when (e is IOException or SaveManager.SaveException or UnauthorizedAccessException) { return true; }
     }
 
-    static Dictionary<string, byte[]> Tree(string dir) => !Directory.Exists(dir) ? [] :
-        Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetRelativePath(dir, f), File.ReadAllBytes);
+    /// <summary>Every file of a folder with its contents, links followed.</summary>
+    static Dictionary<string, byte[]> Tree(string dir)
+    {
+        var r = new Dictionary<string, byte[]>();
+        void In(string d, string rel)
+        {
+            foreach (var f in Directory.GetFiles(d)) r[Path.Combine(rel, Path.GetFileName(f))] = File.ReadAllBytes(f);
+            foreach (var s in Directory.GetDirectories(d)) In(s, Path.Combine(rel, Path.GetFileName(s)));
+        }
+        if (Directory.Exists(dir)) In(dir, "");
+        return r;
+    }
 
     static bool Same(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b) => a.Count == b.Count && a.All(x => b.TryGetValue(x.Key, out var y) && x.Value.AsSpan().SequenceEqual(y));
 
@@ -295,7 +493,7 @@ public static class SaveSelfTest
             psi = new ProcessStartInfo(sh) { RedirectStandardInput = true };
         }
         var p = Process.Start(psi)!;
-        for (int i = 0; i < 50 && Process.GetProcessesByName(name).Length == 0; i++) Thread.Sleep(50);
+        for (int i = 0; i < 50 && !RunningPrograms.Any(name); i++) Thread.Sleep(50);
         return new Stop(p);
     }
 

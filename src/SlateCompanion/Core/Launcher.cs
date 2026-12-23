@@ -156,21 +156,10 @@ public static class Launcher
         return Path.Combine(!string.IsNullOrEmpty(xdg) && Path.IsPathRooted(xdg) ? xdg : Path.Combine(Home, ".local", "share"), "savagewind");
     }
 
-    /// <summary>Is a Savage Wind running now (any copy)?</summary>
+    /// <summary>Is a Savage Wind running now (any copy, also the Windows one under Wine or Proton)?</summary>
     public static bool GameRunning()
     {
-        try
-        {
-            foreach (var name in new[] { "savagewind", "Savage Wind Configuration", "SW Update" })
-            {
-                var ps = Process.GetProcessesByName(name);
-                bool any = ps.Length > 0;
-                foreach (var p in ps) p.Dispose();
-                if (any) return true;
-            }
-        }
-        catch (Exception) { }
-        return false;
+        return RunningPrograms.Any("savagewind", "Savage Wind Configuration", "SW Update");
     }
 
     /// <summary>

@@ -25,16 +25,17 @@ public static class SaveManager
 
     // ---------------------------------------------------------------- what's there
 
-    /// <summary>The Default profile's save folder: "save_dir" in savagewind.ini when the player chose one there, else save/ in the data folder.</summary>
+    /// <summary>The Default profile's save folder: "save_dir" in savagewind.ini when the player chose one there (the last one, when it's there twice), else save/ in the data folder.</summary>
     public static string DefaultSaveDir(string dataRoot)
     {
         try
         {
             var ini = Path.Combine(dataRoot, "savagewind.ini");
+            string own = "";
             if (File.Exists(ini))
                 foreach (var line in File.ReadLines(ini))
-                    if (line.Split('=', 2) is [var key, var value] && key.Trim() == "save_dir" && value.Trim() is { Length: > 0 } own && own != "default")
-                        return Path.GetFullPath(Path.Combine(dataRoot, own)).TrimEnd(Path.DirectorySeparatorChar);
+                    if (line.Split('=', 2) is [var key, var value] && key.Trim() == "save_dir") own = value.Trim() is "default" ? "" : value.Trim();
+            if (own.Length > 0) return Path.GetFullPath(Path.Combine(dataRoot, own)).TrimEnd(Path.DirectorySeparatorChar);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
         return Path.Combine(dataRoot, "save");
@@ -43,9 +44,13 @@ public static class SaveManager
     public static List<SaveTarget> Targets(SwInstall sw)
     {
         var list = new List<SaveTarget>();
+        // (Savage Wind's own override, which Play passes on: that folder is played, whatever profile is chosen)
+        var over = Environment.GetEnvironmentVariable("SAVAGEWIND_SAVE_DIR");
+        if (!string.IsNullOrEmpty(over)) list.Add(new SaveTarget(sw, "SAVAGEWIND_SAVE_DIR", Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(sw.DataRoot, over))), true));
         string? active = null;
         try { var m = Path.Combine(sw.DataRoot, "save_profile.txt"); if (File.Exists(m)) active = File.ReadAllText(m).Trim(); } catch (IOException) { }
         if (string.IsNullOrEmpty(active)) active = "Default";
+        if (list.Count > 0) active = "";
         list.Add(new SaveTarget(sw, "Default", DefaultSaveDir(sw.DataRoot), active.Equals("Default", StringComparison.OrdinalIgnoreCase)));
         var profiles = Path.Combine(sw.DataRoot, "save-profiles");
         if (Directory.Exists(profiles))
@@ -60,6 +65,8 @@ public static class SaveManager
     public static List<SaveSlot> Slots(SaveTarget t)
     {
         var list = new List<SaveSlot>();
+        SafeFiles.PutBackAll(Path.GetDirectoryName(t.SaveDir), () => Busy(t.SaveDir));
+        SafeFiles.PutBackAll(t.Save0, () => Busy(t.SaveDir));
         if (!Directory.Exists(t.Save0)) return list;
         foreach (var dir in Directory.GetDirectories(t.Save0).Where(d => Path.GetFileName(d).All(char.IsAsciiDigit)).OrderBy(d => int.Parse(Path.GetFileName(d))))
         {
@@ -82,36 +89,62 @@ public static class SaveManager
     {
         var dir = t.SaveDir + "-backups";
         if (!Directory.Exists(dir)) return [];
-        return Directory.GetDirectories(dir, "save-*").Select(d => (d, Directory.GetLastWriteTime(d))).OrderByDescending(x => x.Item1, StringComparer.Ordinal).ToList();
+        return Directory.GetDirectories(dir, "save-*").Select(d => (d, Directory.GetLastWriteTime(d))).OrderByDescending(x => SlotFiles.Made(x.d)).ToList();
     }
 
     // ---------------------------------------------------------------- the lock and the backup before every change
 
+    const string RunningTitle = "Savage Wind is running", RunningText = "Close the game first: it writes its saves while it runs. Nothing was changed.";
+
+    static string? Busy(string saveDir)
+    {
+        try { using var lk = new SaveLock(saveDir, false); return null; }
+        catch (SaveException e) { return e.Message; }
+    }
+
+    /// <summary>
+    /// The save folder's lock, as Savage Wind takes it, for one change (<paramref name="turn"/>: and Slate Companion's own,
+    /// one change at a time). A folder that is a link has a second one, beside the folder it leads to.
+    /// </summary>
     sealed class SaveLock : IDisposable
     {
-        readonly FileStream? fs;
-        public SaveLock(string saveDir)
+        readonly List<FileStream> held = [];
+        readonly IDisposable? turn;
+        public SaveLock(string saveDir, bool turn = true)
         {
-            if (Launcher.GameRunning()) throw new SaveException("Savage Wind is running", "Close the game first: it writes its saves while it runs. Nothing was changed.");
+            if (Launcher.GameRunning()) throw new SaveException(RunningTitle, RunningText);
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(saveDir)!);
-                var path = saveDir + ".lock";
-                if (OperatingSystem.IsWindows())
+                if (turn) this.turn = SaveTurn.Take();
+                foreach (var dir in new[] { saveDir, SafeFiles.Real(saveDir) }.Distinct())
                 {
-                    fs = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
-                    fs.Lock(0, 1);  // (the same byte Savage Wind locks with LockFileEx)
+                    SafeFiles.MakeFolder(Path.GetDirectoryName(dir)!);
+                    if (OperatingSystem.IsWindows())
+                    {
+                        var fs = new FileStream(dir + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
+                        held.Add(fs);
+                        fs.Lock(0, 1);  // (the same byte Savage Wind locks with LockFileEx)
+                    }
+                    else held.Add(new FileStream(dir + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));  // (flock, as Savage Wind)
                 }
-                else fs = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);  // (flock, as Savage Wind)
             }
-            catch (IOException)
+            catch (IOException e)
             {
-                fs?.Dispose();
-                throw new SaveException("These saves are in use", "A running Savage Wind has this save folder. Close it first. Nothing was changed.");
+                Dispose();
+                throw turn && this.turn == null ? new SaveException("Another Slate Companion is busy", e.Message)
+                    : new SaveException("These saves are in use", "A running Savage Wind has this save folder. Close it first. Nothing was changed.");
             }
-            catch (UnauthorizedAccessException e) { throw new SaveException("The save folder can't be written", $"Nothing was changed. ({e.Message})"); }
+            catch (UnauthorizedAccessException e) { Dispose(); throw new SaveException("The save folder can't be written", $"Nothing was changed. ({e.Message})"); }
         }
-        public void Dispose() { try { if (OperatingSystem.IsWindows()) fs?.Unlock(0, 1); } catch (Exception) { } fs?.Dispose(); }
+        public void Dispose()
+        {
+            foreach (var fs in held)
+            {
+                try { if (OperatingSystem.IsWindows()) fs.Unlock(0, 1); } catch (Exception) { }
+                fs.Dispose();
+            }
+            turn?.Dispose();
+        }
     }
 
     /// <summary>A new dated backup folder name: &lt;save&gt;-backups/save-YYYYMMDD-HHMMSS (-2, -3… when taken).</summary>
@@ -123,27 +156,36 @@ public static class SaveManager
         return p;
     }
 
-    static void CopyTree(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
-        foreach (var d in Directory.GetDirectories(from))
-            if (!new DirectoryInfo(d).Attributes.HasFlag(FileAttributes.ReparsePoint)) CopyTree(d, Path.Combine(to, Path.GetFileName(d)));
-    }
-
-    /// <summary>A whole copy of the save folder; returns where it went (null: there was nothing to back up).</summary>
+    /// <summary>
+    /// A whole copy of the save folder, links followed, compared with it and written to the disk; returns where it went
+    /// (null: there was nothing to back up). It gets its name, and so a place in the lists, only once it is complete.
+    /// </summary>
     static string? BackupNoLock(string saveDir)
     {
         if (!Directory.Exists(saveDir) || !Directory.EnumerateFileSystemEntries(saveDir).Any()) return null;
         var dest = NewBackupPath(saveDir);
-        try { CopyTree(saveDir, dest); }
+        var making = Path.Combine(saveDir + "-backups", ".making-" + Path.GetFileName(dest));
+        try
+        {
+            if (Directory.Exists(making)) Directory.Delete(making, true);
+            SafeFiles.Copy(saveDir, making);
+            Directory.Move(making, dest);
+            SafeFiles.SyncFolder(saveDir + "-backups");
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            try { Directory.Delete(dest, true); } catch (Exception) { }
+            SafeFiles.TryRemove(making);
             throw new SaveException("The backup didn't work", $"Nothing was changed. ({e.Message})");
         }
         Log.Info($"Saves: backed up {Log.Scrub(saveDir)} to {Log.Scrub(dest)}");
         return dest;
+    }
+
+    /// <summary>Directly before anything is moved: the game still isn't running, and the saves are still what the backup holds.</summary>
+    static void LastCheck(string saveDir, string? backup)
+    {
+        if (Launcher.GameRunning()) throw new IOException(RunningTitle + ". " + RunningText);
+        if (backup != null && SafeFiles.Difference(saveDir, backup) is { } what) throw new IOException($"The saves were written to in this moment. Close the game and try again. ({what})");
     }
 
     public static string? Backup(SaveTarget t)
@@ -156,56 +198,71 @@ public static class SaveManager
     public static void Restore(SaveTarget t, string backup)
     {
         using var lk = new SaveLock(t.SaveDir);
-        BackupNoLock(t.SaveDir);
-        ReplaceWith(t.SaveDir, d => CopyTree(backup, d));
+        PutBackCut(t);
+        ReplaceWith(t.SaveDir, BackupNoLock(t.SaveDir), d => SafeFiles.Copy(backup, d));
         Log.Info($"Saves: restored {Log.Scrub(backup)}");
     }
 
-    /// <summary>The save folder replaced by a new one made by <paramref name="fill"/> beside it; the old one goes only
-    /// once the new one is complete (it's in a backup already), and comes back if anything fails.</summary>
-    static void ReplaceWith(string saveDir, Action<string> fill)
+    static void PutBackCut(SaveTarget t)
     {
-        var stage = saveDir + "-import-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        var old = saveDir + "-replaced-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         try
         {
-            fill(stage);
-            if (Directory.Exists(saveDir))
+            SafeFiles.PutBack(t.SaveDir);
+            if (Directory.Exists(t.Save0)) foreach (var d in Directory.GetDirectories(t.Save0, "*" + SafeFiles.Old)) SafeFiles.PutBack(d[..^SafeFiles.Old.Length]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveException("The saves weren't changed", e.Message); }
+    }
+
+    /// <summary>
+    /// The save folder replaced by a new one made by <paramref name="fill"/> beside it; the old one goes only once the new
+    /// one is complete and in place (it's in a backup already), and comes back if anything fails. When save_0 or another
+    /// folder in it is a link, the folder it leads to is the one replaced, and the link stays.
+    /// </summary>
+    static void ReplaceWith(string saveDir, string? backup, Action<string> fill)
+    {
+        var real = SafeFiles.Real(saveDir);
+        var made = real + SafeFiles.New;
+        var beside = new List<string> { made };
+        try
+        {
+            if (Directory.Exists(made)) Directory.Delete(made, true);
+            fill(made);
+            var pairs = new List<(string, string)>();
+            var there = Directory.Exists(real) ? Directory.GetFileSystemEntries(real) : [];
+            bool links = there.Any(SafeFiles.IsLink);
+            foreach (var e in there)
+                if (Directory.Exists(e) && SafeFiles.LinkInside(e) is { } link)
+                    throw new IOException($"{Path.Combine(Path.GetFileName(e), link)} is a link to another place, which would be lost. Single slots can be copied or imported instead.");
+            if (!links)
             {
                 // what the old folder held besides save_0 (sdcard…) comes along, as in Savage Wind's import
-                foreach (var e in Directory.GetFileSystemEntries(saveDir))
+                foreach (var e in there)
                 {
-                    var name = Path.GetFileName(e);
-                    if (name == "save_0" || File.Exists(Path.Combine(stage, name)) || Directory.Exists(Path.Combine(stage, name))) continue;
-                    if (Directory.Exists(e)) CopyTree(e, Path.Combine(stage, name)); else File.Copy(e, Path.Combine(stage, name));
+                    var to = Path.Combine(made, Path.GetFileName(e));
+                    if (Path.GetFileName(e) == "save_0" || File.Exists(to) || Directory.Exists(to)) continue;
+                    if (Directory.Exists(e)) SafeFiles.Copy(e, to); else SafeFiles.CopyFile(e, to);
                 }
-                Directory.Move(saveDir, old);
+                pairs.Add((made, real));
             }
-            try { Directory.Move(stage, saveDir); }
-            catch (Exception) { if (Directory.Exists(old)) Directory.Move(old, saveDir); throw; }
+            else
+                foreach (var e in Directory.GetFileSystemEntries(made))
+                {
+                    var place = SafeFiles.Real(Path.Combine(real, Path.GetFileName(e)));
+                    var part = place + SafeFiles.New;  // (beside the folder it goes in place of: that can be another disk)
+                    beside.Add(part);
+                    if (Directory.Exists(part)) Directory.Delete(part, true);
+                    if (Directory.Exists(e)) SafeFiles.Copy(e, part); else SafeFiles.CopyFile(e, part);
+                    pairs.Add((part, place));
+                }
+            SafeFiles.SyncFolder(made);
+            SafeFiles.Swap(pairs, () => LastCheck(saveDir, backup));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch (Exception) { }
+            foreach (var d in beside) SafeFiles.TryRemove(d);
             throw new SaveException("The saves weren't changed", e.Message);
         }
-        // The new saves are in place now: the old folder (in a backup already) goes as best it can. A file held open
-        // (an album picture in Explorer) mustn't turn this into "the saves weren't changed", which would be untrue.
-        TryDeleteDir(old);
-    }
-
-    static void TryDeleteDir(string dir)
-    {
-        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn($"Saves: couldn't remove {Log.Scrub(dir)} (it can be deleted by hand): {e.Message}"); }
-    }
-
-    /// <summary>A file written and flushed to the disk, so a rename after it never puts an empty file in place after a power cut.</summary>
-    static void WriteDurable(string path, byte[] data)
-    {
-        using var f = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-        f.Write(data);
-        f.Flush(true);
+        SafeFiles.TryRemove(made);
     }
 
     /// <summary>A save file read without keeping the game from writing it meanwhile (File.ReadAllBytes would).</summary>
@@ -269,15 +326,16 @@ public static class SaveManager
     {
         var report = new List<string>();
         using var lk = new SaveLock(t.SaveDir);
+        PutBackCut(t);
         var files = inc.WiiU ? SaveConvert.ConvertProfile(inc.Root, new SaveConvert.Format(Bootup(t.Install)), true, report) : CopyProfile(inc.Root);
         var backup = BackupNoLock(t.SaveDir);
-        ReplaceWith(t.SaveDir, stage =>
+        ReplaceWith(t.SaveDir, backup, stage =>
         {
             foreach (var (rel, data) in files)
             {
                 var p = Path.Combine(stage, "save_0", rel.Replace('/', Path.DirectorySeparatorChar));
-                Directory.CreateDirectory(Path.GetDirectoryName(p)!);
-                File.WriteAllBytes(p, data);
+                SafeFiles.MakeFolder(Path.GetDirectoryName(p)!);
+                SafeFiles.Write(p, data);
             }
         });
         report.Add(backup != null ? $"Your previous saves are in {Path.GetFileName(backup)}." : "There were no saves before.");
@@ -300,9 +358,9 @@ public static class SaveManager
             if (File.Exists(Path.Combine(src, "caption.sav"))) files["caption.sav"] = SaveConvert.ConvertFlags(File.ReadAllBytes(Path.Combine(src, "caption.sav")), fmt, "caption.sav", true, report);
             if (File.Exists(Path.Combine(src, "caption.jpg"))) files["caption.jpg"] = File.ReadAllBytes(Path.Combine(src, "caption.jpg"));
         }
-        else files = Directory.GetFiles(Path.Combine(inc.Root, fromSlot)).ToDictionary(Path.GetFileName, File.ReadAllBytes)!;
-        BackupNoLock(t.SaveDir);
-        WriteSlot(t, toSlot, files);
+        else files = CopyProfile(Path.Combine(inc.Root, fromSlot));
+        PutBackCut(t);
+        WriteSlot(t, toSlot, files, BackupNoLock(t.SaveDir));
         Log.Info($"Saves: slot {fromSlot} of {Log.Scrub(inc.Root)} into slot {toSlot} of {Log.Scrub(t.SaveDir)}");
         Cleanup(inc);
     }
@@ -311,27 +369,30 @@ public static class SaveManager
     /// A slot replaced: the new one is written beside it, the old one moved aside, the new one moved in, and only then
     /// is the old one deleted (backed up already). Deleting first could leave a half-deleted slot if a file is held.
     /// </summary>
-    static void WriteSlot(SaveTarget t, string slot, Dictionary<string, byte[]> files)
+    static void WriteSlot(SaveTarget t, string slot, Dictionary<string, byte[]> files, string? backup)
     {
-        var dir = Path.Combine(t.Save0, slot);
-        var stage = dir + ".slate-new";
-        var old = dir + ".slate-old";
+        // (a slot that is a link is changed where it leads)
+        var dir = SafeFiles.Real(Path.Combine(t.Save0, slot));
+        var made = dir + SafeFiles.New;
         try
         {
-            if (Directory.Exists(stage)) Directory.Delete(stage, true);
-            Directory.CreateDirectory(stage);
-            foreach (var (name, data) in files) WriteDurable(Path.Combine(stage, name), data);
-            if (Directory.Exists(old)) Directory.Delete(old, true);
-            if (Directory.Exists(dir)) Directory.Move(dir, old);
-            try { Directory.Move(stage, dir); }
-            catch (Exception) { if (Directory.Exists(old) && !Directory.Exists(dir)) Directory.Move(old, dir); throw; }
+            if (SafeFiles.LinkInside(dir) is { } link) throw new IOException($"It has a link in it ({link}), which would be lost.");
+            if (Directory.Exists(made)) Directory.Delete(made, true);
+            SafeFiles.MakeFolder(made);
+            foreach (var (name, data) in files)
+            {
+                var f = Path.Combine(made, name.Replace('/', Path.DirectorySeparatorChar));
+                SafeFiles.MakeFolder(Path.GetDirectoryName(f)!);
+                SafeFiles.Write(f, data);
+            }
+            SafeFiles.SyncFolder(made);
+            SafeFiles.Swap([(made, dir)], () => LastCheck(t.SaveDir, backup));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            TryDeleteDir(stage);
+            SafeFiles.TryRemove(made);
             throw new SaveException($"Slot {slot} wasn't changed", e.Message);
         }
-        TryDeleteDir(old);
     }
 
     static Dictionary<string, byte[]> CopyProfile(string root)
@@ -356,26 +417,25 @@ public static class SaveManager
     public static void CopySlot(SaveTarget from, string slot, SaveTarget to, string toSlot)
     {
         using var lk = new SaveLock(to.SaveDir);
-        var files = Directory.GetFiles(Path.Combine(from.Save0, slot)).ToDictionary(Path.GetFileName, File.ReadAllBytes)!;
-        BackupNoLock(to.SaveDir);
-        WriteSlot(to, toSlot, files);
+        var files = CopyProfile(Path.Combine(from.Save0, slot));
+        if (SafeFiles.SamePath(Path.Combine(from.Save0, slot), Path.Combine(to.Save0, toSlot))) throw new SaveException("That's the same slot", "Nothing was changed.");
+        PutBackCut(to);
+        WriteSlot(to, toSlot, files, BackupNoLock(to.SaveDir));
         Log.Info($"Saves: slot {slot} of {from.Label} copied to slot {toSlot} of {to.Label}");
     }
 
     public static void DeleteSlot(SaveTarget t, string slot)
     {
         using var lk = new SaveLock(t.SaveDir);
-        BackupNoLock(t.SaveDir);
-        // moved aside first (one step, so the slot is either there or gone), then deleted as best it can
+        PutBackCut(t);
+        var backup = BackupNoLock(t.SaveDir);
         var dir = Path.Combine(t.Save0, slot);
-        var gone = dir + ".slate-deleted";
         try
         {
-            if (Directory.Exists(gone)) Directory.Delete(gone, true);
-            Directory.Move(dir, gone);
+            if (SafeFiles.LinkInside(dir) is { } link) throw new IOException($"It has a link in it ({link}), which would be lost.");
+            SafeFiles.TakeAway(dir, () => LastCheck(t.SaveDir, backup));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveException($"Slot {slot} wasn't deleted", e.Message); }
-        TryDeleteDir(gone);
         Log.Info($"Saves: slot {slot} of {Log.Scrub(t.SaveDir)} deleted (backed up first)");
     }
 
@@ -389,23 +449,28 @@ public static class SaveManager
     public static string EditGameData(string saveDir, string slotDir, Func<SaveFile, string> change)
     {
         using var lk = new SaveLock(saveDir);
-        var file = Path.Combine(slotDir, "game_data.sav");
+        var file = SafeFiles.Real(Path.Combine(slotDir, "game_data.sav"));
         var save = SaveFile.Load(file);
         var before = save.ToBytes();
         var what = change(save);
         var bytes = save.ToBytes();
         if (bytes.AsSpan().SequenceEqual(before)) return what;  // nothing changed: no backup (a whole save folder) and no write
         SaveFile.Parse(bytes);  // (still a well-formed save)
-        BackupNoLock(saveDir);
-        var tmp = file + ".slate-new";
-        try { WriteDurable(tmp, bytes); }
+        var backup = BackupNoLock(saveDir);
+        var tmp = file + SafeFiles.New;
+        try
+        {
+            SafeFiles.Write(tmp, bytes);
+            // (the new file beside it is the only thing that may differ from the backup)
+            LastCheck(saveDir, backup);
+            File.Move(tmp, file, true);
+            SafeFiles.SyncFolder(Path.GetDirectoryName(file)!);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            try { File.Delete(tmp); } catch (Exception) { }
+            SafeFiles.TryRemove(tmp);
             throw new SaveException("The save wasn't changed", e.Message);
         }
-        if (!SaveFile.Parse(File.ReadAllBytes(tmp)).ToBytes().AsSpan().SequenceEqual(bytes)) { File.Delete(tmp); throw new SaveException("The save wasn't changed", "The edited file didn't read back the same. Nothing was changed."); }
-        File.Move(tmp, file, true);
         Log.Info($"Saves: {Log.Scrub(file)}: {what}");
         return what;
     }

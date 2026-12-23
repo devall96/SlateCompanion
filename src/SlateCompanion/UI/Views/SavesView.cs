@@ -117,10 +117,11 @@ public sealed class SavesView : ViewBase
         var inc = incoming;
         s.Children.Add(Ui.Row(10, Ui.Tag(inc.WiiU ? "Wii U save (Cemu)" : "Switch save", inc.WiiU ? "orange" : "blue"), Ui.Text($"{inc.Slots} slot{(inc.Slots == 1 ? "" : "s")} · {Ui.ShortPath(inc.Root)}", "small")));
         if (inc.WiiU) s.Children.Add(Ui.Text("It's converted for Savage Wind on the way in: the same conversion as Savage Wind's Saves tab, using your own game files.", "muted small"));
+        var into = target;
         var all = Ui.Button($"Replace all saves of {target?.Label} with it", async () =>
         {
-            if (!await Confirm("Replace all saves?", $"All saves of {target!.Label} are backed up first, then replaced by this save (every slot, options, Hero's Path and album).", "Back up and replace")) return;
-            Do(t => SaveManager.ImportAll(t, inc).LastOrDefault() ?? "Imported", after: () => incoming = null);
+            if (!await Confirm("Replace all saves?", $"All saves of {into!.Label} are backed up first, then replaced by this save (every slot, options, Hero's Path and album).", "Back up and replace")) return;
+            Do(t => SaveManager.ImportAll(t, inc).LastOrDefault() ?? "Imported", after: () => incoming = null, on: into);
         }, "small primary");
         var fromSlots = Directory.GetDirectories(inc.Root).Select(d => Path.GetFileName(d)!).Where(n => n.All(char.IsAsciiDigit) && File.Exists(Path.Combine(inc.Root, n, "game_data.sav"))).OrderBy(int.Parse).ToList();
         var from = new ComboBox { ItemsSource = fromSlots.Select(n => "its slot " + n).ToList(), SelectedIndex = 0 };
@@ -128,8 +129,8 @@ public sealed class SavesView : ViewBase
         var one = Ui.Button("Import that slot", async () =>
         {
             var f = fromSlots[Math.Max(0, from.SelectedIndex)]; var tsl = Math.Max(0, to.SelectedIndex).ToString();
-            if (!await Confirm("Import one slot?", $"All saves of {target!.Label} are backed up first, then slot {tsl} is replaced by slot {f} of this save.", "Back up and import")) return;
-            Do(t => { SaveManager.ImportSlot(t, inc, f, tsl); return $"Slot {f} imported into slot {tsl}"; }, after: () => incoming = null);
+            if (!await Confirm("Import one slot?", $"All saves of {into!.Label} are backed up first, then slot {tsl} is replaced by slot {f} of this save.", "Back up and import")) return;
+            Do(t => { SaveManager.ImportSlot(t, inc, f, tsl); return $"Slot {f} imported into slot {tsl}"; }, after: () => incoming = null, on: into);
         }, "small");
         s.Children.Add(all);
         s.Children.Add(Ui.Row(8, Ui.Text("Or just one:", "faint small"), from, to, one, Ui.Button("Cancel", () => { SaveManager.Cleanup(inc); incoming = null; DrawImport(); }, "small ghost")));
@@ -141,6 +142,7 @@ public sealed class SavesView : ViewBase
     void DrawSlots()
     {
         if (target == null) { slots.Content = null; return; }
+        var shown = target;
         var list = SaveManager.Slots(target);
         var s = Ui.Stack(10, Ui.Text($"SLOTS · {target.Label.ToUpperInvariant()}", "h2"));
         if (list.Count == 0) { s.Children.Add(Ui.Text("No saves in this profile yet.", "muted small")); slots.Content = Ui.Panel(s); return; }
@@ -157,7 +159,7 @@ public sealed class SavesView : ViewBase
             B("Delete", async () =>
             {
                 if (!await Confirm($"Delete slot {sl.Name}?", "All saves of this profile are backed up first, then this slot is removed.", "Back up and delete")) return;
-                Do(t => { SaveManager.DeleteSlot(t, sl.Name); return $"Slot {sl.Name} deleted (it's in the backup)"; });
+                Do(t => { SaveManager.DeleteSlot(t, sl.Name); return $"Slot {sl.Name} deleted (it's in the backup)"; }, on: shown);
             });
             info.Children.Add(actions);
             var card = Ui.Panel(Ui.StackOf(8, Ui.Picture(pic, 300), info), "panel");
@@ -176,7 +178,7 @@ public sealed class SavesView : ViewBase
         var w = Dialog($"Copy slot {slot}", Ui.Stack(10, Ui.Text("Where to", "faint small"), where, to, Ui.Text("The saves there are backed up first; that slot is replaced.", "muted small")), "Back up and copy");
         if (!await w.ShowDialog<bool>(App.Main) || where.SelectedIndex < 0) return;
         var dest = all[where.SelectedIndex]; var tsl = Math.Max(0, to.SelectedIndex).ToString(); var src = target!;
-        Do(_ => { SaveManager.CopySlot(src, slot, dest, tsl); return $"Slot {slot} copied to slot {tsl} of {dest.Label}"; });
+        Do(_ => { SaveManager.CopySlot(src, slot, dest, tsl); return $"Slot {slot} copied to slot {tsl} of {dest.Label}"; }, on: dest);
     }
 
     // ---------------------------------------------------------------- backups
@@ -188,14 +190,14 @@ public sealed class SavesView : ViewBase
         var list = SaveManager.Backups(t0);
         var s = Ui.Stack(8, Ui.Text("BACKUPS", "h2"));
         if (list.Count == 0) s.Children.Add(Ui.Text("No backups yet. One is made before every change, or with Back up now.", "muted small"));
-        foreach (var (path, when) in list.Take(30))
+        foreach (var (path, when) in list)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(Ui.Stack(2, Ui.Text(Path.GetFileName(path), "small mono"), Ui.Text($"{when:g} · {SaveLocator.ListSlots(Path.Combine(path, "save_0")).Count} slots", "faint small")));
             var r = Ui.Row(6, Ui.Button("Restore", async () =>
             {
                 if (!await Confirm("Restore this backup?", $"The saves of {t0.Label} now are backed up first, then replaced by {Path.GetFileName(path)} (which stays).", "Back up and restore")) return;
-                Do(t => { SaveManager.Restore(t, path); return $"{Path.GetFileName(path)} restored"; });
+                Do(t => { SaveManager.Restore(t, path); return $"{Path.GetFileName(path)} restored"; }, on: t0);
             }, "small"), Ui.Button("Open", () => ErrorWindow.OpenPath(path), "small ghost"));
             r.IsEnabled = !busy;
             Grid.SetColumn(r, 1); g.Children.Add(r);
@@ -228,10 +230,18 @@ public sealed class SavesView : ViewBase
 
     // ---------------------------------------------------------------- helpers
 
-    async void Do(Func<SaveTarget, string> work, Action? after = null)
+    /// <summary>One change, to the save folder the question named (<paramref name="on"/>; else the one shown).</summary>
+    async void Do(Func<SaveTarget, string> work, Action? after = null, SaveTarget? on = null)
     {
-        if (target == null) return;
-        var t = target;
+        var t = on ?? target;
+        if (t == null) return;
+        // (the folder of that profile was changed in Savage Wind since this was shown: not a word about it in the question)
+        if (!SaveManager.Targets(t.Install).Any(x => x.Profile == t.Profile && x.SaveDir == t.SaveDir && x.InUse == t.InUse))
+        {
+            ErrorWindow.Show("Not done", "Savage Wind's save folder or profile changed since this was shown. Nothing was changed. Save files shows the new one now.");
+            Refresh();
+            return;
+        }
         busy = true; Draw();
         var watching = App.Progress.PauseWatching();  // (a watched save_0 keeps "save" from being renamed on Windows)
         try
@@ -242,10 +252,10 @@ public sealed class SavesView : ViewBase
             _ = App.Progress.RefreshAsync();
         }
         catch (SaveManager.SaveException e) { ErrorWindow.Show(e.Title, e.Message); }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { ErrorWindow.Show("Something went wrong", e.Message + " Your saves were backed up before anything changed.", e); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { ErrorWindow.Show("Something went wrong", e.Message + " Look at your slots; anything that was changed was backed up first.", e); }
         // anything else (a Bootup.pack laid out differently trips the converter) still shows, and never leaves the
         // screen stuck with every button off
-        catch (Exception e) { ErrorWindow.Show("Something went wrong", e.Message + " Your saves were backed up before anything changed.", e); }
+        catch (Exception e) { ErrorWindow.Show("Something went wrong", e.Message + " Look at your slots; anything that was changed was backed up first.", e); }
         finally { busy = false; watching.Dispose(); }
         Refresh();
     }

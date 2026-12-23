@@ -190,6 +190,9 @@ public static class LongshotLauncher
 
     static bool IsProfileId(string id) => id == "default" || (id.Length == 10 && id.StartsWith("p-", StringComparison.Ordinal) && id[2..].All(char.IsAsciiHexDigitLower));
 
+    /// <summary>The Longshot Launcher's settings are there but can't be read (damaged, or being written): its choice can't be told.</summary>
+    public static bool SettingsUnreadable(string version) => Of(version) is { } h && File.Exists(Path.Combine(h.Control, SettingsFile)) && Json(Path.Combine(h.Control, SettingsFile)) == null;
+
     /// <summary>
     /// The profile a version is played with, chosen as Longshot chooses it: the launcher's start-up profile, the last
     /// one used, then Default. A copy on its own has profile/ beside builds/.

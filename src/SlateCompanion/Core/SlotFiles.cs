@@ -1,9 +1,14 @@
+using System.Globalization;
+using System.Text.Json;
+
 namespace SlateCompanion;
 
 /// <summary>
 /// Save slots as whole folders (Tears of the Kingdom's and Longshot's): copied to a backup and put in place of another.
-/// Nothing is written over or removed before a complete copy of it exists: a backup that can't be made (full disk, a
-/// folder that can't be written) stops the change, and a change that fails half way puts the slot back as it was.
+/// Before a slot is written over or removed there is a complete backup of it, compared with it and written to the disk;
+/// a backup that can't be made (full disk, a folder that can't be written) stops the change, and a change that fails
+/// half way puts the slot back as it was. A slot that is a link is changed where it leads. "busy" says why the slot can't
+/// be changed now (the game runs): asked before anything is written, and again directly before the slot is moved.
 /// </summary>
 public static class SlotFiles
 {
@@ -12,83 +17,125 @@ public static class SlotFiles
     /// <summary>The folder has something in it.</summary>
     static bool Holds(string dir) => Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
 
-    /// <summary>A slot copied to &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/&lt;save id&gt;/&lt;slot&gt;; a backup made in the same second gets its own folder.</summary>
-    public static string Backup(string root, string slotFolder, string why)
+    /// <summary>A slot's own folder name (slot_00): not one left beside it by a change that was cut off.</summary>
+    public static bool IsSlotName(string name) => name.StartsWith("slot_", StringComparison.Ordinal) && name.Length > 5 && name[5..].All(char.IsAsciiDigit);
+
+    static void Refuse(Func<string?>? busy) { if (busy?.Invoke() is { } why) throw new IOException(why); }
+
+    // ---------------------------------------------------------------- backups
+
+    const string Partial = ".partial", Note = "from.json";
+
+    /// <summary>A slot copied to &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/&lt;save id&gt;/&lt;slot&gt;, with a note of the place it's from.</summary>
+    public static string Backup(string root, string slotFolder, string why, Func<string?>? busy = null, string? place = null)
     {
-        var slot = Trim(slotFolder);
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        var top = Path.Combine(root, $"{stamp}-{why}");
-        for (int n = 2; Directory.Exists(top); n++) top = Path.Combine(root, $"{stamp}-{n}-{why}");
-        var dest = Path.Combine(top, Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
-        try { Copy(slot, dest); }
+        using var turn = SaveTurn.Take();
+        Refuse(busy);
+        return BackupNow(root, Trim(slotFolder), why, busy, place);
+    }
+
+    static string BackupNow(string root, string slot, string why, Func<string?>? busy, string? place)
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var top = Path.Combine(root, $"{stamp}-{why}");  // (one made in the same second gets its own folder)
+        for (int n = 2; Directory.Exists(top) || Directory.Exists(top + Partial); n++) top = Path.Combine(root, $"{stamp}-{n}-{why}");
+        var inside = Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
+        try
+        {
+            // (under its real name only once it's complete)
+            SafeFiles.Copy(slot, Path.Combine(top + Partial, inside));
+            if (place != null) SafeFiles.Write(Path.Combine(top + Partial, Note), JsonSerializer.SerializeToUtf8Bytes(new { profile = place }));
+            SafeFiles.SyncFolder(top + Partial);
+            Refuse(busy);  // (a game started meanwhile may have written into it)
+            Directory.Move(top + Partial, top);
+            SafeFiles.SyncFolder(root);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            TryDelete(top);  // (half a backup must not be offered as one)
+            SafeFiles.TryRemove(top + Partial);
             throw new IOException($"The backup couldn't be made, so nothing was changed. ({e.Message})", e);
         }
-        return dest;
+        return Path.Combine(top, inside);
+    }
+
+    /// <summary>The folders of a backup root that hold a finished backup.</summary>
+    public static IEnumerable<string> Stamps(string root) => !Directory.Exists(root) ? [] : Directory.EnumerateDirectories(root).Where(d => !d.EndsWith(Partial, StringComparison.Ordinal));
+
+    /// <summary>The place noted in a backup's folder (null: made by 1.2.1 or older, which didn't note it).</summary>
+    public static string? Place(string stamp)
+    {
+        try
+        {
+            var f = Path.Combine(stamp, Note);
+            if (!File.Exists(f)) return null;
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(f));
+            return doc.RootElement.GetProperty("profile").GetString();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException) { return null; }
     }
 
     /// <summary>The name a backup's folder gives its reason: "20260101-120000-2-before-restore" is "before restore".</summary>
     public static string Why(string folderName) =>
         folderName.Length > 16 ? folderName[16..].TrimStart('-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Replace('-', ' ') : "";
 
-    /// <summary>A slot's folder replaced by a copy of another; what was there is backed up first (backedUp: told where).</summary>
-    public static void Replace(string root, string from, string slotFolder, Action<string>? backedUp = null)
+    /// <summary>When a backup was made, from its folder's name ("20260101-120000-2-…", also after "save-"), and which one of that second.</summary>
+    public static (DateTime when, int n) Made(string folder)
     {
+        var name = Path.GetFileName(folder);
+        if (name.StartsWith("save-", StringComparison.Ordinal)) name = name[5..];
+        if (name.Length >= 15 && DateTime.TryParseExact(name[..15], "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
+            return (t, int.TryParse(new string(name[15..].TrimStart('-').TakeWhile(char.IsAsciiDigit).Take(9).ToArray()), out var n) ? n : 0);
+        try { return (Directory.GetLastWriteTime(folder), 0); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (DateTime.MinValue, 0); }
+    }
+
+    // ---------------------------------------------------------------- changes
+
+    /// <summary>Directly before the slot is moved: the game still isn't running, and the slot is still what the backup holds.</summary>
+    static void LastCheck(string slot, string? backup, Func<string?>? busy)
+    {
+        Refuse(busy);
+        if (backup == null ? Holds(slot) : SafeFiles.Difference(slot, backup) != null) throw new IOException("The slot was written to in this moment. Close the game and try again.");
+    }
+
+    static void NoLinks(string slot)
+    {
+        if (SafeFiles.LinkInside(slot) is { } link) throw new IOException($"{Path.GetFileName(slot)} has a link in it ({link}), which would be lost. Nothing was changed.");
+    }
+
+    /// <summary>A slot's folder replaced by a copy of another; what was there is backed up first.</summary>
+    public static void Replace(string root, string from, string slotFolder, Func<string?>? busy = null, string? place = null)
+    {
+        using var turn = SaveTurn.Take();
+        Refuse(busy);
         var slot = Trim(slotFolder);
-        string tmp = slot + ".restoring", old = slot + ".old";
-        // (a change cut off by a crash or a power cut left the slot under its other name)
-        if (!Directory.Exists(slot) && Holds(old)) Directory.Move(old, slot);
-        if (Holds(slot)) { var made = Backup(root, slot, "before-restore"); backedUp?.Invoke(made); }
+        if (SafeFiles.SamePath(from, slot)) throw new IOException("That's the same slot.");
+        SafeFiles.PutBack(slot);
+        var real = SafeFiles.Real(slot);
+        NoLinks(real);
+        var backup = Holds(real) ? BackupNow(root, slot, "before-restore", busy, place) : null;
+        var made = real + SafeFiles.New;
         try
         {
-            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-            Copy(from, tmp);
-            if (Directory.Exists(old)) Directory.Delete(old, true);
-            if (Directory.Exists(slot)) Directory.Move(slot, old);
-            try { Directory.Move(tmp, slot); }
-            catch (Exception) { if (Directory.Exists(old) && !Directory.Exists(slot)) Directory.Move(old, slot); throw; }
+            if (Directory.Exists(made)) Directory.Delete(made, true);
+            SafeFiles.Copy(from, made);
+            SafeFiles.Swap([(made, real)], () => LastCheck(real, backup, busy));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            TryDelete(tmp);
+            SafeFiles.TryRemove(made);
             throw new IOException($"The slot wasn't changed. ({e.Message})", e);
         }
-        TryDelete(old);
     }
 
     /// <summary>A slot removed, backed up first. It is moved aside in one step, so it is either there whole or gone.</summary>
-    public static void Delete(string root, string slotFolder)
+    public static void Delete(string root, string slotFolder, Func<string?>? busy = null, string? place = null)
     {
+        using var turn = SaveTurn.Take();
+        Refuse(busy);
         var slot = Trim(slotFolder);
-        Backup(root, slot, "before-delete");
-        var gone = slot + ".deleted";
-        try
-        {
-            if (Directory.Exists(gone)) Directory.Delete(gone, true);
-            Directory.Move(slot, gone);
-        }
+        NoLinks(SafeFiles.Real(slot));
+        var backup = BackupNow(root, slot, "before-delete", busy, place);
+        try { SafeFiles.TakeAway(slot, () => LastCheck(slot, backup, busy)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"The slot wasn't deleted. ({e.Message})", e); }
-        TryDelete(gone);
-    }
-
-    /// <summary>A folder copied with everything in it, and each copy's size checked against the file it came from.</summary>
-    static void Copy(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from))
-        {
-            var dest = Path.Combine(to, Path.GetFileName(f));
-            File.Copy(f, dest, true);
-            if (new FileInfo(dest).Length != new FileInfo(f).Length) throw new IOException($"{Path.GetFileName(f)} wasn't copied whole.");
-        }
-        foreach (var d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
-    }
-
-    static void TryDelete(string dir)
-    {
-        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn($"Saves: couldn't remove {Log.Scrub(dir)} (it can be deleted by hand): {e.Message}"); }
     }
 }

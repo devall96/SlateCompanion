@@ -633,6 +633,19 @@ run "third-party notices are complete" py check_notices
 run "no test is switched off" py check_tests_complete
 
 APP=src/SlateCompanion/bin/Release/net10.0/SlateCompanion.dll
+# The save self-test's part for a full disk, on a 1.5 MB disk in memory that only this command sees. No root needed.
+full_disk() { # fewest passes
+    local out=$TMP/self-disk passed
+    mkdir -p "$TMP/disk-home" "$TMP/small-disk"
+    env -u DISPLAY -u WAYLAND_DISPLAY HOME="$TMP/disk-home" XDG_DATA_HOME= XDG_CONFIG_HOME= SLATECOMPANION_DATA="$TMP/disk-home/slate" \
+        SLATECOMPANION_FAKE_GAMES=1 python3 -I "$TMP/checks.py" limited 90 unshare -rm sh -c \
+        'mount -t tmpfs -o size=1500k,mode=1777 tmpfs "$1" && "$2" "$3" --saves-selftest "$1"' sh "$TMP/small-disk" "$DOTNET" "$APP" >"$out" 2>&1
+    local code=$?
+    passed=$(grep '^ok ' "$out" | grep -c 'disk full')
+    if [ $code != 0 ]; then grep -v '^ok ' "$out" | tail -n 30; echo "exit code $code"; return 1; fi
+    [ "$passed" -ge "$1" ] || { echo "only $passed checks on the full disk ran, there were $1"; return 1; }
+}
+
 self_test() { # name, fewest passes: a count below it means tests went missing
     local out=$TMP/self-$1 passed
     # A home of its own: never the player's settings, saves or games. No display: nothing can open.
@@ -648,9 +661,11 @@ rm -f "$APP" # (so a failed build can't leave an old program to test)
 run "it builds (Release)" build src/SlateCompanion
 if [ -f "$APP" ]; then
     run "self-test: Tears of the Kingdom" self_test totk 61
-    run "self-test: Ocarina of Time (Longshot)" self_test longshot 172
-    run "self-test: changing saves, in all three games" self_test saves 64
+    run "self-test: Ocarina of Time (Longshot)" self_test longshot 200
+    run "self-test: changing saves, in all three games" self_test saves 155
     run "self-test: cooking" self_test cooking 24
+    if unshare -rm true 2>/dev/null; then run "self-test: changing saves on a full disk" full_disk 22
+    else not_checked "changing saves on a full disk (needs a small disk of its own: Linux's unshare without root)"; fi
 else
     not_checked "the four self-tests (the build failed)"
 fi

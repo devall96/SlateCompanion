@@ -301,11 +301,34 @@ public sealed class MainWindow : Window
         hooks.Restore(chosen);
         await Reopen();
         Report("back on the list", Shows("Play starts this one"));
+        if (Look.Game == "totk") await TotkRestoreCheck(Report, Shot);
 
         hooks.SetCs(beforeCs, beforePreset);
         Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
             if (fails > 0) Program.CheckFailed = true;
         Close();
+    }
+
+    /// <summary>TOTK's Save files: Restore asks first, naming both profiles, and Cancel changes nothing.</summary>
+    async Task TotkRestoreCheck(Action<string, bool> report, Action<string> shot)
+    {
+        if (App.Totk.Slot is not { } slot) { report("Restore asks: a save slot is there", false); return; }
+        var backup = UI.TotkViews.TotkGame.Backup(slot.Folder, "by-hand");
+        Go("saves");
+        await Task.Delay(1000);
+        static Button? Find(Window w, string text) => w.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsEffectivelyVisible && (b.Content as string == text || b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text)));
+        int before = UI.TotkViews.TotkGame.Backups().Count;
+        Find(this, "Restore")?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(600);
+        var asks = OwnedWindows.FirstOrDefault(w => Find(w, "Back up and restore") != null);
+        var words = asks == null ? "" : string.Join(" ", asks.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        var place = Ui.ShortPath(Path.GetDirectoryName(slot.Folder)!);
+        report("Restore asks first, and names the profile it's from and the one it goes into", words.Contains($"from {place}.") && words.Contains($"of {place}, which has a save"));
+        shot("restore-question");
+        if (asks != null && Program.Args.Contains("--hold")) await Task.Delay(8000);  // (time for a picture of the whole screen)
+        asks?.Close();
+        await Task.Delay(400);
+        report("Cancel: nothing changed", asks != null && UI.TotkViews.TotkGame.Backups().Count == before && SafeFiles.Difference(slot.Folder, backup) == null);
     }
 
     /// <summary>

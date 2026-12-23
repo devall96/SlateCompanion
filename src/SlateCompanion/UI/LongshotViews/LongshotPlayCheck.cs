@@ -79,7 +79,117 @@ public static class LongshotPlayCheck
         k.Report("back on the list", k.Shows("Play starts this one"));
         File.WriteAllText(Path.Combine(install, "exitcode"), "0");
 
+        await ProfileChanged(k);
         await Map(k);
+    }
+
+    /// <summary>
+    /// The profile the game is played with changes (in its launcher) while a screen of Slate Companion is open: nothing is
+    /// restored, copied or started for the profile the screen didn't show. And one that can't be told is asked for.
+    /// </summary>
+    static async Task ProfileChanged(PlayCheckKit k)
+    {
+        var p = App.Longshot;
+        var install = p.Install!;
+        var top = Path.Combine(p.Folder, "profile check");
+        var (a, b) = (Path.Combine(top, "first"), Path.Combine(top, "second"));
+        const string account = "00000000000000000000000000000a01";
+        string Slot(string profile, string slot = "slot_00") => Path.Combine(LongshotInstall.SaveRoot(profile, install), account, slot);
+        void Save(string profile, string text)
+        {
+            Directory.CreateDirectory(Slot(profile));
+            File.WriteAllText(Path.Combine(profile, "profile.json"), "{}");
+            File.WriteAllText(Path.Combine(Slot(profile), "progress.sav"), text);
+        }
+        string Text(string profile, string slot = "slot_00") => Path.Combine(Slot(profile, slot), "progress.sav") is var f && File.Exists(f) ? File.ReadAllText(f) : "(none)";
+        if (Directory.Exists(top)) Directory.Delete(top, true);
+        Save(a, "first"); Save(b, "second");
+        LongshotSaves.Backup(p.BackupRoot, Slot(b), "manual");
+        // what the launcher plays with: in Recomp Launcher's manifest, or the Longshot Launcher's settings
+        var picked = p.PickedProfile;
+        var manifest = Path.Combine(install, "recomplauncher.json");
+        bool ours = File.Exists(manifest);
+        var was = ours ? File.ReadAllText(manifest) : "";
+        void Choose(string profile)
+        {
+            if (ours) File.WriteAllText(manifest, System.Text.Json.JsonSerializer.Serialize(new { format = 1, name = "Longshot", start = new { args = new[] { "--profile", profile } } }));
+            else p.PickProfile(profile);
+        }
+        IEnumerable<T> In<T>(Window w) where T : Control => w.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
+        Button? Btn(Window w, string text) => In<Button>(w).FirstOrDefault(x => x.Content as string == text || x.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));
+        void Click(Window w, string text) { var x = Btn(w, text); k.Report($"profile check: button \"{text}\" there", x != null); x?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }
+        string Words(Window w) => string.Join("\n", In<TextBlock>(w).Select(t => t.Text));
+        async Task Saves() { App.Main.Go("home"); await Task.Delay(300); App.Main.Go("saves"); await Task.Delay(700); }
+        void CloseAll() { foreach (var w in App.Main.OwnedWindows.ToList()) w.Close(); UI.ErrorWindow.Last?.Close(); }
+        try
+        {
+            if (ours) p.PickProfile(null);
+            Choose(a);
+            await Saves();
+            Choose(b);
+            Click(App.Main, "Restore");
+            await Task.Delay(500);
+            k.Report("Restore after the profile changed: stopped before the question, nothing changed", App.Main.OwnedWindows.All(w => Btn(w, "Back up and restore") == null) && Text(a) == "first" && Text(b) == "second");
+            CloseAll();
+
+            Choose(a);
+            await Saves();
+            Click(App.Main, "Restore");
+            await Task.Delay(500);
+            var asks = App.Main.OwnedWindows.FirstOrDefault(w => Btn(w, "Back up and restore") != null);
+            k.Report("Restore asks, and names the profile it goes into", asks != null && Words(asks).Contains($"of {Ui.ShortPath(a)}, which has"));
+            Choose(b);
+            if (asks != null) Click(asks, "Back up and restore");
+            await Task.Delay(700);
+            k.Report("the profile changed while the question was open: nothing changed", Text(a) == "first" && Text(b) == "second");
+            CloseAll();
+
+            Choose(a);
+            await Saves();
+            Click(App.Main, "Restore");
+            await Task.Delay(500);
+            if (App.Main.OwnedWindows.FirstOrDefault(w => Btn(w, "Back up and restore") != null) is { } again) Click(again, "Back up and restore");
+            await Task.Delay(700);
+            k.Report("Restore: into the profile named, and no other", Text(a) == "second" && Text(b) == "second" && LongshotSaves.Backups(p.BackupRoot)[0] is { Label: "Before restore" } made && File.ReadAllText(Path.Combine(made.Folder, "progress.sav")) == "first");
+
+            // Play
+            var args = Path.Combine(install, "args.txt");
+            Choose(a);
+            await k.Reopen();
+            await Task.Delay(1500);
+            if (File.Exists(args)) File.Delete(args);
+            Choose(b);
+            k.Press("Play");
+            await Task.Delay(1500);
+            bool Started(string profile) => File.Exists(args) && File.ReadLines(args).Any(l => l.Trim().Replace("\"", "") == "--profile " + profile);
+            k.Report("Play after the profile changed: not started, says so", !Started(a) && !Started(b) && k.All().OfType<TextBlock>().Any(t => t.Text?.StartsWith("The profile changed since", StringComparison.Ordinal) == true));
+            k.Press("Play");
+            for (int i = 0; i < 20 && !Started(b); i++) await Task.Delay(200);
+            k.Report("Play again: started with the one shown now", Started(b));
+            await Task.Delay(2500);
+
+            if (ours)
+            {
+                p.SaveSettings(s => s.ExtraProfiles.AddRange([a, b]));
+                Choose("{somewhere}/profile");
+                await k.Reopen();
+                k.Report("a profile that can't be told: Play asks which", k.Shows("Which profile do you play with?") && k.All().OfType<Button>().All(x => !x.Classes.Contains("play")));
+                k.Shot("ask-profile-play");
+                await Saves();
+                k.Report("and so does Save files, with no save to change", Words(App.Main).Contains("Which profile do you play with?") && Btn(App.Main, "Restore") == null);
+                k.Shot("ask-profile-saves");
+                Click(App.Main, "Use this one");
+                await Task.Delay(800);
+                k.Report("the one chosen is used", !p.ProfileUnknown && p.PickedProfile != null && !Words(App.Main).Contains("Which profile do you play with?"));
+            }
+        }
+        finally
+        {
+            CloseAll();
+            if (ours) File.WriteAllText(manifest, was);
+            p.SaveSettings(s => s.ExtraProfiles.RemoveAll(d => d == a || d == b));
+            p.PickProfile(picked);
+        }
     }
 
     /// <summary>The map: the overview's places open their maps, exits lead on, a pin shows its entry and its tick is the checklist's.</summary>

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace SlateCompanion.Longshot;
 
 /// <summary>A save slot of a Longshot save (&lt;save id&gt;/slot_NN with progress.sav and caption.sav).</summary>
@@ -55,7 +53,7 @@ public static class LongshotSaves
         {
             if (!Directory.Exists(saveRoot)) return [];
             return Directory.EnumerateDirectories(saveRoot)
-                .Where(d => File.Exists(Path.Combine(d, "account.sav")) || Directory.EnumerateDirectories(d, "slot_*").Any())
+                .Where(d => File.Exists(Path.Combine(d, "account.sav")) || Directory.EnumerateDirectories(d, "slot_*").Any(s => SlotFiles.IsSlotName(Path.GetFileName(s))))
                 .Order(StringComparer.Ordinal).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
@@ -68,7 +66,7 @@ public static class LongshotSaves
         var r = new List<LongshotSlot>();
         try
         {
-            foreach (var s in Directory.EnumerateDirectories(account, "slot_*").Order(StringComparer.Ordinal))
+            foreach (var s in Directory.EnumerateDirectories(account, "slot_*").Where(d => SlotFiles.IsSlotName(Path.GetFileName(d))).Order(StringComparer.Ordinal))
             {
                 if (!IsSlot(s)) continue;
                 var files = new DirectoryInfo(s).GetFiles();
@@ -79,79 +77,61 @@ public static class LongshotSaves
         return r;
     }
 
-    /// <summary>A slot copied to a backup folder: &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/&lt;save id&gt;/&lt;slot&gt;.</summary>
-    public static string Backup(string root, string slotFolder, string why)
+    /// <summary>
+    /// Why a slot can't be changed (or copied whole) now, or null: Longshot uses the profile it is in, also when that is
+    /// reached through a link, or one of the <paramref name="profiles"/> given.
+    /// </summary>
+    public static string? Busy(string slotFolder, params IEnumerable<string?> profiles) =>
+        new[] { LongshotLocks.OwnerOf(slotFolder), LongshotLocks.OwnerOf(SafeFiles.Real(slotFolder)) }.Concat(profiles).Distinct().Select(LongshotLocks.Busy).FirstOrDefault(x => x != null);
+
+    /// <summary>A slot copied to a backup folder: &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/&lt;save id&gt;/&lt;slot&gt;, with a note of the profile it's from.</summary>
+    public static string Backup(string root, string slotFolder, string why, params IEnumerable<string?> profiles)
     {
         if (!IsSlot(slotFolder)) throw new IOException("That isn't a save slot (no progress.sav).");
-        var dest = SlotFiles.Backup(root, slotFolder, why);
-        NoteProfile(dest, slotFolder);
+        var others = profiles.ToList();
+        var dest = SlotFiles.Backup(root, slotFolder, why, () => Busy(slotFolder, others), LongshotLocks.OwnerOf(slotFolder));
         Log.Info($"Longshot save backed up: {Path.GetFileName(slotFolder)} ({why})");
         return dest;
     }
 
-    /// <summary>A slot (a backup's, or another slot) put into a slot folder of a save; what was there is backed up first.</summary>
-    public static void Restore(string root, string profile, string from, string slotFolder)
-    {
-        // (the profile whose saves these are, whatever profile is in use: a game playing it must not lose them)
-        if ((LongshotLocks.Busy(LongshotLocks.OwnerOf(slotFolder)) ?? LongshotLocks.Busy(profile)) is { } why) throw new IOException(why);
-        RestoreUnchecked(root, from, slotFolder);
-    }
-
-    /// <summary>Restore without the "is Longshot using the profile" check (the self-test's own trees only).</summary>
-    public static void RestoreUnchecked(string root, string from, string slotFolder)
+    /// <summary>
+    /// A slot (a backup's, or another slot) put into a slot folder of a save; what was there is backed up first.
+    /// <paramref name="profiles"/>: the profile in use, and any other whose saves could be these.
+    /// </summary>
+    public static void Restore(string root, string from, string slotFolder, params IEnumerable<string?> profiles)
     {
         if (!IsSlot(from)) throw new InvalidDataException("That has no progress.sav: it isn't a Longshot save slot.");
-        if (LongshotInstall.SamePath(from, slotFolder)) throw new IOException("That's the same slot.");
         if (new FileInfo(Path.Combine(from, "progress.sav")).Length == 0) throw new InvalidDataException("That slot's progress.sav is empty.");
-        SlotFiles.Replace(root, from, slotFolder, made => NoteProfile(made, slotFolder));
+        // (the profile whose saves these are, whatever profile is in use: a game playing it must not lose them)
+        var others = profiles.ToList();
+        SlotFiles.Replace(root, from, slotFolder, () => Busy(slotFolder, others), LongshotLocks.OwnerOf(slotFolder));
         Log.Info($"Longshot save put into {Path.GetFileName(slotFolder.TrimEnd(Path.DirectorySeparatorChar))}");
     }
 
     /// <summary>A slot copied into another slot of a save (that one backed up first when it has a save).</summary>
-    public static void Copy(string root, string profile, string from, string account, string slotName)
-        => Restore(root, profile, from, Path.Combine(account, slotName));
+    public static void Copy(string root, string from, string account, string slotName, params IEnumerable<string?> profiles)
+        => Restore(root, from, Path.Combine(account, slotName), profiles);
 
     /// <summary>A backed-up slot. From: the profile it was in (null: made by 1.2.1 or older, which didn't note it).</summary>
     public sealed record BackupSlot(string Folder, string Label, DateTime Time, string Account, string Slot, string? From);
 
-    /// <summary>The note beside a backup: &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/from.json.</summary>
-    static string FromFile(string backup) => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(backup)!)!, "from.json");
-
-    /// <summary>Notes which profile a backup is from: two of them can have the same slots. Without it the backup is still whole.</summary>
-    static void NoteProfile(string backup, string slotFolder)
-    {
-        try { File.WriteAllText(FromFile(backup), JsonSerializer.Serialize(new { profile = LongshotLocks.OwnerOf(slotFolder) })); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("Longshot backup: couldn't note its profile: " + e.Message); }
-    }
-
-    static string? From(string backup)
-    {
-        try
-        {
-            if (!File.Exists(FromFile(backup))) return null;
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(FromFile(backup)));
-            return doc.RootElement.GetProperty("profile").GetString();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException) { return null; }
-    }
-
-    /// <summary>The backups under a root, newest first.</summary>
+    /// <summary>The backups under a root, the last one made first.</summary>
     public static List<BackupSlot> Backups(string root)
     {
         var r = new List<BackupSlot>();
         if (!Directory.Exists(root)) return r;
         try
         {
-            foreach (var stamp in Directory.EnumerateDirectories(root))
+            foreach (var stamp in SlotFiles.Stamps(root).OrderByDescending(SlotFiles.Made))
                 foreach (var account in Directory.EnumerateDirectories(stamp))
                     foreach (var slot in Directory.EnumerateDirectories(account).Where(IsSlot))
                     {
                         var why = SlotFiles.Why(Path.GetFileName(stamp));
                         r.Add(new BackupSlot(slot, why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
-                            Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot), From(slot)));
+                            Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot), SlotFiles.Place(stamp)));
                     }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return r.OrderByDescending(b => b.Time).ToList();
+        return r;
     }
 }

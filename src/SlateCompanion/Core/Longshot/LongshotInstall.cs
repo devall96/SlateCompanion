@@ -69,13 +69,14 @@ public static class LongshotInstall
 
     /// <summary>
     /// The profile an install's own launcher plays with: what Recomp Launcher's manifest starts it with, or the Longshot
-    /// Launcher's choice. {config}/Longshot when there's no install, or its manifest names no profile.
+    /// Launcher's choice; {config}/Longshot when there's no install. Null: the manifest doesn't say it in a way known here
+    /// (no --profile, another placeholder, ~ or %NAME%) or the launcher's settings can't be read, so it can't be told, and isn't guessed.
     /// </summary>
-    public static string LauncherProfile(string? install)
+    public static string? LauncherProfile(string? install)
     {
         if (install == null) return OldProfile();
-        if (!FromRecompLauncher(install)) return LongshotLauncher.ProfileFor(install);
-        return StartTemplate(install) is { } t && Expand(Path.IsPathRooted(t) || t.StartsWith('{') ? t : "{install}/" + t, install) is { } p ? p : OldProfile();
+        if (!FromRecompLauncher(install)) return LongshotLauncher.SettingsUnreadable(install) ? null : LongshotLauncher.ProfileFor(install);
+        return StartTemplate(install) is { } t && !(t[0] is '~' or '$' || t.Contains('%')) ? Expand(Path.IsPathRooted(t) || t.StartsWith('{') ? t : "{install}/" + t, install) : null;
     }
 
     /// <summary>A manifest path with its {config}, {local} and {install} filled in (other placeholders: null).</summary>
@@ -99,7 +100,7 @@ public static class LongshotInstall
             using var doc = JsonDocument.Parse(File.ReadAllBytes(m));
             return doc.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() == "Longshot";
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException) { return false; }
     }
 
     /// <summary>Installed by Recomp Launcher (it has the manifest), not by the official Longshot Launcher.</summary>
@@ -222,32 +223,7 @@ public static class LongshotInstall
     }
 
     /// <summary>The same folder or file, also when one of the paths goes through a link (/home is a link to /var/home on some Linux systems).</summary>
-    public static bool SamePath(string? a, string? b) => a != null && b != null && (Same(a, b) || Same(Real(a), Real(b)));
-
-    static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
-        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-
-    /// <summary>A path with the links on its way followed.</summary>
-    static string Real(string path)
-    {
-        var full = Path.GetFullPath(path);
-        try
-        {
-            for (int links = 0; links < 40; links++)
-            {
-                var root = Path.GetPathRoot(full) ?? "";
-                var parts = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
-                string at = root;
-                int i = 0;
-                string? target = null;
-                for (; i < parts.Length && target == null; i++) target = new DirectoryInfo(at = Path.Combine(at, parts[i])).LinkTarget;
-                if (target == null) return full;
-                full = Path.GetFullPath(Path.Combine([Path.GetDirectoryName(at)!, target, .. parts[i..]]));
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return full;
-    }
+    public static bool SamePath(string? a, string? b) => SafeFiles.SamePath(a, b);
 
     /// <summary>What an exit code of Longshot's means, in plain words (null: not one it explains).</summary>
     public static string? ExitMessage(int code, string? install = null) => code switch
@@ -317,6 +293,8 @@ public static class LongshotLocks
     public static string? Busy(string? profile)
     {
         if (profile == null) return null;
+        // (the Windows game under Wine or Proton: which profile it plays can't be told from here)
+        if (!OperatingSystem.IsWindows() && RunningPrograms.Any("Longshot.exe", "longshot-game.exe")) return "Longshot is running (the Windows version): close the game first, so it doesn't write over the change.";
         if (RunningPid(profile) is int pid) return $"Longshot is running for this profile (process {pid}): close the game first, so it doesn't write over the change.";
         foreach (var f in LockFiles(profile))
             if (Held(f)) return $"Longshot holds {Path.GetFileName(f)} in this profile (the game or its builder is using it): close it and try again.";
@@ -339,7 +317,7 @@ public static class LongshotLocks
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
     }
 
-    /// <summary>Someone holds a lock on this file (a missing file is not held).</summary>
+    /// <summary>Someone holds a lock on this file (a missing file is not held; one that can't be read counts as held).</summary>
     public static bool Held(string file)
     {
         if (!File.Exists(file)) return false;
@@ -356,10 +334,10 @@ public static class LongshotLocks
             return false;
         }
         catch (IOException) { return true; }
-        catch (UnauthorizedAccessException) { return false; }
+        catch (UnauthorizedAccessException) { return true; }  // (can't be told: as if it were held)
     }
 
-    /// <summary>Linux: a lock on the open file's inode by another process, in /proc/locks (POSIX or flock).</summary>
+    /// <summary>Linux: a lock on the open file's inode by another process, in /proc/locks (POSIX or flock). When it can't be told: yes.</summary>
     static bool HeldInProcLocks(FileStream fs)
     {
         try
@@ -367,7 +345,7 @@ public static class LongshotLocks
             var fd = fs.SafeFileHandle.DangerousGetHandle().ToInt64();
             var info = File.ReadAllLines($"/proc/self/fdinfo/{fd}");
             var ino = info.FirstOrDefault(l => l.StartsWith("ino:", StringComparison.Ordinal))?[4..].Trim();
-            if (ino == null) return false;
+            if (ino == null) return HeldByRecord(fs.Name);  // (Linux older than 5.14 doesn't say it)
             var me = Environment.ProcessId.ToString();
             foreach (var line in File.ReadLines("/proc/locks"))
             {
@@ -379,6 +357,15 @@ public static class LongshotLocks
             }
             return false;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    /// <summary>A POSIX lock on the file by another process, found by trying to take one.</summary>
+    static bool HeldByRecord(string file)
+    {
+        using var fs = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        if (!OperatingSystem.IsLinux()) return false;
+        try { fs.Lock(0, 0); fs.Unlock(0, 0); return false; }
+        catch (IOException) { return true; }
     }
 }

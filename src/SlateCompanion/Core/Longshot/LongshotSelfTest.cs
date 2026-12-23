@@ -191,18 +191,18 @@ public static class LongshotSelfTest
             using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
                 bool refused = false;
-                try { LongshotSaves.Restore(backups, profile, b, slot2); } catch (IOException) { refused = true; }
+                try { LongshotSaves.Restore(backups, b, slot2, profile); } catch (IOException) { refused = true; }
                 Check("restore refused while Longshot holds the profile", refused && File.ReadAllBytes(Path.Combine(slot2, "progress.sav")).SequenceEqual(before));
             }
-            LongshotSaves.Restore(backups, profile, b, slot2);
+            LongshotSaves.Restore(backups, b, slot2, profile);
             Check("restore: the slot now has the backup's files", SameFiles(b, slot2));
             Check("restore: what was there was backed up first", LongshotSaves.Backups(backups).Any(x => x.Label == "Before restore" && File.ReadAllBytes(Path.Combine(x.Folder, "progress.sav")).SequenceEqual(before)));
             Check("restore: no work folders left", !Directory.Exists(slot2 + ".restoring") && !Directory.Exists(slot2 + ".old"));
-            LongshotSaves.Copy(backups, profile, slots[1].Folder, acc, "slot_05");
+            LongshotSaves.Copy(backups, slots[1].Folder, acc, "slot_05", profile);
             Check("copy into an empty slot", SameFiles(slots[1].Folder, Path.Combine(acc, "slot_05")));
-            bool same = false; try { LongshotSaves.Copy(backups, profile, slots[1].Folder, acc, "slot_01"); } catch (IOException) { same = true; }
+            bool same = false; try { LongshotSaves.Copy(backups, slots[1].Folder, acc, "slot_01", profile); } catch (IOException) { same = true; }
             Check("copy onto itself refused", same);
-            bool notSlot = false; try { LongshotSaves.Restore(backups, profile, work, slot2); } catch (InvalidDataException) { notSlot = true; }
+            bool notSlot = false; try { LongshotSaves.Restore(backups, work, slot2, profile); } catch (InvalidDataException) { notSlot = true; }
             Check("a folder without progress.sav refused", notSlot);
             Check("account and option files untouched", File.Exists(Path.Combine(acc, "account.sav")) && File.Exists(Path.Combine(acc, "option.sav")));
 
@@ -436,8 +436,26 @@ public static class LongshotSelfTest
                 Check("profile: 4.1 and older: {config}/Longshot", p.Profile == older && LongshotInstall.SamePath(p.SaveRoot, Path.Combine(older, "saves", "save")));
             }
             Check("profile: --profile=<folder> is read too", LongshotInstall.LauncherProfile(Install("equals", true, "--profile={install}/profile")) == Path.Combine(top, "equals", "profile"));
-            Check("profile: a manifest that names none: {config}/Longshot", LongshotInstall.LauncherProfile(Install("no args", true, "--other")) == older);
-            Check("profile: a placeholder Slate doesn't know: {config}/Longshot", LongshotInstall.LauncherProfile(Install("unknown", true, "--profile", "{somewhere}/profile")) == older);
+            // a manifest that says it in a way that isn't known here: not guessed, asked
+            foreach (var (what, args) in new (string, string[])[] { ("names none", ["--other"]), ("another placeholder", ["--profile", "{somewhere}/profile"]), ("another option", ["--data", "{install}/profile"]), ("~", ["--profile", "~/x"]), ("%APPDATA%", ["--profile", "%APPDATA%/x"]) })
+                using (var p = App("unknown " + args[^1].Length, Install("unknown " + args[^1].Length, true, args)))
+                {
+                    bool asks = p.ProfileUnknown && p.KnownAutomatic == null && p.Busy() != null && p.Accounts().Count == 0;
+                    p.PickProfile(older);
+                    Check($"profile: a manifest with {what}: not guessed; the one picked is used", asks && !p.ProfileUnknown && p.Profile == older);
+                }
+            {
+                var (version, _) = MakeFake(Path.Combine(top, "damaged"), true);
+                var launcher = Path.Combine(LongshotLauncher.Of(version)!.Control, "launcher-settings.json");
+                bool known = LongshotInstall.LauncherProfile(version) != null;
+                File.WriteAllText(launcher, "{\"format\":2,\"curr");
+                Check("profile: the Longshot Launcher's settings half written: not guessed", known && LongshotInstall.LauncherProfile(version) == null);
+            }
+            {
+                var list = Path.Combine(top, "list"); Directory.CreateDirectory(list);
+                File.WriteAllText(Path.Combine(list, OperatingSystem.IsWindows() ? "Longshot.exe" : "Longshot"), ""); File.WriteAllText(Path.Combine(list, "recomplauncher.json"), "[]");
+                Check("not Longshot: a manifest that is a list", !LongshotInstall.IsInstall(list));
+            }
             Check("profile: an install folder with braces in its name", LongshotInstall.LauncherProfile(Install("{games}", true)) == Path.Combine(top, "{games}", "profile"));
 
             Save(older, "old", day);
@@ -456,7 +474,7 @@ public static class LongshotSelfTest
                     using var game = new FileStream(Path.Combine(held, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                     int had = LongshotSaves.Backups(p.BackupRoot).Count;
                     bool no = false;
-                    try { LongshotSaves.Restore(p.BackupRoot, profile, saved, Path.Combine(held, "saves", "save", "00000000000000000000000000000a01", "slot_00")); } catch (IOException) { no = true; }
+                    try { LongshotSaves.Restore(p.BackupRoot, saved, Path.Combine(held, "saves", "save", "00000000000000000000000000000a01", "slot_00"), profile); } catch (IOException) { no = true; }
                     Check(what, no && Text(held) == (held == own ? "own" : "old") && LongshotSaves.Backups(p.BackupRoot).Count == had);
                 }
                 using (new FileStream(Path.Combine(own, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -497,7 +515,7 @@ public static class LongshotSelfTest
                     Check($"backups: {what} say the place isn't recorded", LongshotSaves.Backups(p.BackupRoot) is { Count: 2 } old && old.All(x => x.From == null && UI.LongshotViews.Ls.Place(x) == "place not recorded")
                         && UI.LongshotViews.Ls.RestoreQuestion(LongshotSaves.Backups(p.BackupRoot)[0], own, null, "slot_00").Contains("place not recorded"));
                 }
-                LongshotSaves.Restore(p.BackupRoot, own, made.Single(x => x.From == older).Folder, Slot(own));
+                LongshotSaves.Restore(p.BackupRoot, made.Single(x => x.From == older).Folder, Slot(own), own);
                 Check("backups: the one made before a restore names its place too", LongshotSaves.Backups(p.BackupRoot).Any(x => x.Label == "Before restore" && x.From == own) && Text(own) == "old");
                 Save(own, "own", day.AddDays(1));
             }
@@ -520,8 +538,8 @@ public static class LongshotSelfTest
                     foreach (var to in LongshotSaves.Targets(account, slot).Where(t => t != slot))
                     {
                         var was = Now(); tried++;
-                        if (tried % 2 == 0) LongshotSaves.Copy(root, profile, Path.Combine(account, slot), account, to);
-                        else LongshotSaves.Restore(root, profile, LongshotSaves.Backup(root, Path.Combine(account, slot), "manual"), Path.Combine(account, to));
+                        if (tried % 2 == 0) LongshotSaves.Copy(root, Path.Combine(account, slot), account, to, profile);
+                        else LongshotSaves.Restore(root, LongshotSaves.Backup(root, Path.Combine(account, slot), "manual"), Path.Combine(account, to), profile);
                         var now = Now();
                         right &= now[to] == label && now.All(x => x.Key == to || was.TryGetValue(x.Key, out var old) && old == x.Value) && now.Count == was.Count + (was.ContainsKey(to) ? 0 : 1)
                             && LongshotSlot.MasterQuest(to) == LongshotSlot.MasterQuest(slot)
@@ -558,6 +576,17 @@ public static class LongshotSelfTest
             for (int start = 1; start <= 2; start++)
                 using (var p = new LongshotProgress(app)) Check($"upgrade from 1.2.1: a picked profile stays picked (start {start})", p.Profile == older && p.PickedProfile == older && p.Settings.HideDone);
             using (var p = new LongshotProgress(app)) { p.SaveSettings(x => x.InstallFolder = a); p.SaveSettings(x => x.InstallFolder = Path.Combine(top, "another")); Check("upgrade from 1.2.1: and only for its install", p.PickedProfile == null); }
+            File.WriteAllText(settings, JsonSerializer.Serialize(new { profile = older }));
+            using (var p = new LongshotProgress(app)) { bool kept = p.PickedProfile == older; p.SaveSettings(x => x.InstallFolder = b); Check("upgrade from 1.2.1: picked with no copy chosen: stays picked for the one chosen next", kept && p.PickedProfile == older); p.SaveSettings(x => x.InstallFolder = Path.Combine(top, "another")); Check("upgrade from 1.2.1: and for no other", p.PickedProfile == null); }
+            if (!OperatingSystem.IsWindows() && Environment.UserName != "root")
+            {
+                File.WriteAllText(settings, JsonSerializer.Serialize(new { installFolder = b, profile = older }));
+                var dir = Path.GetDirectoryName(settings)!;
+                File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                try { using var p = new LongshotProgress(app); Check("upgrade from 1.2.1: settings that can't be written: it starts, with the pick", p.PickedProfile == older); }
+                catch (Exception e) { Check("upgrade from 1.2.1: settings that can't be written: it starts, with the pick (" + e.GetType().Name + ")", false); }
+                finally { File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+            }
             File.WriteAllText(settings, JsonSerializer.Serialize(new { installFolder = b, profile = (string?)null }));
             using (var p = new LongshotProgress(app)) Check("upgrade from 1.2.1: nothing picked: the install's own now", p.PickedProfile == null && p.Profile == own);
 
@@ -567,6 +596,16 @@ public static class LongshotSelfTest
                 var link = Path.Combine(work, "link");
                 Directory.CreateSymbolicLink(link, "choice with spaces");
                 Check("links: the same folder by another way", LongshotInstall.SamePath(Path.Combine(link, "lib 4.3", "profile"), own) && !LongshotInstall.SamePath(link, own));
+                var shared = Path.Combine(top, "shared"); Directory.CreateDirectory(shared); File.WriteAllText(Path.Combine(shared, "profile.json"), "{}");
+                Directory.CreateSymbolicLink(Path.Combine(shared, "saves"), Path.Combine(own, "saves"));
+                using (var q = App("shared", b))
+                {
+                    q.SaveSettings(x => x.ExtraProfiles.Add(shared));
+                    using (new FileStream(Path.Combine(shared, ".longshot.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+                        Check("links: a game playing another profile whose saves folder leads here: these saves are busy", q.Profile == own && q.Busy() != null);
+                    q.PickProfile(shared);
+                    Check("links: two profiles with one saves folder aren't two places", q.ProfilesWithSaves().Count(x => x.Profile == own || x.Profile == shared) == 1);
+                }
                 using var p = App("link", b);
                 p.PickProfile(older);
                 p.SaveSettings(x => x.InstallFolder = Path.Combine(link, "lib 4.3"));
@@ -596,7 +635,7 @@ public static class LongshotSelfTest
         var b = LongshotSaves.Backup(backups, slots[0].Folder, "manual");
         check("copy: backup same as the slot", SameFiles(slots[0].Folder, b));
         var target = Path.Combine(accounts[0], slots.Count < 6 ? LongshotSaves.SlotNames.First(n => slots.All(s => s.Name != n)) : slots[^1].Name);
-        LongshotSaves.RestoreUnchecked(backups, b, target);
+        LongshotSaves.Restore(backups, b, target);
         check($"copy: restored into {Path.GetFileName(target)}", SameFiles(b, target));
     }
 

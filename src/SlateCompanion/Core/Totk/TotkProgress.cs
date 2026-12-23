@@ -171,7 +171,7 @@ public sealed class TotkProgress : IChecks, IDisposable
             if (dir == null || !Directory.Exists(dir) || depth > 3) return;
             try
             {
-                if (Directory.EnumerateDirectories(dir, "slot_*").Any(s => File.Exists(Path.Combine(s, "progress.sav")))) { r.Add(dir); return; }
+                if (Directory.EnumerateDirectories(dir, "slot_*").Any(s => File.Exists(Path.Combine(s, "progress.sav")))) { if (!r.Any(x => SafeFiles.SamePath(x, dir))) r.Add(dir); return; }
                 foreach (var sub in Directory.EnumerateDirectories(dir)) Scan(sub, depth + 1);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -186,7 +186,7 @@ public sealed class TotkProgress : IChecks, IDisposable
         var r = new List<TotkSlot>();
         try
         {
-            foreach (var s in Directory.EnumerateDirectories(profile, "slot_*").Order(StringComparer.Ordinal))
+            foreach (var s in Directory.EnumerateDirectories(profile, "slot_*").Where(d => SlotFiles.IsSlotName(Path.GetFileName(d))).Order(StringComparer.Ordinal))
             {
                 var p = Path.Combine(s, "progress.sav");
                 if (!File.Exists(p)) continue;
@@ -240,20 +240,11 @@ public sealed class TotkProgress : IChecks, IDisposable
         if (profile == null) return false;
         var work = Path.Combine(profile, "save-tx", "work");
         try { return Directory.Exists(work) && Directory.EnumerateFileSystemEntries(work).Any(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }  // (can't tell)
     }
 
-    public static bool GameRunning()
-    {
-        try
-        {
-            var ps = System.Diagnostics.Process.GetProcessesByName("totk");
-            bool any = ps.Length > 0;
-            foreach (var p in ps) p.Dispose();
-            return any;
-        }
-        catch (Exception) { return false; }
-    }
+    /// <summary>Is the TOTK PC recomp running (any copy, also the Windows one under Wine or Proton)?</summary>
+    public static bool GameRunning() => RunningPrograms.Any("totk");
 
     // ------------------------------------------------------------------ reading
 
@@ -278,6 +269,7 @@ public sealed class TotkProgress : IChecks, IDisposable
         var profiles = Profiles();
         var profile = profiles.FirstOrDefault(p => string.Equals(p, Settings.SelectedProfile, StringComparison.OrdinalIgnoreCase)) ?? profiles.FirstOrDefault();
         if (profile == null) return (false, null, [], null, null, null, [], [], null);
+        SafeFiles.PutBackAll(profile, () => GameRunning() || Writing(Path.Combine(profile, "slot_00")) ? "busy" : null);
         var slots = SlotsOf(profile);
         var slot = slots.FirstOrDefault(s => s.Name == Settings.SelectedSlot) ?? slots.OrderByDescending(s => s.Modified).FirstOrDefault();
         if (slot == null) return (false, profile, slots, null, null, null, [], [], null);
