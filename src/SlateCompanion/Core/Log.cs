@@ -80,7 +80,7 @@ public static class Log
         string? real = null;
         try { if (home.Length > 0) real = SafeFiles.Real(home); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (real != null) yield return real;
-        // C:\Users\LONGNA~1\AppData\Local\Temp
+        // (…\LONGNA~1\AppData\Local\Temp)
         var temp = Path.GetTempPath();
         if (OperatingSystem.IsWindows() && temp.IndexOf(@"\AppData\", StringComparison.OrdinalIgnoreCase) is > 0 and var at) yield return temp[..at];
     }

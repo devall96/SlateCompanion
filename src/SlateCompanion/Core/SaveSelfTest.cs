@@ -399,8 +399,8 @@ public static class SaveSelfTest
         Remove(root);
 
         // error windows: a path without the user's name, which can be pasted
-        Check(Log.Shown(@"Access to 'C:\Users\Some One\AppData\x' is denied, C:\Users\Some One2\y, ~\z, SLOT~1\a", [@"C:\Users\some one"], true) == @"Access to '%USERPROFILE%\AppData\x' is denied, C:\Users\Some One2\y, %USERPROFILE%\z, SLOT~1\a"
-            && Log.Shown("/home/one/x and /var/home/one, /home/one2/y", ["/home/one", "/var/home/one"], false) == "~/x and ~, /home/one2/y", "error windows show the user folder as %USERPROFILE% or ~");
+        Check(Log.Shown(@"Access to 'D:\People\Some One\AppData\x' is denied, D:\People\Some One2\y, ~\z, SLOT~1\a", [@"D:\People\some one"], true) == @"Access to '%USERPROFILE%\AppData\x' is denied, D:\People\Some One2\y, %USERPROFILE%\z, SLOT~1\a"
+            && Log.Shown("/people/one/x and /disk/people/one, /people/one2/y", ["/people/one", "/disk/people/one"], false) == "~/x and ~, /people/one2/y", "error windows show the user folder as %USERPROFILE% or ~");
 
         // the folder for temporary files can't be written: said so, not "another Slate Companion"
         if (!OperatingSystem.IsWindows())
