@@ -35,12 +35,12 @@ The older profile is `~/.config/Longshot` on Linux and `%APPDATA%\Longshot` on W
 - **Restore and Copy check the profile the save is in**, whichever profile is in use, and are refused while Longshot plays it.
 - **A profile you pick stays picked, for that copy of Longshot only.** Settings now has an **Automatic** choice too, which follows your launcher.
 - **Backups say which profile they came from**, and Restore asks first. Backups made by 1.2.1 or older didn't note it: those say "Place not recorded".
-- **Save files lists every slot that holds a save**, also the ones past the game's six that Longshot adds, and Master Quest's.
+- **Slots nobody could see:** Save files only listed six slots, but Longshot can have 50, and Master Quest has its own. Every slot that holds a save is listed now, with the number the game gives it, and can be backed up, copied and restored.
 - **Safer save changes in all three games.** If the backup can't be made (full disk, a folder that can't be written), nothing is changed, and no half-made backup is left in the list. If a change fails half way, your slot is put back.
 - **Saves in a folder of your own:** Slate Companion now follows `save_dir` in Savage Wind's settings and `profile_dir` in the TOTK PC recomp's.
 - **Linux systems where `/home` is a link** (such as Fedora Silverblue and Bazzite): the Longshot Launcher's folders are recognised there too. A versions folder that can't be read no longer hides the others.
 - When Longshot can't build or start the game, the message names the log of the right build.
-- **Small or strongly scaled screens:** the window opens no larger than the screen, also at 200% scaling, so its buttons stay in reach.
+- **A window taller than the screen:** Slate Companion always opened at the same size, so on a small or strongly scaled screen (1080p at 200%, for example) its lower edge was out of reach. It now opens no larger than the screen.
 
 ### ✅ Works with
 | Game | Version checked |
@@ -54,4 +54,15 @@ The older profile is `~/.config/Longshot` on Linux and `%APPDATA%\Longshot` on W
 - Tears of the Kingdom in Russian: if you built the game files before 1.2.1, build them again in Settings to get the missing names.
 
 > [!NOTE]
-> TESTED-BLOCK
+> **How this was tested**
+>
+> With the real game on Linux (Longshot 4.3.1 from Recomp Launcher, on copies of a real install and its saves):
+> - The fault was first repeated with 1.2.1: Play started Longshot with the old profile, and Copy replaced a save while the game was running.
+> - With 1.2.2, Play starts it with its own profile. A save made in the game's menu shows up in Save files right away, and Copy and Restore are blocked until the game closes. A slot restored by Slate Companion was then loaded and played.
+> - A profile picked by hand in 1.2.1 stays picked after the update.
+>
+> With made-up saves: every way Slate Companion changes a save in the three games, also with the game open, a full disk and folders that can't be written, and slot lists of 0 to 50 slots plus Master Quest's. The window was checked on seven screen sizes and scalings in a virtual display.
+>
+> **Not tested:** this version on a Windows PC or a Steam Deck, and its save changes with the real Breath of the Wild and Tears of the Kingdom games running (only with stand-ins).
+>
+> Written by Claude through Claude Code and directed by devall96. [Report a problem](https://github.com/devall96/SlateCompanion/issues).

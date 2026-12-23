@@ -501,6 +501,37 @@ public static class LongshotSelfTest
                 Check("backups: the one made before a restore names its place too", LongshotSaves.Backups(p.BackupRoot).Any(x => x.Label == "Before restore" && x.From == own) && Text(own) == "old");
                 Save(own, "own", day.AddDays(1));
             }
+            // 0, 1, 6, 7 and 50 slots, alone and with Master Quest's 50: numbered as the game does, and each written in its own folder
+            foreach (var (n, mq) in new[] { (0, 0), (1, 0), (6, 0), (7, 0), (50, 0), (0, 50), (50, 50) })
+            {
+                var profile = Path.Combine(top, $"slots-{n}-{mq}"); var root = profile + "-backups";
+                var account = Path.Combine(profile, "saves", "save", "a"); Directory.CreateDirectory(account);
+                string Folder(int i, bool q) => $"slot_{(i <= 6 ? i - 1 + (q ? 6 : 0) : 12 + 2 * (i - 7) + (q ? 1 : 0)):00}";
+                void Fill(string slot, string text) { var d = Path.Combine(account, slot); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "progress.sav"), text); }
+                Dictionary<string, string> Now() => Directory.GetDirectories(account).ToDictionary(d => Path.GetFileName(d), d => File.ReadAllText(Path.Combine(d, "progress.sav")));
+                var want = Enumerable.Range(1, n).Select(i => (slot: Folder(i, false), label: $"Slot {i}")).Concat(Enumerable.Range(1, mq).Select(i => (slot: Folder(i, true), label: $"Master Quest slot {i}"))).ToList();
+                foreach (var (slot, label) in want) Fill(slot, label);
+                var shown = LongshotSaves.Shown(account);
+                var all = Enumerable.Range(1, Math.Max(6, n)).Select(i => $"Slot {i}").Concat(Enumerable.Range(1, mq).Select(i => $"Master Quest slot {i}"));
+                bool listed = shown.Select(LongshotSlot.LabelOf).SequenceEqual(all) && want.All(w => LongshotSlot.LabelOf(w.slot) == w.label);
+                // each save put into every place offered for it: only that folder changes, and what was there is in a new backup
+                bool right = true; int tried = 0;
+                foreach (var (slot, label) in want.Where((_, i) => i % 7 == 0 || i == want.Count - 1 || i == 6))
+                    foreach (var to in LongshotSaves.Targets(account, slot).Where(t => t != slot))
+                    {
+                        var was = Now(); tried++;
+                        if (tried % 2 == 0) LongshotSaves.Copy(root, profile, Path.Combine(account, slot), account, to);
+                        else LongshotSaves.Restore(root, profile, LongshotSaves.Backup(root, Path.Combine(account, slot), "manual"), Path.Combine(account, to));
+                        var now = Now();
+                        right &= now[to] == label && now.All(x => x.Key == to || was.TryGetValue(x.Key, out var old) && old == x.Value) && now.Count == was.Count + (was.ContainsKey(to) ? 0 : 1)
+                            && LongshotSlot.MasterQuest(to) == LongshotSlot.MasterQuest(slot)
+                            && (!was.TryGetValue(to, out var gone) || LongshotSaves.Backups(root).Any(b => b.Slot == to && b.Label == "Before restore" && File.ReadAllText(Path.Combine(b.Folder, "progress.sav")) == gone));
+                        if (was.TryGetValue(to, out var back)) Fill(to, back); else Directory.Delete(Path.Combine(account, to), true);
+                        if (Directory.Exists(root)) Directory.Delete(root, true);
+                    }
+                Check($"slots: {n} and {mq} of Master Quest listed by the game's numbers", listed);
+                Check($"slots: {n} and {mq} of Master Quest, each written only where it was meant to go ({tried} tries)", right && (want.Count == 0 || tried > 0));
+            }
             // the window: never larger than what the screen has free, its smallest size included
             {
                 var F = SlateCompanion.MainWindow.FitSize;
