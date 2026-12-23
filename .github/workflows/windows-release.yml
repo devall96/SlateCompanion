@@ -21,6 +21,7 @@ jobs:
   # the only job that may see a draft (GitHub shows drafts to a token that may write): it downloads, and runs nothing else
   files:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -42,6 +43,7 @@ jobs:
   install:
     needs: files
     runs-on: windows-latest
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       V: ${{ inputs.version }}
@@ -70,10 +72,13 @@ jobs:
       - name: Self-tests (TOTK, Longshot, every way a save is changed, cooking)
         shell: pwsh
         run: |
-          $env:SLATECOMPANION_DATA = "$PWD\selftest"
+          # (a folder for temporary files inside the user folder, by its long name, as players have it)
+          $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:USERPROFILE\slate test").FullName
           foreach ($t in '--totk-selftest', '--longshot-selftest', '--saves-selftest', '--cooking-selftest') {
+            $env:SLATECOMPANION_DATA = "$PWD\selftest$t"
+            $env:SLATECOMPANION_FAKE_GAMES = if ($t -eq '--longshot-selftest') { '1' } else { $null }
             $p = Start-Process $env:EXE -ArgumentList $t -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$($t.Trim('-')).txt"
-            "== $t"; Get-Content "$($t.Trim('-')).txt" | Select-Object -Last 3
+            "== $t"; Get-Content "$($t.Trim('-')).txt" | Select-String -CaseSensitive -Pattern '^FAIL' | Select-Object -Expand Line; Get-Content "$($t.Trim('-')).txt" | Select-Object -Last 3
             if ($p.ExitCode -ne 0) { exit 1 }
           }
 
@@ -126,6 +131,7 @@ jobs:
   update:
     needs: files
     runs-on: windows-latest
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       V: ${{ inputs.version }}
@@ -154,7 +160,16 @@ jobs:
           $data = "$env:APPDATA\SlateCompanion"
           $games = "$env:USERPROFILE\made-up games"
           foreach ($g in 'totk', 'longshot') { Start-Process $exe -ArgumentList "--$g-fake", "`"$games\$g`"" -NoNewWindow -Wait }
+          New-Item -ItemType Directory -Force "$games\sw\save\save_0\0" | Out-Null
+          New-Item -ItemType File "$games\sw\savagewind.exe" | Out-Null
+          Set-Content "$games\sw\save\save_0\0\game_data.sav" 'made-up'
+          $app = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
+          $app | Add-Member -Force savageWindFolders @("$games\sw")
+          $app | ConvertTo-Json -Depth 20 | Set-Content "$data\settings.json"
+          if (-not (Get-ChildItem "$games\totk" -Recurse -Filter progress.sav)) { Write-Error "no made-up TOTK save"; exit 1 }
           $slot = Get-ChildItem $games -Recurse -Directory -Filter slot_00 | Where-Object { $_.FullName -like '*longshot*' } | Select-Object -First 1
+          if (-not $slot) { Write-Error "no made-up Longshot save"; exit 1 }
+          # (a backup as the older release lays it out)
           $backup = "$data\longshot\backups\20260102-030405-manual\$($slot.Parent.Name)"
           New-Item -ItemType Directory -Force $backup | Out-Null
           Copy-Item $slot.FullName $backup -Recurse
@@ -201,7 +216,9 @@ jobs:
           $picked = Get-Content picked.txt
           $s = Get-Content "$env:APPDATA\SlateCompanion\longshot\settings.json" -Raw | ConvertFrom-Json
           "profile now: $($s.Profile) $($s.PickedProfiles | ConvertTo-Json -Compress)"
-          if ($s.Profile -ne $picked -and -not ($s.PickedProfiles.PSObject.Properties.Value -contains $picked)) { Write-Error "the profile picked by hand was lost"; exit 1 }
+          # (newer versions keep one pick for each install)
+          $pick = ($s.PickedProfiles.PSObject.Properties | Where-Object Name -eq $s.InstallFolder).Value
+          if ($s.Profile -or $pick -ne $picked) { Write-Error "the profile picked by hand was lost"; exit 1 }
 
       - name: Uninstall leaves saves and backups alone
         shell: pwsh
@@ -227,6 +244,7 @@ jobs:
   portable:
     needs: files
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
         with:
