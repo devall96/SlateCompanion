@@ -620,7 +620,7 @@ public sealed class MainWindow : Window
             if (SaveLocator.LooksLikeSavageWind(dir))
             {
                 App.Progress.SaveSettings(s => { if (!s.SavageWindFolders.Contains(dir, StringComparer.OrdinalIgnoreCase)) s.SavageWindFolders.Add(dir); });
-                return SaveLocator.FindProfileFolder(Path.Combine(dir, "save")) ?? throw new InvalidDataException("That Savage Wind folder has no saves yet.");
+                return SaveLocator.FindProfileFolder(SaveManager.DefaultSaveDir(dir)) ?? throw new InvalidDataException("That Savage Wind folder has no saves yet.");
             }
             folder = SaveLocator.FindProfileFolder(dir) ?? (Path.GetDirectoryName(dir) is string up && SaveLocator.HasSlots(up) ? up : null)
                      ?? throw new InvalidDataException("No Breath of the Wild save (game_data.sav) was found there.");

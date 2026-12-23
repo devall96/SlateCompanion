@@ -141,6 +141,13 @@ public static class LongshotLauncher
         return r;
     }
 
+    /// <summary>The folders in a folder; none for one that can't be read (a version in another place is still found).</summary>
+    static string[] Folders(string dir)
+    {
+        try { return Directory.GetDirectories(dir); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
     /// <summary>The launcher's versions: its default one first, then the last updated.</summary>
     public static List<string> Versions(Home h)
     {
@@ -148,7 +155,7 @@ public static class LongshotLauncher
         {
             var chosen = Str(Json(Path.Combine(h.Control, "library.json")), "default");
             DateTime Updated(string d) => File.GetLastWriteTimeUtc(Path.Combine(d, File.Exists(Path.Combine(d, "version.json")) ? "version.json" : "longshot_release.json"));
-            return VersionRoots(h).SelectMany(Directory.GetDirectories).Where(d => !Path.GetFileName(d).StartsWith('.') && LongshotInstall.IsInstall(d))
+            return VersionRoots(h).SelectMany(Folders).Where(d => !Path.GetFileName(d).StartsWith('.') && LongshotInstall.IsInstall(d))
                 .OrderByDescending(d => chosen != null && Str(Json(Path.Combine(d, "version.json")), "id") == chosen)
                 .ThenByDescending(LongshotInstall.Built).ThenByDescending(Updated).ThenBy(d => d, StringComparer.Ordinal).ToList();
         }

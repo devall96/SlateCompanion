@@ -9,7 +9,8 @@ namespace SlateCompanion.Longshot;
 public sealed class LongshotSettings
 {
     public string? InstallFolder { get; set; }          // the Longshot install (Longshot and builds/, from Recomp Launcher or the Longshot Launcher)
-    public string? Profile { get; set; }                // the profile Play starts and saves are read from (null: the install's own default)
+    public Dictionary<string, string> PickedProfiles { get; set; } = [];    // the profile picked by hand for an install (none: the one its launcher plays with)
+    public string? Profile { get; set; }                // up to 1.2.1: one profile picked for every install (moved to PickedProfiles)
     public List<string> ExtraProfiles { get; set; } = [];       // profiles added by hand
     public string? SelectedAccount { get; set; }        // the save id folder in use (null: the first)
     public string LastView { get; set; } = "home";
@@ -69,6 +70,8 @@ public sealed class LongshotProgress : IChecks, IDisposable
         Directory.CreateDirectory(folder);
         Settings = Read<LongshotSettings>("settings") ?? new LongshotSettings();
         Manual = new HashSet<string>(Read<List<string>>("checks") ?? []);
+        // 1.2.1 and older kept one pick for every install: it stays with the install it was made for
+        if (Settings.Profile is { Length: > 0 } picked) SaveSettings(x => { x.PickedProfiles[x.InstallFolder ?? ""] = picked; x.Profile = null; });
         Names = new LongshotNames(Path.Combine(folder, "names"));
         GameMaps = new LongshotGameMaps(folder);
         watcher.Changed += () => _ = RefreshAsync();
@@ -120,26 +123,66 @@ public sealed class LongshotProgress : IChecks, IDisposable
 
     public string? Install => LongshotInstall.IsInstall(Settings.InstallFolder) ? Path.GetFullPath(Settings.InstallFolder!) : null;
 
-    /// <summary>The profile in use: the one chosen, else the Longshot Launcher's for its versions, else the default one ({config}/Longshot) that exists.</summary>
-    public string Profile => Settings.Profile is { Length: > 0 } p ? p
-        : Install is { } i && !LongshotInstall.FromRecompLauncher(i) ? LongshotLauncher.ProfileFor(i)
-        : LongshotInstall.DefaultProfiles().FirstOrDefault(Directory.Exists) ?? LongshotInstall.DefaultProfiles()[0];
+    /// <summary>The profile the install's own launcher plays with: what Play uses unless the player picked another.</summary>
+    public string AutomaticProfile => LongshotInstall.LauncherProfile(Install);
 
-    /// <summary>Profiles to choose from: the default ones that exist, the one set and those added by hand.</summary>
+    /// <summary>The profile the player picked by hand for this install, or null (automatic).</summary>
+    public string? PickedProfile
+    {
+        get
+        {
+            var folder = Settings.InstallFolder ?? "";
+            return Settings.PickedProfiles.TryGetValue(folder, out var p) ? p
+                : folder.Length > 0 ? Settings.PickedProfiles.FirstOrDefault(x => x.Key.Length > 0 && LongshotInstall.SamePath(x.Key, folder)).Value : null;
+        }
+    }
+
+    /// <summary>The one profile Play, the saves, the settings and the "is it running" check all use.</summary>
+    public string Profile => PickedProfile ?? AutomaticProfile;
+
+    /// <summary>Picks a profile for this install only (null: automatic again).</summary>
+    public void PickProfile(string? profile) => SaveSettings(x =>
+    {
+        var folder = x.InstallFolder ?? "";
+        foreach (var k in x.PickedProfiles.Keys.Where(k => k == folder || (k.Length > 0 && folder.Length > 0 && LongshotInstall.SamePath(k, folder))).ToList()) x.PickedProfiles.Remove(k);
+        if (profile != null) x.PickedProfiles[folder] = profile;
+        x.SelectedAccount = null;
+    });
+
+    /// <summary>Profiles to choose from: the one in use, the launcher's, the older one if it's there, and those added or picked by hand.</summary>
     public List<string> Profiles()
     {
         var r = new List<string>();
         void Add(string? d) { if (d != null && LongshotInstall.IsProfile(d) && !r.Any(x => LongshotInstall.SamePath(x, d))) r.Add(Path.GetFullPath(d)); }
-        Add(Settings.Profile);
-        if (Install is { } i && !LongshotInstall.FromRecompLauncher(i))
-        {
-            Add(LongshotLauncher.ProfileFor(i));
-            if (LongshotLauncher.Of(i) is { } launcher) foreach (var d in LongshotLauncher.Profiles(launcher)) Add(d);
-        }
-        foreach (var d in LongshotInstall.DefaultProfiles()) Add(d);
+        Add(PickedProfile);
+        Add(AutomaticProfile);
+        if (Install is { } i && !LongshotInstall.FromRecompLauncher(i) && LongshotLauncher.Of(i) is { } launcher)
+            foreach (var d in LongshotLauncher.Profiles(launcher)) Add(d);
+        foreach (var d in LongshotInstall.OldProfiles()) Add(d);
         foreach (var d in Settings.ExtraProfiles) Add(d);
+        foreach (var d in Settings.PickedProfiles.Values) Add(d);
         return r;
     }
+
+    /// <summary>
+    /// Of the profile in use, the launcher's and the older one of Recomp Launcher's Longshot: those with saves, and when
+    /// the newest was written. (Two of them: the player may be looking for a save in the other.)
+    /// </summary>
+    public List<(string Profile, DateTime Newest)> ProfilesWithSaves()
+    {
+        var r = new List<(string Profile, DateTime Newest)>();
+        var install = Install;
+        foreach (var d in (string[])[Profile, AutomaticProfile, .. install != null && LongshotInstall.FromRecompLauncher(install) ? LongshotInstall.OldProfiles() : []])
+        {
+            if (r.Any(x => LongshotInstall.SamePath(x.Profile, d))) continue;
+            var slots = LongshotSaves.Accounts(LongshotInstall.SaveRoot(d, install)).SelectMany(LongshotSaves.Slots).ToList();
+            if (slots.Count > 0) r.Add((d, slots.Max(s => s.Modified)));
+        }
+        return r;
+    }
+
+    /// <summary>Why the saves shown must not be changed now: Longshot is using the profile they are in. Null: they can be.</summary>
+    public string? Busy() => LongshotLocks.Busy(LongshotLocks.OwnerOf(SaveRoot)) ?? LongshotLocks.Busy(Profile);
 
     public string SaveRoot => LongshotInstall.SaveRoot(Profile, Install);
     public List<string> Accounts() => LongshotSaves.Accounts(SaveRoot);
@@ -197,7 +240,8 @@ public static class LongshotGraphics
     public static List<Row> Read(string? program, string profile)
     {
         var values = new Dictionary<(string, string), (string v, bool def)>();
-        if (program != null)
+        // (a profile that isn't there yet is left for Longshot's first start to make: it brings older saves in then)
+        if (program != null && LongshotInstall.IsProfile(profile))
             foreach (var mod in Shown.Select(s => s.mod).Distinct())
                 if (Run(program, profile, ["mod", "settings", mod], 15) is (0, var output, _))
                     foreach (var (k, v, d) in ParseList(output)) values[(mod, k)] = (v, d);

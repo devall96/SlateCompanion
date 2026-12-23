@@ -7,8 +7,8 @@ namespace SlateCompanion.Longshot;
 /// Longshot (Ocarina of Time, the Switch 2 game recompiled for PC): its install, found by Recomp Launcher's manifest
 /// (recomplauncher.json, "name": "Longshot") or as a version of the official Longshot Launcher's
 /// (<see cref="LongshotLauncher"/>), and its profiles (a folder with profile.json, settings/, saves/ and the
-/// lock files the game holds while it runs). The manifest's {config} and {local} folders, and its "folders" lists,
-/// give the order places are tried in. Nothing here writes to the install or a profile.
+/// lock files the game holds while it runs). The manifest's "start" says which profile it plays, and its "folders"
+/// where older versions kept saves. Nothing here writes to the install or a profile.
 /// </summary>
 public static class LongshotInstall
 {
@@ -16,9 +16,13 @@ public static class LongshotInstall
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+    /// <summary>The self-test's own {config} and {local}, so it never looks at the player's.</summary>
+    internal static (string config, string local)? TestFolders;
+
     /// <summary>The manifest's {config}: XDG_CONFIG_HOME or ~/.config; on Windows the roaming AppData folder.</summary>
     public static string ConfigFolder()
     {
+        if (TestFolders is { } test) return test.config;
         if (OperatingSystem.IsWindows()) return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var x = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         return !string.IsNullOrEmpty(x) && Path.IsPathRooted(x) ? x : Path.Combine(Home, ".config");
@@ -27,28 +31,59 @@ public static class LongshotInstall
     /// <summary>The manifest's {local}: XDG_DATA_HOME or ~/.local/share; on Windows the local AppData folder.</summary>
     public static string LocalFolder()
     {
+        if (TestFolders is { } test) return test.local;
         if (OperatingSystem.IsWindows()) return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var x = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         return !string.IsNullOrEmpty(x) && Path.IsPathRooted(x) ? x : Path.Combine(Home, ".local", "share");
     }
 
+    /// <summary>The profile Recomp Launcher's Longshot had before 4.2.0: {config}/Longshot.</summary>
+    public static string OldProfile() => Path.Combine(ConfigFolder(), "Longshot");
+
     /// <summary>
-    /// The profile Longshot uses when started as the manifest says (--profile {config}/Longshot). On Windows the
-    /// local AppData folder is tried too, in case the launcher's {config} is that one.
+    /// The profiles Slate Companion up to 1.2.1 started any Recomp Launcher Longshot with, whatever its manifest said, so
+    /// saves can be there: {config}/Longshot, and on Windows the local AppData folder's when that one wasn't there.
     /// </summary>
-    public static List<string> DefaultProfiles()
+    public static List<string> OldProfiles() =>
+        OperatingSystem.IsWindows() ? [OldProfile(), Path.Combine(LocalFolder(), "Longshot")] : [OldProfile()];
+
+    /// <summary>
+    /// The profile the installed manifest starts Longshot with ("start"."args": --profile, then {config}/Longshot up to
+    /// 4.1.0 and {install}/profile since 4.2.0), its placeholders not filled in; null when it names none.
+    /// </summary>
+    static string? StartTemplate(string? install)
     {
-        var r = new List<string> { Path.Combine(ConfigFolder(), "Longshot") };
-        if (OperatingSystem.IsWindows()) r.Add(Path.Combine(LocalFolder(), "Longshot"));
-        return r;
+        try
+        {
+            var m = install == null ? null : Path.Combine(install, Manifest);
+            if (m == null || !File.Exists(m)) return null;
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(m));
+            if (!doc.RootElement.TryGetProperty("start", out var start) || !start.TryGetProperty("args", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+            var args = list.EnumerateArray().Select(a => a.ValueKind == JsonValueKind.String ? a.GetString()! : "").ToList();
+            int at = args.IndexOf("--profile");
+            var t = at >= 0 ? args.ElementAtOrDefault(at + 1) : args.FirstOrDefault(a => a.StartsWith("--profile=", StringComparison.Ordinal))?["--profile=".Length..];
+            return string.IsNullOrEmpty(t) ? null : t.TrimEnd('/');
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>
+    /// The profile an install's own launcher plays with: what Recomp Launcher's manifest starts it with, or the Longshot
+    /// Launcher's choice. {config}/Longshot when there's no install, or its manifest names no profile.
+    /// </summary>
+    public static string LauncherProfile(string? install)
+    {
+        if (install == null) return OldProfile();
+        if (!FromRecompLauncher(install)) return LongshotLauncher.ProfileFor(install);
+        return StartTemplate(install) is { } t && Expand(Path.IsPathRooted(t) || t.StartsWith('{') ? t : "{install}/" + t, install) is { } p ? p : OldProfile();
     }
 
     /// <summary>A manifest path with its {config}, {local} and {install} filled in (other placeholders: null).</summary>
     public static string? Expand(string template, string? install)
     {
-        var s = template.Replace("{config}", ConfigFolder()).Replace("{local}", LocalFolder());
-        if (s.Contains("{install}")) { if (install == null) return null; s = s.Replace("{install}", install); }
-        if (s.Contains('{')) return null;
+        if (install == null && template.Contains("{install}")) return null;
+        if (template.Replace("{config}", "").Replace("{local}", "").Replace("{install}", "").Contains('{')) return null;
+        var s = template.Replace("{config}", ConfigFolder()).Replace("{local}", LocalFolder()).Replace("{install}", install);
         return Path.GetFullPath(s.Replace('/', Path.DirectorySeparatorChar));
     }
 
@@ -124,7 +159,7 @@ public static class LongshotInstall
     public static List<string> FindInstalls(string? current, TimeSpan budget)
     {
         var r = new List<string>();
-        void Add(string? d) { if (IsInstall(d) && !r.Contains(Path.GetFullPath(d!), StringComparer.OrdinalIgnoreCase)) r.Add(Path.GetFullPath(d!)); }
+        void Add(string? d) { if (IsInstall(d) && !r.Any(x => SamePath(x, d))) r.Add(Path.GetFullPath(d!)); }
         Add(current);
         void AddAll(LongshotLauncher.Home? h) { if (h != null) foreach (var d in LongshotLauncher.Versions(h)) Add(d); }
         // (a portable launcher's versions are deeper than the walk goes: its data folder is enough to list them)
@@ -139,26 +174,26 @@ public static class LongshotInstall
         && (File.Exists(Path.Combine(dir, "profile.json")) || Directory.Exists(Path.Combine(dir, "saves")) || File.Exists(Path.Combine(dir, ".longshot.lock")));
 
     /// <summary>
-    /// Where a profile keeps its saves (the folder with one folder per save id): the manifest's "folders"."saves" list,
-    /// first one whose "if" exists, read as for that profile. Falls back to &lt;profile&gt;/saves/save.
+    /// Where a profile keeps its saves (the folder with one folder per save id): &lt;profile&gt;/saves/save, or, while that
+    /// isn't there, the first older place the manifest's "folders"."saves" lists that is. Always the profile's own: a
+    /// place in another profile isn't taken, though the manifest lists the places of both.
     /// </summary>
     public static string SaveRoot(string profile, string? install)
     {
-        var defaultProfile = DefaultProfiles().Any(p => SamePath(p, profile));
-        foreach (var (path, cond) in ManifestSaveFolders(install))
+        var own = Path.Combine(profile, "saves", "save");
+        if (Directory.Exists(own)) return own;
+        const string old = "{config}/Longshot";
+        var start = StartTemplate(install) ?? old;
+        bool isOld = SamePath(profile, OldProfile());
+        foreach (var (_, cond) in ManifestSaveFolders(install))
         {
-            // the manifest names the default profile ({config}/Longshot): another profile has the same layout under it
-            string? Local(string t)
-            {
-                if (t.StartsWith("{config}/Longshot", StringComparison.Ordinal)) return Path.GetFullPath(Path.Combine(profile, t["{config}/Longshot".Length..].TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
-                return defaultProfile ? Expand(t, install) : null;  // ({local}/longshot is only the default profile's older place)
-            }
-            var p = Local(path);
-            if (p == null) continue;
-            if (cond == null) return p;
-            if (Local(cond) is { } c && Directory.Exists(c)) return p;
+            // (the manifest names its own profiles: another one has the same layout under it)
+            var under = new[] { start, old }.FirstOrDefault(t => cond?.StartsWith(t + "/", StringComparison.Ordinal) == true);
+            var p = under != null ? Path.GetFullPath(Path.Combine(profile, cond![(under.Length + 1)..].Replace('/', Path.DirectorySeparatorChar)))
+                : isOld && cond?.StartsWith("{local}/", StringComparison.Ordinal) == true ? Expand(cond, install) : null;  // ({local}/longshot is only the old profile's older place)
+            if (p != null && Directory.Exists(p)) return p;
         }
-        return Path.Combine(profile, "saves", "save");
+        return own;
     }
 
     static readonly (string path, string? cond)[] DefaultSaveFolders =
@@ -186,18 +221,57 @@ public static class LongshotInstall
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException) { return [.. DefaultSaveFolders]; }
     }
 
-    public static bool SamePath(string? a, string? b) => a != null && b != null
-        && string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    /// <summary>The same folder or file, also when one of the paths goes through a link (/home is a link to /var/home on some Linux systems).</summary>
+    public static bool SamePath(string? a, string? b) => a != null && b != null && (Same(a, b) || Same(Real(a), Real(b)));
+
+    static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    /// <summary>A path with the links on its way followed.</summary>
+    static string Real(string path)
+    {
+        var full = Path.GetFullPath(path);
+        try
+        {
+            for (int links = 0; links < 40; links++)
+            {
+                var root = Path.GetPathRoot(full) ?? "";
+                var parts = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+                string at = root;
+                int i = 0;
+                string? target = null;
+                for (; i < parts.Length && target == null; i++) target = new DirectoryInfo(at = Path.Combine(at, parts[i])).LinkTarget;
+                if (target == null) return full;
+                full = Path.GetFullPath(Path.Combine([Path.GetDirectoryName(at)!, target, .. parts[i..]]));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return full;
+    }
 
     /// <summary>What an exit code of Longshot's means, in plain words (null: not one it explains).</summary>
     public static string? ExitMessage(int code, string? install = null) => code switch
     {
         120 when install != null && !FromRecompLauncher(install) => "Longshot isn't built yet. Open the Longshot Launcher and build this version there: it builds the game from your own copy (10 to 20 minutes the first time).",
         120 => "Longshot isn't built yet. Open Recomp Launcher's page for the game and run Easy Setup: it builds the game from your own copy (10 to 20 minutes the first time).",
-        121 => "Longshot couldn't build or update the game, or start it. The reason is in its update log (builds/default/logs/longshot_update.log in the game's folder).",
+        121 => $"Longshot couldn't build or update the game, or start it. The reason is in its update log ({UpdateLog(install)} in the game's folder).",
         123 => "Longshot is already running for this profile. Close the game, or wait for its build to finish, then press Play again.",
         _ => null,
     };
+
+    /// <summary>Longshot's update log, from the install's folder: the last one written, for a version with a build for each set of code mods.</summary>
+    static string UpdateLog(string? install)
+    {
+        const string log = "logs/longshot_update.log";
+        try
+        {
+            var builds = install == null ? null : Path.Combine(install, "builds");
+            if (Directory.Exists(builds) && Directory.GetDirectories(builds).Select(b => Path.Combine(b, log)).Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc) is { } last)
+                return Path.GetRelativePath(install!, last).Replace('\\', '/');
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return "builds/default/" + log;
+    }
 
     /// <summary>The command that starts the game: &lt;program&gt; --profile &lt;profile&gt;, from the install folder.</summary>
     public static ProcessStartInfo StartInfo(string program, string profile)
@@ -225,6 +299,18 @@ public static class LongshotLocks
         string[] more = [];
         try { if (Directory.Exists(work)) more = Directory.GetFiles(work, "*.lock"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         foreach (var f in more) yield return f;
+    }
+
+    /// <summary>The profile whose saves a folder is in (&lt;profile&gt;/saves/save/&lt;id&gt;/slot_NN, or an older &lt;profile&gt;/save/…), or null.</summary>
+    public static string? OwnerOf(string saveFolder)
+    {
+        for (var d = Path.TrimEndingDirectorySeparator(Path.GetFullPath(saveFolder)); d != null; d = Path.GetDirectoryName(d))
+            if (Path.GetFileName(d) == "save")
+            {
+                var up = Path.GetDirectoryName(d);
+                return up != null && Path.GetFileName(up) == "saves" ? Path.GetDirectoryName(up) : up;
+            }
+        return null;
     }
 
     /// <summary>Why the profile's saves must not be touched now (Longshot runs, or holds a lock), or null.</summary>

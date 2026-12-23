@@ -121,6 +121,7 @@ public static class LongshotSelfTest
         try
         {
             if (Directory.Exists(work)) Directory.Delete(work, true);
+            LongshotInstall.TestFolders = (Path.Combine(work, "userconfig"), Path.Combine(work, "userlocal"));
             var (install, profile) = MakeFake(work);
 
             // ---- install and profile
@@ -147,6 +148,7 @@ public static class LongshotSelfTest
             Directory.CreateDirectory(bare);
             Check("saves: a profile without saves gets the manifest's last folder", LongshotInstall.SamePath(LongshotInstall.SaveRoot(bare, install), Path.Combine(bare, "saves", "save")));
             StandaloneLauncher(work, install, Check);
+            ProfileChoice(work, Check);
             foreach (var code in new[] { 120, 121, 123 }) Check($"exit code {code} explained", LongshotInstall.ExitMessage(code) != null);
             Check("other exit codes aren't", LongshotInstall.ExitMessage(1) == null);
 
@@ -310,7 +312,8 @@ public static class LongshotSelfTest
             p.SaveSettings(x => x.InstallFolder = version);
             Check("launcher: the app uses its profile and lists both", p.Ready && p.Profile == LongshotLauncher.ProfileFor(version) && p.Profiles().Count(x => x.StartsWith(data, StringComparison.Ordinal)) == 2);
             p.SaveSettings(x => x.InstallFolder = recomp);
-            Check("Recomp Launcher: the default profile as before", p.Profile == (LongshotInstall.DefaultProfiles().FirstOrDefault(Directory.Exists) ?? LongshotInstall.DefaultProfiles()[0]));
+            // (this asserted {config}/Longshot for every manifest, which is wrong since Longshot 4.2.0: the stand-in's manifest is 4.1.0's, and ProfileChoice tests both)
+            Check("Recomp Launcher: the profile its manifest starts it with", p.Profile == LongshotInstall.OldProfile());
         }
 
         // the game's index of the .nup, in the version folder's build
@@ -340,6 +343,15 @@ public static class LongshotSelfTest
         File.WriteAllText(Path.Combine(moved, "version.json"), JsonSerializer.Serialize(new { format = 1, id = "first", version = "v4.2.0", home = data }));
         Check("launcher: versions in another folder", Finds(launcher, moved) && LongshotInstall.SamePath(LongshotLauncher.ProfileFor(moved), profile));
 
+        // one versions folder that can't be read doesn't hide the others
+        if (!OperatingSystem.IsWindows() && Environment.UserName != "root")
+        {
+            Directory.CreateDirectory(Path.Combine(data, "versions"));
+            File.SetUnixFileMode(Path.Combine(data, "versions"), UnixFileMode.None);
+            Check("launcher: an unreadable versions folder doesn't hide the other", Finds(launcher, moved));
+            File.SetUnixFileMode(Path.Combine(data, "versions"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
         // a version copied out on its own keeps its profile beside builds/
         var alone = Path.Combine(top, "alone");
         Directory.Move(moved, alone);
@@ -365,10 +377,130 @@ public static class LongshotSelfTest
         Check("not Longshot: the folder above the launcher's", Finds(top, null));
     }
 
+    /// <summary>
+    /// Which profile a Recomp Launcher install is played with, with the manifests of Longshot 4.1.0 ({config}/Longshot) and
+    /// 4.2.0 and newer ({install}/profile): Play, the saves, the lock and the player's own pick, with saves in one, the
+    /// other or both, and the settings of 1.2.1.
+    /// </summary>
+    static void ProfileChoice(string work, Action<string, bool> Check)
+    {
+        var top = Path.Combine(work, "choice with spaces");
+        var config = Path.Combine(top, "config");
+        var before = LongshotInstall.TestFolders;
+        LongshotInstall.TestFolders = (config, Path.Combine(top, "local"));
+        try
+        {
+            string Install(string name, bool newer, params string[]? args)
+            {
+                var d = Path.Combine(top, name);
+                Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(d, OperatingSystem.IsWindows() ? "Longshot.exe" : "Longshot"), "");
+                var places = new[] { "{config}/Longshot/saves/save", "{local}/longshot/save", "{config}/Longshot/save" };
+                if (newer) places = ["{install}/profile/saves/save", .. places];
+                File.WriteAllText(Path.Combine(d, "recomplauncher.json"), JsonSerializer.Serialize(new
+                {
+                    name = "Longshot", start = new { program = new[] { "Longshot" }, args = args is { Length: > 0 } ? args : ["--profile", newer ? "{install}/profile" : "{config}/Longshot"] },
+                    folders = new { saves = places.Select(p => new { path = p, @if = p }) },
+                }));
+                return d;
+            }
+            void Save(string profile, string text, DateTime when, string id = "00000000000000000000000000000a01")
+            {
+                var slot = Path.Combine(profile, "saves", "save", id, "slot_00");
+                Directory.CreateDirectory(slot);
+                File.WriteAllText(Path.Combine(profile, "profile.json"), "{}");
+                File.WriteAllText(Path.Combine(profile, ".longshot.lock"), "");
+                File.WriteAllText(Path.Combine(slot, "progress.sav"), text);
+                File.SetLastWriteTimeUtc(Path.Combine(slot, "progress.sav"), when);
+            }
+            string Text(string profile) => File.ReadAllText(Path.Combine(profile, "saves", "save", "00000000000000000000000000000a01", "slot_00", "progress.sav"));
+            var older = Path.Combine(config, "Longshot");
+            var day = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+            var a = Install("lib 4.1", false);
+            var b = Install("lib 4.3", true);
+            var own = Path.Combine(b, "profile");
+            LongshotProgress App(string name, string install) { var p = new LongshotProgress(Path.Combine(top, "app " + name)); p.SaveSettings(x => x.InstallFolder = install); return p; }
+
+            using (var p = App("none", b))
+            {
+                Check("profile: 4.2 and newer, nothing played yet: the install's own", p.Profile == own && LongshotInstall.SamePath(p.SaveRoot, Path.Combine(own, "saves", "save")) && p.ProfilesWithSaves().Count == 0);
+                p.SaveSettings(x => x.InstallFolder = a);
+                Check("profile: 4.1 and older: {config}/Longshot", p.Profile == older && LongshotInstall.SamePath(p.SaveRoot, Path.Combine(older, "saves", "save")));
+            }
+            Check("profile: --profile=<folder> is read too", LongshotInstall.LauncherProfile(Install("equals", true, "--profile={install}/profile")) == Path.Combine(top, "equals", "profile"));
+            Check("profile: a manifest that names none: {config}/Longshot", LongshotInstall.LauncherProfile(Install("no args", true, "--other")) == older);
+            Check("profile: a placeholder Slate doesn't know: {config}/Longshot", LongshotInstall.LauncherProfile(Install("unknown", true, "--profile", "{somewhere}/profile")) == older);
+            Check("profile: an install folder with braces in its name", LongshotInstall.LauncherProfile(Install("{games}", true)) == Path.Combine(top, "{games}", "profile"));
+
+            Save(older, "old", day);
+            using (var p = App("old", b))
+                Check("profile: saves only in the older one: still the install's own, and they are pointed out", p.Profile == own && p.ProfilesWithSaves() is [var one] && one.Profile == older && one.Newest == day && p.Accounts().Count == 0);
+            Save(own, "own", day.AddDays(1));
+            using (var p = App("both", b))
+            {
+                Check("profile: saves in both: the install's own is used, both listed with their dates", p.Profile == own && p.ProfilesWithSaves() is [var x, var y] && x == (own, day.AddDays(1)) && y == (older, day));
+                Check("profile: Play starts the program with it", LongshotInstall.StartInfo(LongshotInstall.Program(b)!, p.Profile).ArgumentList.SequenceEqual(new[] { "--profile", own }));
+                Check("profile: the saves shown are its own", p.Accounts() is [var acc] && acc.StartsWith(own, StringComparison.Ordinal));
+                var slot = Path.Combine(p.Accounts()[0], "slot_00");
+                var saved = LongshotSaves.Backup(p.BackupRoot, slot, "manual");
+                void Refused(string what, string profile, string held)
+                {
+                    using var game = new FileStream(Path.Combine(held, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                    int had = LongshotSaves.Backups(p.BackupRoot).Count;
+                    bool no = false;
+                    try { LongshotSaves.Restore(p.BackupRoot, profile, saved, Path.Combine(held, "saves", "save", "00000000000000000000000000000a01", "slot_00")); } catch (IOException) { no = true; }
+                    Check(what, no && Text(held) == (held == own ? "own" : "old") && LongshotSaves.Backups(p.BackupRoot).Count == had);
+                }
+                using (new FileStream(Path.Combine(own, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    Check("lock: the game plays the install's own profile: running, and its saves can't be changed", LongshotLocks.Running(p.Profile) && p.Busy() != null);
+                using (new FileStream(Path.Combine(older, ".longshot.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    Check("lock: another profile's game doesn't stop this one", !LongshotLocks.Running(p.Profile) && p.Busy() == null);
+                Refused("lock: restore refused while its profile is played", p.Profile, own);
+                Refused("lock: restore refused by the save's own profile, whatever profile is said to be in use", own, older);
+
+                p.PickProfile(older);
+                Check("pick: the older one, with its saves", p.Profile == older && p.PickedProfile == older && p.Accounts() is [var o] && o.StartsWith(older, StringComparison.Ordinal));
+                Check("pick: both are still listed, the one in use first", p.ProfilesWithSaves() is [var f, var g] && f.Profile == older && g.Profile == own);
+                p.SaveSettings(x => x.InstallFolder = Install("another", true));
+                Check("pick: not carried over to another install", p.PickedProfile == null && p.Profile == Path.Combine(top, "another", "profile"));
+                p.SaveSettings(x => x.InstallFolder = b);
+                Check("pick: kept for the install it was made for", p.Profile == older);
+                p.PickProfile(null);
+                Check("pick: automatic again", p.PickedProfile == null && p.Profile == own);
+                Check("profiles to choose from: both", p.Profiles().Count(x => x == own || x == older) == 2);
+            }
+            Check("nothing was moved, merged or written over", Text(own) == "own" && Text(older) == "old");
+
+            // 1.2.1's settings: one pick for every install
+            var app = Path.Combine(top, "app upgrade");
+            Directory.CreateDirectory(Path.Combine(app, "longshot"));
+            var settings = Path.Combine(app, "longshot", "settings.json");
+            File.WriteAllText(settings, JsonSerializer.Serialize(new { installFolder = b, profile = older, extraProfiles = Array.Empty<string>(), selectedAccount = "x", hideDone = true }));
+            for (int start = 1; start <= 2; start++)
+                using (var p = new LongshotProgress(app)) Check($"upgrade from 1.2.1: a picked profile stays picked (start {start})", p.Profile == older && p.PickedProfile == older && p.Settings.HideDone);
+            using (var p = new LongshotProgress(app)) { p.SaveSettings(x => x.InstallFolder = a); p.SaveSettings(x => x.InstallFolder = Path.Combine(top, "another")); Check("upgrade from 1.2.1: and only for its install", p.PickedProfile == null); }
+            File.WriteAllText(settings, JsonSerializer.Serialize(new { installFolder = b, profile = (string?)null }));
+            using (var p = new LongshotProgress(app)) Check("upgrade from 1.2.1: nothing picked: the install's own now", p.PickedProfile == null && p.Profile == own);
+
+            if (!OperatingSystem.IsWindows())
+            {
+                // /home a link to /var/home: the same folders by another way
+                var link = Path.Combine(work, "link");
+                Directory.CreateSymbolicLink(link, "choice with spaces");
+                Check("links: the same folder by another way", LongshotInstall.SamePath(Path.Combine(link, "lib 4.3", "profile"), own) && !LongshotInstall.SamePath(link, own));
+                using var p = App("link", b);
+                p.PickProfile(older);
+                p.SaveSettings(x => x.InstallFolder = Path.Combine(link, "lib 4.3"));
+                Check("links: a pick found for the same install", p.Profile == older);
+            }
+        }
+        finally { LongshotInstall.TestFolders = before; }
+    }
+
     static void RealProfile(string copy, string work, Action<string, bool> check)
     {
         copy = Path.GetFullPath(copy);
-        if (LongshotInstall.DefaultProfiles().Any(d => LongshotInstall.SamePath(d, copy)) || copy.Contains(Path.DirectorySeparatorChar + ".config" + Path.DirectorySeparatorChar + "Longshot", StringComparison.Ordinal))
+        if (LongshotInstall.OldProfiles().Any(d => LongshotInstall.SamePath(d, copy)) || copy.Contains(Path.DirectorySeparatorChar + ".config" + Path.DirectorySeparatorChar + "Longshot", StringComparison.Ordinal))
         {
             check("refuses the real profile: give a copy of it", false);
             return;
@@ -509,7 +641,8 @@ public static class LongshotSelfTest
         if (standalone) install = LongshotInstall.InstallFor(Path.Combine(Path.GetFullPath(args[1]), "Longshot Launcher")) ?? throw new DirectoryNotFoundException("The stand-in launcher's version wasn't found.");
         var store = new Store();
         using var p = new LongshotProgress(store.Folder);
-        p.SaveSettings(x => { x.InstallFolder = install; x.Profile = standalone ? null : profile; });
+        p.SaveSettings(x => x.InstallFolder = install);
+        if (!standalone) p.PickProfile(profile);
         var st = store.LoadSettings();
         st.Games = [.. (st.Games ?? []).Append("longshot").Distinct()];
         store.SaveSettings(st);

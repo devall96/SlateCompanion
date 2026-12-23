@@ -35,6 +35,14 @@ jobs:
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }
 
+      - name: Save self-test (every way a save is changed, in all three games, on made-up saves)
+        shell: pwsh
+        run: |
+          $env:SLATECOMPANION_DATA = "$PWD\selftest-saves"
+          $p = Start-Process publish\SlateCompanion.exe -ArgumentList '--saves-selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput saves-selftest.txt
+          Get-Content saves-selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+
       - name: Longshot self-test (made-up saves and a stand-in script, no game)
         shell: pwsh
         run: |

@@ -5,6 +5,8 @@
 **Slate Companion** is a companion app for *The Legend of Zelda: Breath of the Wild*, *Tears of the Kingdom* and *Ocarina of Time* on Windows and Linux, styled after the Sheikah Slate and the Purah Pad. It reads your save while you play and ticks off shrines, Korok seeds, towers, memories and quests by itself, shows the in-game map with Link's live position from [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp), and puts a walkthrough, every quest, a cooking simulator, the Hyrule Compendium, armor upgrades and your stats in one place, and manages your save files. It can also start Savage Wind for you, with [Clear Skies](https://github.com/devall96/ClearSkies) if you use it. Everything it shows from the game comes from **your own copy**, built once from your Savage Wind folder.
 
 > [!TIP]
+> **1.2.2: an important fix for Ocarina of Time saves.** With Longshot 4.2.0 or newer from Recomp Launcher, Play used the wrong Longshot profile, and Restore could replace a save while the game was running. **If you started Longshot from Slate Companion, newer saves may be in its older profile: [how to find them](https://github.com/devall96/SlateCompanion/releases/tag/v1.2.2).** Nothing was deleted, and nothing is moved for you.
+>
 > **1.2.1: fixes.** Tears of the Kingdom's map now builds with game update 1.2.1 as well as 1.4.3, Ocarina of Time works with the official **Longshot Launcher** as well as Recomp Launcher, and its maps no longer fail for some game file locations. [What changed](https://github.com/devall96/SlateCompanion/releases/tag/v1.2.1)
 >
 > **1.2: quest and field-boss pins, Simplified Chinese, portable mode and smooth map follow.** The Breath of the Wild map shows where every quest is given and every Lynel, Hinox, Talus and Molduga stands, with the game's own icons. The app speaks 简体中文 ([中文说明](README.zh-CN.md)), a [portable zip](https://github.com/devall96/SlateCompanion/releases/latest/download/SlateCompanion-win-Portable.zip) keeps everything in its own folder, and Link's marker glides instead of jumping. Checked with Savage Wind 0.7.1-beta.1, the TOTK PC recomp 0.5.3 and Longshot 4.2.0. [What changed](https://github.com/devall96/SlateCompanion/releases/tag/v1.2.0)
@@ -72,7 +74,7 @@ The map, icons, item pictures, compendium photos, memory photos and in-game text
 - **Guides**: Blood Moon, weather, horses, Hestu, the Master Sword, shops and boss tips.
 - **Search everything** with Ctrl+K.
 
-**Play Savage Wind (optional)**
+<a id="play-savage-wind-optional"></a>**Play Savage Wind (optional)**
 
 The Play screen starts Savage Wind for you. You choose on the first start, and can turn it off any time in Settings. Slate Companion never installs, updates or changes Savage Wind.
 - **Play** starts Savage Wind the normal way, as if you opened it yourself: it shows its Configuration screen or an update first when it wants to.
@@ -111,7 +113,8 @@ New in 1.1. On first start, or in **Settings → Games**, tick **Ocarina of Time
 - **The game's own maps, made from your copy** in about 20 seconds: the world map with every place (and how much of each you've ticked), every area for young and adult Link, and every dungeon floor by floor, on the game's paper with the game's icons, including the Water Temple's water levels and places that change later in the story.
 - **Everything the game places, where the game places it**: Gold Skulltulas, Pieces of Heart, Heart Containers, Big Poes, Fairy Thoughts, bean soil, Great Fairies, Deku Scrubs, chests (with what's in them), gossip stones, cows, silver rupees, scarecrow spots, people, shops, minigames, grottos and doors. Click a door or exit to go to the map it leads to.
 - **Checklists of everything in the Remake**: 368 things in four groups (Skulltulas & hearts, Dungeons & songs, Items & equipment, Side quests), each with where, as which Link, and a Zelda Dungeon button. Songs, stones and medallions show the pause menu's own icons.
-- **Play**: starts Longshot with your profile (as its launcher does), your copies of Longshot, and its **Graphics & HDR** settings, changed through Longshot's own settings tool while the game is closed. **Save files**: back up, restore and copy slots (whole, never changed, never while the game runs).
+- **Play**: starts Longshot with the profile its own launcher uses: the one Recomp Launcher's files for your version name (Longshot 4.2 and newer keeps it in its own folder), or the Longshot Launcher's. Pick another in Settings and Play says so. Also your copies of Longshot, and its **Graphics & HDR** settings, changed through Longshot's own settings tool while the game is closed.
+- **Save files**: back up, restore and copy slots, whole and unchanged. What a restore replaces is backed up first, and it's refused while Longshot plays the profile the save is in. If another profile has saves too, it shows which, with their dates. (Up to 1.2.1, Play and this check used the wrong profile with Longshot 4.2.0 and newer from Recomp Launcher.)
 
 **Not there for Ocarina of Time (yet):** your progress is **ticked by hand** (Longshot's saves are the Remake's own format, which isn't known yet), and there's no live position. **Clear Skies isn't needed for Longshot:** it has the twenty Clarity looks and HDR built in, in its own graphics menu.
 
@@ -129,7 +132,7 @@ What's new in Clear Skies 0.3:
 
 ## How to install
 
-**Windows:** download **[SlateCompanion-win-Setup.exe](https://github.com/devall96/SlateCompanion/releases/latest/download/SlateCompanion-win-Setup.exe)** and run it. It installs for your user only (no admin), adds a Start menu entry, and checks for its own updates when it opens (one small request; you can turn that off in **Saves & settings → Updates**).
+**Windows:** download **[SlateCompanion-win-Setup.exe](https://github.com/devall96/SlateCompanion/releases/latest/download/SlateCompanion-win-Setup.exe)** and run it. The download isn't signed, so Windows may warn that it "protected your PC" (SmartScreen): choose **More info**, then **Run anyway**. It installs for your user only (no admin), adds a Start menu entry, and checks for its own updates when it opens (one small request; you can turn that off in **Saves & settings → Updates**).
 
 **Windows, portable:** download **[SlateCompanion-win-Portable.zip](https://github.com/devall96/SlateCompanion/releases/latest/download/SlateCompanion-win-Portable.zip)**, unzip it anywhere (a USB stick works) and run `SlateCompanion.exe`. Everything it keeps (settings, ticks, pins, the map built from your game, logs) goes in the `data` folder beside it, and nothing in AppData, so you can move, copy or back up the whole folder. Updates keep your data. Any copy can be made portable with an empty `portable.txt` beside the program; on Linux, a `portable.txt` beside the AppImage keeps the data in `SlateCompanion-data` there.
 
@@ -170,7 +173,7 @@ Using another port: start Savage Wind with the launch option `SAVAGEWIND_COMPANI
 dotnet run --project src/SlateCompanion
 ```
 
-`build-release.ps1` makes the Windows installer with [Velopack](https://velopack.io); the Linux AppImage is built by `.github/workflows/linux.yml`. `--screenshots <folder>` saves a picture of every screen, and `--build-map <romfs>` builds from game files without the window; `--convert-save <save> <out> <Bootup.pack> switch|wiiu` converts a save, and `--sw-list` lists the copies of Savage Wind it finds. `--find-games` lists what the automatic search finds (it also looks in Recomp Launcher's and Quiver Launcher's folders). For Ocarina of Time, `--longshot` starts in it, `--longshot-maps <install> <out folder>` builds its maps without the window and `--longshot-selftest` checks it without game files. For TOTK, `--totk-build <install> <out folder>` builds without the window and `--totk-selftest [<built folder> <profile folder>]` checks the save reader (without arguments it needs no game files); `--totk` / `--botw` start in that game.
+`build-release.ps1` makes the Windows installer with [Velopack](https://velopack.io); the Linux AppImage is built by `.github/workflows/linux.yml`. `--screenshots <folder>` saves a picture of every screen, and `--build-map <romfs>` builds from game files without the window; `--convert-save <save> <out> <Bootup.pack> switch|wiiu` converts a save, and `--sw-list` lists the copies of Savage Wind it finds. `--find-games` lists what the automatic search finds (it also looks in Recomp Launcher's and Quiver Launcher's folders). For Ocarina of Time, `--longshot` starts in it, `--longshot-maps <install> <out folder>` builds its maps without the window and `--longshot-selftest` checks it without game files. `--saves-selftest` tries every way Slate Companion changes a save, in all three games, on made-up saves. For TOTK, `--totk-build <install> <out folder>` builds without the window and `--totk-selftest [<built folder> <profile folder>]` checks the save reader (without arguments it needs no game files); `--totk` / `--botw` start in that game.
 
 ## Who did what
 

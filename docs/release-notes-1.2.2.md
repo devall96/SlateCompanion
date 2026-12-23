@@ -1,0 +1,54 @@
+## Slate Companion 1.2.2: an important fix for Ocarina of Time saves
+
+> [!TIP]
+> ### ⬇️ Downloads: these are the only files you need
+> Easiest: **[devall96.github.io/SlateCompanion](https://devall96.github.io/SlateCompanion/)** picks the right one for your PC.
+>
+> - **Windows:** [**SlateCompanion-win-Setup.exe**](https://github.com/devall96/SlateCompanion/releases/download/v1.2.2/SlateCompanion-win-Setup.exe) (installer, no admin needed)
+> - **Windows, portable:** [**SlateCompanion-win-Portable.zip**](https://github.com/devall96/SlateCompanion/releases/download/v1.2.2/SlateCompanion-win-Portable.zip) (unzip anywhere and run; everything stays in that folder)
+> - **Linux:** [**SlateCompanion.AppImage**](https://github.com/devall96/SlateCompanion/releases/download/v1.2.2/SlateCompanion.AppImage) (make it executable, then run it)
+>
+> **Windows may warn you** ("Windows protected your PC", SmartScreen), because the download isn't signed. Choose **More info**, then **Run anyway**. If Smart App Control is on, Windows can block it without that choice.
+>
+> Already on 1.2.1 or older? Slate Companion offers this update when it opens.
+>
+> Everything else under *Assets* (`.nupkg`, `.json`, `RELEASES`) is read by the built-in updater: you can ignore it.
+
+**If you play Ocarina of Time with Longshot 4.2.0 or newer from Recomp Launcher, please update.** The official Longshot Launcher, Breath of the Wild and Tears of the Kingdom didn't have this problem.
+
+### ⚠️ What was wrong
+Longshot 4.2.0 from Recomp Launcher moved its profile (settings, mods and saves) from a shared folder into its own folder. Slate Companion 1.2.1 and older didn't notice:
+- **Play started Longshot with the old profile.** What you saved that way went there, and Recomp Launcher's own Play button didn't show it. On a new install, Longshot only said it "isn't set up yet".
+- **Restore and Copy could replace a save while the game was running.** Slate Companion looked at the wrong profile to see whether the game was open. The slot was backed up first, so what was replaced is in the list under **Save files**.
+
+The 1.2.1 notes said Longshot 4.2.0 from Recomp Launcher works. That was wrong, sorry.
+
+### 🔎 Finding saves you made through Slate Companion
+1. Open **Ocarina of Time → Save files**. If two profiles have saves, both are listed, with the date of the newest save in each.
+2. To go on with the older profile, press **Use this profile**. Play and Save files use it from then on. The **Automatic** choice in Settings goes back.
+3. To bring a slot over to Longshot's own profile instead: press **Use this profile**, then **Back up** on the slot. Go back to the automatic profile, and **Restore** that backup into a slot.
+
+The older profile is `~/.config/Longshot` on Linux and `%APPDATA%\Longshot` on Windows. **Slate Companion doesn't move, merge or delete any of it.** Longshot itself copies older saves over only once, while its own profile has none.
+
+### 🛠️ Fixed
+- **Ocarina of Time: one profile for everything.** Play, Save files, the graphics settings and the "is it running" check all use the profile that Longshot's own launcher starts it with, read from the installed version. The Play screen shows which one it is.
+- **Restore and Copy check the profile the save is in**, whichever profile is in use, and are refused while Longshot plays it.
+- **A profile you pick stays picked, for that copy of Longshot only.** Settings now has an **Automatic** choice too.
+- **Safer save changes in all three games.** If the backup can't be made (full disk, a folder that can't be written), nothing is changed, and no half-made backup is left in the list. If a change fails half way, your slot is put back.
+- **Saves in a folder of your own:** Slate Companion now follows `save_dir` in Savage Wind's settings and `profile_dir` in the TOTK PC recomp's.
+- **Linux systems where `/home` is a link** (such as Fedora Silverblue and Bazzite): the Longshot Launcher's folders are recognised there too. A versions folder that can't be read no longer hides the others.
+- When Longshot can't build or start the game, the message names the log of the right build.
+
+### ✅ Works with
+| Game | Version checked |
+|---|---|
+| Breath of the Wild: **Savage Wind** | 0.7.1-beta.1 (nightly of Dec 17) |
+| Tears of the Kingdom: **TOTK PC recomp** | 0.5.3, with game updates 1.2.1 and 1.4.3 |
+| Ocarina of Time: **Longshot** | 4.3.1, from Recomp Launcher and from the Longshot Launcher 2.3.0 (portable, Linux) |
+
+### Known gaps
+- Ocarina of Time's maps are built from a `.nup` game file. From an `.nx` file or an extracted folder they can't be built yet; Play and Save files don't depend on that.
+- Tears of the Kingdom in Russian: if you built the game files before 1.2.1, build them again in Settings to get the missing names.
+
+> [!NOTE]
+> TESTED-BLOCK

@@ -85,6 +85,10 @@ jobs:
         run: |
           APP="$(find "$PWD/squashfs-root" -name SlateCompanion -type f -perm -u+x | head -n1)"
           SLATECOMPANION_DATA="$PWD/selftest" "$APP" --totk-selftest
+          # every way a save is changed, in all three games (made-up saves), also on a disk that fills up
+          mkdir small-disk && sudo mount -t tmpfs -o size=1500k,mode=1777 tmpfs small-disk
+          SLATECOMPANION_DATA="$PWD/selftest" "$APP" --saves-selftest "$PWD/small-disk"
+          sudo umount small-disk
           # the Play screen, on a stand-in install (exit code 1 if any check fails)
           SLATECOMPANION_DATA="$PWD/play-totk" "$APP" --totk-fake "$PWD/fake-totk"
           SLATECOMPANION_DATA="$PWD/play-totk" xvfb-run -a -s "-screen 0 1440x900x24" "$APP" --totk --play-check "$PWD/play-shots" | tee play-totk.txt

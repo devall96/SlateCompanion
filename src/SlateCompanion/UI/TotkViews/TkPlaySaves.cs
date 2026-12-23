@@ -68,26 +68,23 @@ public static class TotkGame
 
     public static string Backup(string root, string slotFolder, string why)
     {
-        var profile = Path.GetFileName(Path.GetDirectoryName(slotFolder)!);
-        var dest = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + why, profile, Path.GetFileName(slotFolder));
-        Directory.CreateDirectory(dest);
-        foreach (var f in Directory.GetFiles(slotFolder)) File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), true);
+        var dest = SlotFiles.Backup(root, slotFolder, why);
         Log.Info($"TOTK save backed up: {Path.GetFileName(slotFolder)} ({why})");
         return dest;
     }
 
-    /// <summary>Why a save can't be written now (the game is running or writing one), or null.</summary>
-    public static string? Busy()
+    /// <summary>Why a slot can't be written now (the game is running, or is writing a save in its profile), or null.</summary>
+    public static string? Busy(string slotFolder)
     {
         if (TotkProgress.GameRunning()) return "Tears of the Kingdom is running: close it first (it keeps the save open and would write over the change).";
-        if (TotkProgress.Writing(Tk.P.Settings.InstallFolder)) return "The game is in the middle of writing a save (profile/save-tx): try again in a moment.";
+        if (TotkProgress.Writing(slotFolder)) return "The game is in the middle of writing a save (save-tx in its profile): try again in a moment.";
         return null;
     }
 
     /// <summary>A backed-up slot put into a slot of the profile: the slot as it is now is backed up first.</summary>
     public static void Restore(string from, string slotFolder)
     {
-        if (Busy() is { } why) throw new IOException(why);
+        if (Busy(slotFolder) is { } why) throw new IOException(why);
         Restore(BackupRoot, from, slotFolder);
     }
 
@@ -96,16 +93,7 @@ public static class TotkGame
     {
         if (!File.Exists(Path.Combine(from, "progress.sav"))) throw new InvalidDataException("That backup has no progress.sav.");
         _ = new TotkSave(File.ReadAllBytes(Path.Combine(from, "progress.sav")));  // (a damaged file is refused here)
-        if (Directory.Exists(slotFolder) && File.Exists(Path.Combine(slotFolder, "progress.sav"))) Backup(root, slotFolder, "before-restore");
-        var tmp = slotFolder + ".restoring";
-        if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-        Directory.CreateDirectory(tmp);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)), true);
-        var old = slotFolder + ".old";
-        if (Directory.Exists(old)) Directory.Delete(old, true);
-        if (Directory.Exists(slotFolder)) Directory.Move(slotFolder, old);
-        Directory.Move(tmp, slotFolder);
-        if (Directory.Exists(old)) Directory.Delete(old, true);
+        SlotFiles.Replace(root, from, slotFolder);
         Log.Info($"TOTK save restored into {Path.GetFileName(slotFolder)}");
     }
 
@@ -166,7 +154,7 @@ public static class TotkGame
     /// <summary>A slot removed, backed up first.</summary>
     public static void Delete(string slotFolder)
     {
-        if (Busy() is { } why) throw new IOException(why);
+        if (Busy(slotFolder) is { } why) throw new IOException(why);
         Delete(BackupRoot, slotFolder);
     }
 
@@ -174,8 +162,7 @@ public static class TotkGame
     public static void Delete(string root, string slotFolder)
     {
         if (!File.Exists(Path.Combine(slotFolder, "progress.sav"))) throw new IOException("That isn't a save slot.");
-        Backup(root, slotFolder, "before-delete");
-        Directory.Delete(slotFolder, true);
+        SlotFiles.Delete(root, slotFolder);
         Log.Info($"TOTK save deleted: {Path.GetFileName(slotFolder)} (backed up first)");
     }
 
@@ -194,14 +181,14 @@ public static class TotkGame
                     foreach (var p in Directory.EnumerateFiles(stamp, "progress.sav", SearchOption.AllDirectories))
                     {
                         var slot = Path.GetDirectoryName(p)!;
-                        var name = Path.GetFileName(stamp);
-                        r.Add(new BackupSlot(slot, game ? "The game's own backup" : name.Length > 16 ? name[16..].Replace('-', ' ') : "Backup", File.GetLastWriteTime(p), Path.GetFileName(slot), game));
+                        var why = SlotFiles.Why(Path.GetFileName(stamp));
+                        r.Add(new BackupSlot(slot, game ? "The game's own backup" : why.Length > 0 ? why : "Backup", File.GetLastWriteTime(p), Path.GetFileName(slot), game));
                     }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         Scan(BackupRoot, false);
-        if (Tk.P.Settings.InstallFolder is { } inst) Scan(Path.Combine(inst, "profile", "save-backup"), true);
+        if (Tk.P.Settings.InstallFolder is { } inst) Scan(Path.Combine(TotkProgress.ProfileFolder(inst), "save-backup"), true);
         return r.OrderByDescending(b => b.Time).ToList();
     }
 }

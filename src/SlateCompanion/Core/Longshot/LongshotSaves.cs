@@ -10,7 +10,7 @@ public sealed record LongshotSlot(string Name, string Folder, DateTime Modified,
 /// <summary>
 /// Longshot's saves, as whole slot folders: listed, backed up, restored and copied. The files are never read or
 /// changed inside (their format is the game's own): a slot is copied as it is. Nothing is written while Longshot
-/// holds the profile (see <see cref="LongshotLocks"/>).
+/// holds the profile the slot is in (see <see cref="LongshotLocks"/>).
 /// </summary>
 public static class LongshotSaves
 {
@@ -52,12 +52,7 @@ public static class LongshotSaves
     public static string Backup(string root, string slotFolder, string why)
     {
         if (!IsSlot(slotFolder)) throw new IOException("That isn't a save slot (no progress.sav).");
-        var account = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(slotFolder).TrimEnd(Path.DirectorySeparatorChar))!);
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        var dest = Path.Combine(root, stamp + "-" + why, account, Path.GetFileName(slotFolder.TrimEnd(Path.DirectorySeparatorChar)));
-        for (int n = 2; Directory.Exists(dest); n++)
-            dest = Path.Combine(root, $"{stamp}-{n}-{why}", account, Path.GetFileName(slotFolder.TrimEnd(Path.DirectorySeparatorChar)));
-        CopyFolder(slotFolder, dest);
+        var dest = SlotFiles.Backup(root, slotFolder, why);
         Log.Info($"Longshot save backed up: {Path.GetFileName(slotFolder)} ({why})");
         return dest;
     }
@@ -65,7 +60,8 @@ public static class LongshotSaves
     /// <summary>A slot (a backup's, or another slot) put into a slot folder of a save; what was there is backed up first.</summary>
     public static void Restore(string root, string profile, string from, string slotFolder)
     {
-        if (LongshotLocks.Busy(profile) is { } why) throw new IOException(why);
+        // (the profile whose saves these are, whatever profile is in use: a game playing it must not lose them)
+        if ((LongshotLocks.Busy(LongshotLocks.OwnerOf(slotFolder)) ?? LongshotLocks.Busy(profile)) is { } why) throw new IOException(why);
         RestoreUnchecked(root, from, slotFolder);
     }
 
@@ -75,15 +71,7 @@ public static class LongshotSaves
         if (!IsSlot(from)) throw new InvalidDataException("That has no progress.sav: it isn't a Longshot save slot.");
         if (LongshotInstall.SamePath(from, slotFolder)) throw new IOException("That's the same slot.");
         if (new FileInfo(Path.Combine(from, "progress.sav")).Length == 0) throw new InvalidDataException("That slot's progress.sav is empty.");
-        if (IsSlot(slotFolder)) Backup(root, slotFolder, "before-restore");
-        var tmp = slotFolder.TrimEnd(Path.DirectorySeparatorChar) + ".restoring";
-        if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-        CopyFolder(from, tmp);
-        var old = slotFolder.TrimEnd(Path.DirectorySeparatorChar) + ".old";
-        if (Directory.Exists(old)) Directory.Delete(old, true);
-        if (Directory.Exists(slotFolder)) Directory.Move(slotFolder, old);
-        Directory.Move(tmp, slotFolder);
-        if (Directory.Exists(old)) Directory.Delete(old, true);
+        SlotFiles.Replace(root, from, slotFolder);
         Log.Info($"Longshot save put into {Path.GetFileName(slotFolder.TrimEnd(Path.DirectorySeparatorChar))}");
     }
 
@@ -104,20 +92,12 @@ public static class LongshotSaves
                 foreach (var account in Directory.EnumerateDirectories(stamp))
                     foreach (var slot in Directory.EnumerateDirectories(account).Where(IsSlot))
                     {
-                        var name = Path.GetFileName(stamp);
-                        var why = name.Length > 16 ? name[16..].TrimStart('-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Replace('-', ' ') : "";
+                        var why = SlotFiles.Why(Path.GetFileName(stamp));
                         r.Add(new BackupSlot(slot, why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
                             Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot)));
                     }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return r.OrderByDescending(b => b.Time).ToList();
-    }
-
-    static void CopyFolder(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
-        foreach (var d in Directory.GetDirectories(from)) CopyFolder(d, Path.Combine(to, Path.GetFileName(d)));
     }
 }

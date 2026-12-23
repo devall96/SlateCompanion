@@ -56,7 +56,7 @@ public static class Program
             return gm.State == "ready" ? 0 : 1;
         }
         // Self-test commands take folders after them, never options: an option there is a typo, not a folder to read
-        if (args.Length >= 2 && args[0] is "--totk-selftest" or "--longshot-selftest" or "--cooking-selftest" or "--longshot-fake" or "--totk-fake"
+        if (args.Length >= 2 && args[0] is "--totk-selftest" or "--longshot-selftest" or "--cooking-selftest" or "--saves-selftest" or "--longshot-fake" or "--totk-fake"
             && args.Skip(1).FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal)) is { } bad)
         {
             Console.Error.WriteLine($"{args[0]}: unknown option {bad} (only folders go after it)");
@@ -66,6 +66,8 @@ public static class Program
         if (args.Length >= 1 && args[0] == "--totk-selftest") return Totk.TotkSelfTest.Run(args);
         // --longshot-selftest [copy of a Longshot profile]: checks of the Longshot side on made-up trees (no game files needed)
         if (args.Length >= 1 && args[0] == "--longshot-selftest") return Longshot.LongshotSelfTest.Run(args);
+        // --saves-selftest [folder on a small disk]: every way a save is changed, on made-up saves: backed up first, refused while the game runs, untouched when it fails
+        if (args.Length >= 1 && args[0] == "--saves-selftest") return SaveSelfTest.Run(args);
         // --longshot-fake <folder> [standalone]: a stand-in Longshot (a script) and profile, set as this data folder's (for --play-check)
         if (args.Length >= 2 && args[0] == "--longshot-fake") return Longshot.LongshotSelfTest.Fake(args);
         // --totk-fake <folder>: a stand-in TOTK PC install and Clear Skies, set as this data folder's (for --play-check)

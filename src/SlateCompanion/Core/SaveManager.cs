@@ -25,13 +25,28 @@ public static class SaveManager
 
     // ---------------------------------------------------------------- what's there
 
+    /// <summary>The Default profile's save folder: "save_dir" in savagewind.ini when the player chose one there, else save/ in the data folder.</summary>
+    public static string DefaultSaveDir(string dataRoot)
+    {
+        try
+        {
+            var ini = Path.Combine(dataRoot, "savagewind.ini");
+            if (File.Exists(ini))
+                foreach (var line in File.ReadLines(ini))
+                    if (line.Split('=', 2) is [var key, var value] && key.Trim() == "save_dir" && value.Trim() is { Length: > 0 } own && own != "default")
+                        return Path.GetFullPath(Path.Combine(dataRoot, own)).TrimEnd(Path.DirectorySeparatorChar);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return Path.Combine(dataRoot, "save");
+    }
+
     public static List<SaveTarget> Targets(SwInstall sw)
     {
         var list = new List<SaveTarget>();
         string? active = null;
         try { var m = Path.Combine(sw.DataRoot, "save_profile.txt"); if (File.Exists(m)) active = File.ReadAllText(m).Trim(); } catch (IOException) { }
         if (string.IsNullOrEmpty(active)) active = "Default";
-        list.Add(new SaveTarget(sw, "Default", Path.Combine(sw.DataRoot, "save"), active.Equals("Default", StringComparison.OrdinalIgnoreCase)));
+        list.Add(new SaveTarget(sw, "Default", DefaultSaveDir(sw.DataRoot), active.Equals("Default", StringComparison.OrdinalIgnoreCase)));
         var profiles = Path.Combine(sw.DataRoot, "save-profiles");
         if (Directory.Exists(profiles))
             foreach (var d in Directory.GetDirectories(profiles).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -94,6 +109,7 @@ public static class SaveManager
                 fs?.Dispose();
                 throw new SaveException("These saves are in use", "A running Savage Wind has this save folder. Close it first. Nothing was changed.");
             }
+            catch (UnauthorizedAccessException e) { throw new SaveException("The save folder can't be written", $"Nothing was changed. ({e.Message})"); }
         }
         public void Dispose() { try { if (OperatingSystem.IsWindows()) fs?.Unlock(0, 1); } catch (Exception) { } fs?.Dispose(); }
     }
@@ -382,7 +398,12 @@ public static class SaveManager
         SaveFile.Parse(bytes);  // (still a well-formed save)
         BackupNoLock(saveDir);
         var tmp = file + ".slate-new";
-        WriteDurable(tmp, bytes);
+        try { WriteDurable(tmp, bytes); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(tmp); } catch (Exception) { }
+            throw new SaveException("The save wasn't changed", e.Message);
+        }
         if (!SaveFile.Parse(File.ReadAllBytes(tmp)).ToBytes().AsSpan().SequenceEqual(bytes)) { File.Delete(tmp); throw new SaveException("The save wasn't changed", "The edited file didn't read back the same. Nothing was changed."); }
         File.Move(tmp, file, true);
         Log.Info($"Saves: {Log.Scrub(file)}: {what}");
@@ -397,13 +418,20 @@ public static class SaveManager
         var report = new List<string>();
         Dictionary<string, byte[]> files = forWiiU ? SaveConvert.ConvertProfile(t.Save0, new SaveConvert.Format(Bootup(t.Install)), false, report) : CopyProfile(t.Save0);
         if (onlySlot != null) files = files.Where(kv => kv.Key.StartsWith(onlySlot + "/", StringComparison.Ordinal)).ToDictionary();
-        if (File.Exists(zipPath)) File.Delete(zipPath);
-        using var z = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-        foreach (var (rel, data) in files)
+        // (written beside it first: an export that fails must not cost the one it would replace)
+        var tmp = zipPath + ".writing";
+        try
         {
-            using var s = z.CreateEntry(rel, CompressionLevel.Optimal).Open();
-            s.Write(data);
+            if (File.Exists(tmp)) File.Delete(tmp);
+            using (var z = ZipFile.Open(tmp, ZipArchiveMode.Create))
+                foreach (var (rel, data) in files)
+                {
+                    using var s = z.CreateEntry(rel, CompressionLevel.Optimal).Open();
+                    s.Write(data);
+                }
+            File.Move(tmp, zipPath, true);
         }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
         Log.Info($"Saves: exported {Log.Scrub(t.SaveDir)} to {Log.Scrub(zipPath)}{(forWiiU ? " for Wii U" : "")}");
     }
 }

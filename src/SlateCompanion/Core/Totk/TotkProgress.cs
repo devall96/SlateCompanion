@@ -176,7 +176,7 @@ public sealed class TotkProgress : IChecks, IDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        if (Settings.InstallFolder != null) Scan(Path.Combine(Settings.InstallFolder, "profile", "save"), 1);
+        if (Settings.InstallFolder != null) Scan(Path.Combine(ProfileFolder(Settings.InstallFolder), "save"), 1);
         foreach (var f in Settings.SaveFolders) Scan(f, 0);
         return r.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -204,11 +204,41 @@ public sealed class TotkProgress : IChecks, IDisposable
         return r;
     }
 
-    /// <summary>The game writes a save through profile/save-tx: while that holds files, a save is being written.</summary>
-    public static bool Writing(string? install)
+    /// <summary>
+    /// The install's profile folder, as the game chooses it: "profile_dir" in totk.ini (or TOTK_PROFILE_DIR, which
+    /// wins), from the program's folder when it isn't a whole path; else profile/ beside the program.
+    /// </summary>
+    public static string ProfileFolder(string install)
     {
-        if (install == null) return false;
-        var work = Path.Combine(install, "profile", "save-tx", "work");
+        var own = Environment.GetEnvironmentVariable("TOTK_PROFILE_DIR");
+        try
+        {
+            var ini = Path.Combine(install, "totk.ini");
+            if (string.IsNullOrEmpty(own) && File.Exists(ini))
+                foreach (var line in File.ReadLines(ini))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0 || line.TrimStart() is ['#' or ';', ..]) continue;
+                    var key = line[..eq].Trim();
+                    if (key.StartsWith("TOTK_", StringComparison.OrdinalIgnoreCase)) key = key[5..];
+                    if (key.Equals("profile_dir", StringComparison.OrdinalIgnoreCase)) own = line[(eq + 1)..].Trim().Trim('"');
+                }
+            if (!string.IsNullOrEmpty(own)) return Path.GetFullPath(Path.Combine(install, own));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return Path.Combine(install, "profile");
+    }
+
+    /// <summary>
+    /// The game writes a save through &lt;profile&gt;/save-tx: while that holds files, a save of the profile is being written.
+    /// <paramref name="slotFolder"/> is a slot of it: &lt;profile&gt;/save/&lt;id&gt;/slot_NN.
+    /// </summary>
+    public static bool Writing(string slotFolder)
+    {
+        var profile = Path.GetFullPath(slotFolder);
+        for (int i = 0; i < 3 && profile != null; i++) profile = Path.GetDirectoryName(profile);
+        if (profile == null) return false;
+        var work = Path.Combine(profile, "save-tx", "work");
         try { return Directory.Exists(work) && Directory.EnumerateFileSystemEntries(work).Any(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }

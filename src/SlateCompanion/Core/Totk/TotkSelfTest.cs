@@ -181,7 +181,7 @@ public static class TotkSelfTest
     }
 
     /// <summary>A save with the given entries, laid out as the game does (sections in type order, 0 hash between).</summary>
-    static byte[] MakeSave(IEnumerable<(TotkSave.T type, string name, uint value)> entries, ulong[]? keys = null)
+    internal static byte[] MakeSave(IEnumerable<(TotkSave.T type, string name, uint value)> entries, ulong[]? keys = null)
     {
         var byType = entries.GroupBy(e => e.type).ToDictionary(g => g.Key, g => g.ToList());
         var table = new List<(uint, uint)>();

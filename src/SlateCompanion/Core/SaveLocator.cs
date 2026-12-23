@@ -77,7 +77,7 @@ public static class SaveLocator
         if (!string.IsNullOrWhiteSpace(overrideDir) && Directory.Exists(Path.Combine(overrideDir, "save_0")))
             found.Add(new SaveSource("sw:override", "savagewind", "Savage Wind (SAVAGEWIND_SAVE_DIR)", Path.Combine(overrideDir, "save_0")));
 
-        var def = Path.Combine(root, "save", "save_0");
+        var def = Path.Combine(SaveManager.DefaultSaveDir(root), "save_0");
         bool defaultActive = active == null || active.Equals("Default", StringComparison.OrdinalIgnoreCase);
         if (Directory.Exists(def))
             found.Add(new SaveSource("sw:" + root + ":Default", "savagewind",
