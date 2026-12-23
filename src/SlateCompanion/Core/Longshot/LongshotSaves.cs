@@ -116,20 +116,23 @@ public static class LongshotSaves
     public sealed record BackupSlot(string Folder, string Label, DateTime Time, string Account, string Slot, string? From);
 
     /// <summary>The backups under a root, the last one made first.</summary>
-    public static List<BackupSlot> Backups(string root)
+    public static List<BackupSlot> Backups(string root) => [.. EachBackup(root)];
+
+    /// <summary>The same, each read only when it's asked for (there can be hundreds).</summary>
+    public static IEnumerable<BackupSlot> EachBackup(string root) => SlotFiles.Newest(root).SelectMany(In);
+
+    static List<BackupSlot> In(string stamp)
     {
         var r = new List<BackupSlot>();
-        if (!Directory.Exists(root)) return r;
         try
         {
-            foreach (var stamp in SlotFiles.Stamps(root).OrderByDescending(SlotFiles.Made))
-                foreach (var account in Directory.EnumerateDirectories(stamp))
-                    foreach (var slot in Directory.EnumerateDirectories(account).Where(IsSlot))
-                    {
-                        var why = SlotFiles.Why(Path.GetFileName(stamp));
-                        r.Add(new BackupSlot(slot, why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
-                            Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot), SlotFiles.Place(stamp)));
-                    }
+            foreach (var account in Directory.EnumerateDirectories(stamp))
+                foreach (var slot in Directory.EnumerateDirectories(account).Where(IsSlot))
+                {
+                    var why = SlotFiles.Why(Path.GetFileName(stamp));
+                    r.Add(new BackupSlot(slot, why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
+                        Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot), SlotFiles.Place(stamp)));
+                }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return r;

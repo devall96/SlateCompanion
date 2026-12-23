@@ -324,6 +324,9 @@ public sealed class MainWindow : Window
         for (int i = 0; i < 40 && !Dated(when); i++) await Task.Delay(200);
         report("saves: a save made while the screen is open shows its date", !before && Dated(when));
         shot("saves");
+        var saves = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(file)!)!)!;
+        await UI.LongListCheck.Run(saves + "-backups", stamp => SafeFiles.Copy(saves, Path.Combine(saves + "-backups", "save-" + stamp)),
+            async () => { File.SetLastWriteTime(file, when = when.AddDays(1)); for (int i = 0; i < 40 && !Dated(when); i++) await Task.Delay(200); }, report);
     }
 
     /// <summary>TOTK's Save files: Restore asks first, naming both profiles, and Cancel changes nothing.</summary>
@@ -369,6 +372,8 @@ public sealed class MainWindow : Window
         await Task.Delay(400);
         report("the leftover's backup is listed as what it is", this.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Left from an earlier change"));
         shot("leftover-listed");
+        await UI.LongListCheck.Run(UI.TotkViews.TotkGame.BackupRoot, stamp => SafeFiles.Copy(slot.Folder, Path.Combine(UI.TotkViews.TotkGame.BackupRoot, stamp + "-by-hand", "0000000000000001", "slot_00")),
+            () => UI.LongListCheck.Drawn(h => App.Totk.Changed += h, h => App.Totk.Changed -= h, () => _ = App.Totk.RefreshAsync()), report);
     }
 
     /// <summary>

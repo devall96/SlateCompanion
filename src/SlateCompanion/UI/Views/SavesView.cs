@@ -16,6 +16,8 @@ namespace SlateCompanion.UI.Views;
 public sealed class SavesView : ViewBase
 {
     readonly ContentControl head = new(), slots = new(), backups = new(), import = new();
+    readonly LongList rows = new() { Spacing = 8 };
+    readonly TextBlock none = Ui.Text("No backups yet. One is made before every change, or with Back up now.", "muted small");
     List<SwInstall> installs = [];
     List<SaveTarget> targets = [];
     SaveTarget? target;
@@ -24,12 +26,14 @@ public sealed class SavesView : ViewBase
 
     protected override Control Build()
     {
+        backups.Content = Ui.Panel(Ui.Stack(8, Ui.Text("BACKUPS", "h2"), none, rows));
         var page = Ui.Stack(16, Ui.Header("Save files"), head, import, slots, backups);
         return new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = page } };
     }
 
     protected override void OnShown(object? arg) { App.Progress.Changed += Saved; Refresh(); }
     public override void OnHidden() => App.Progress.Changed -= Saved;
+    protected override void OnLeft() => rows.Clear();
     void Saved() { if (!busy) DrawSlots(); }  // (the game saved: the new dates)
 
     string NameOf(SwInstall i) => App.Progress.Settings.InstallNames.GetValueOrDefault(i.Exe) ?? i.Label;
@@ -194,12 +198,13 @@ public sealed class SavesView : ViewBase
 
     void DrawBackups()
     {
-        if (target == null) { backups.Content = null; return; }
-        var t0 = target;
-        var list = SaveManager.Backups(t0);
-        var s = Ui.Stack(8, Ui.Text("BACKUPS", "h2"));
-        if (list.Count == 0) s.Children.Add(Ui.Text("No backups yet. One is made before every change, or with Back up now.", "muted small"));
-        foreach (var (path, when) in list)
+        backups.IsVisible = target != null;
+        if (target is not { } t0) return;
+        rows.Set(SaveManager.Backups(t0).Select(b => ($"{t0}\n{b.path}\n{b.when:O}", (Func<Control>)(() => Row(b.path, b.when)))));
+        none.IsVisible = !rows.IsVisible;
+        foreach (var g in rows.Children.OfType<Grid>()) g.Children[1].IsEnabled = !busy;
+
+        Control Row(string path, DateTime when)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(Ui.Stack(2, Ui.Text(Path.GetFileName(path), "small mono"), Ui.Text($"{when:g} · {SaveLocator.ListSlots(Path.Combine(path, "save_0")).Count} slots", "faint small")));
@@ -210,9 +215,8 @@ public sealed class SavesView : ViewBase
             }, "small"), Ui.Button("Open", () => ErrorWindow.OpenPath(path), "small ghost"));
             r.IsEnabled = !busy;
             Grid.SetColumn(r, 1); g.Children.Add(r);
-            s.Children.Add(g);
+            return g;
         }
-        backups.Content = Ui.Panel(s);
     }
 
     // ---------------------------------------------------------------- export

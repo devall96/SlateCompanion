@@ -632,10 +632,13 @@ public sealed class LsPlay : ViewBase
 public sealed class LsSaves : ViewBase
 {
     readonly ContentControl body = new();
-    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
+    readonly LongList rows = new() { Spacing = 8 };
+    readonly TextBlock none = Ui.Text("None yet. Back up a slot above; one is also made before anything is written over.", "muted small");
+    readonly StackPanel backups;
+    public LsSaves() => backups = Ui.Stack(8, Ui.Text("BACKUPS", "h2"), none, rows);
+    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = Ui.Stack(16, body, backups) } };
     protected override void OnShown(object? arg)
     {
-        chosen.Clear();
         App.Longshot.Changed += Redraw;
         Draw();
         _ = Ls.P.RefreshAsync();
@@ -644,27 +647,46 @@ public sealed class LsSaves : ViewBase
         App.Main.Activated -= OnPoll; App.Main.Activated += OnPoll;
     }
     public override void OnHidden() { App.Longshot.Changed -= Redraw; poll?.Stop(); App.Main.Activated -= OnPoll; }
+    protected override void OnLeft() { chosen.Clear(); rows.Clear(); }  // (not when the window is only minimized)
 
     // Longshot started or closed: nothing else tells this screen, and its buttons are locked while the game runs
     DispatcherTimer? poll;
-    string? drawnBusy;
+    string? busy;
+    Border? note;
+    Control top = new Panel();
     bool waiting;
-    void OnPoll(object? sender, EventArgs e) { if (waiting || Ls.P.Busy() != drawnBusy) Redraw(); }
+    void OnPoll(object? sender, EventArgs e)
+    {
+        if (Ls.P.Busy() is var now && now != busy) ShowBusy(now);
+        if (waiting) Redraw();
+    }
+
+    /// <summary>Only the note and the buttons change: nothing is drawn again.</summary>
+    void ShowBusy(string? now)
+    {
+        busy = now;
+        if (note != null) { note.IsVisible = now != null; ((TextBlock)note.Child!).Text = now; }
+        foreach (var b in new[] { top, backups }.SelectMany(x => x.GetVisualDescendants()).OfType<Border>().Where(b => b.Tag as string == Lock)) b.IsEnabled = now == null;
+    }
+
+    /// <summary>A button that can't be pressed while the game runs.</summary>
+    Border Locked(Button b) => new() { Tag = Lock, Child = b, IsEnabled = busy == null };
+    const string Lock = "locked while Longshot runs";
 
     /// <summary>Drawn again by itself: not while one of its lists is open (the next look does it).</summary>
-    void Redraw() { waiting = body.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen); if (!waiting) Draw(); }
+    void Redraw() { waiting = ((Control)Content!).GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen); if (!waiting) Draw(); }
 
     // The slot each Copy and Restore is set to, by its save or backup: the screen is drawn again while it's open (the game
     // starts or closes, a new save), and the button must not lead to another slot than the one chosen
     readonly Dictionary<string, string> chosen = [];
 
     /// <summary>A list of slots for the button beside it. When the chosen one can't be picked any more, none is, and the button waits.</summary>
-    ComboBox SlotList(string key, string word, List<string> names, string first, Button use, bool free, double width)
+    ComboBox SlotList(string key, string word, List<string> names, string first, Button use, double width)
     {
         if (!chosen.TryGetValue(key, out var name)) chosen[key] = name = first;
         var box = new ComboBox { ItemsSource = names.Select(n => word + " " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = names.IndexOf(name), PlaceholderText = word + " …", MinWidth = width };
-        use.IsEnabled = free && box.SelectedIndex >= 0;
-        box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0) chosen[key] = names[box.SelectedIndex]; use.IsEnabled = free && box.SelectedIndex >= 0; };
+        use.IsEnabled = box.SelectedIndex >= 0;
+        box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0) chosen[key] = names[box.SelectedIndex]; use.IsEnabled = box.SelectedIndex >= 0; };
         return box;
     }
 
@@ -673,8 +695,10 @@ public sealed class LsSaves : ViewBase
         var p = Ls.P;
         var page = Ui.Stack(16, Ui.Header("Save files", Ui.Button("Open the backups folder", () => { Directory.CreateDirectory(p.BackupRoot); ErrorWindow.OpenPath(p.BackupRoot); }, "small ghost")));
         page.Children.Add(Ls.Wrap("Slate Companion copies a slot folder whole: it never opens or changes the files inside. Before a slot is written over, what was in it is backed up."));
-        var busy = drawnBusy = p.Busy();
-        if (busy != null) page.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(busy, "small") });
+        top = page;
+        note = new Border { Classes = { "note" }, Child = Ls.Wrap("", "small") };
+        page.Children.Add(note);
+        backups.IsVisible = false;
 
         var accounts = p.Accounts();
         var head = Ui.Stack(4, Ls.ProfileLine());
@@ -686,6 +710,7 @@ public sealed class LsSaves : ViewBase
         }
         page.Children.Add(head);
         if (Ls.AskProfile(Draw) is { } ask) { page.Children.Clear(); page.Children.Add(Ui.Header("Save files")); page.Children.Add(ask); body.Content = page; return; }
+        ShowBusy(p.Busy());
         if (Ls.OtherSaves(true, Draw) is { } other) page.Children.Add(other);
 
         var account = p.Chosen(accounts);
@@ -702,21 +727,25 @@ public sealed class LsSaves : ViewBase
             var buttons = Ui.Row(6);
             if (sl != null)
             {
-                buttons.Children.Add(Ui.Button("Back up", () => Act(profile, () => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual", p.Sharing(sl.Folder)); return "Backed up " + label; }), "small"));
-                buttons.Children[^1].IsEnabled = busy == null;
+                buttons.Children.Add(Locked(Ui.Button("Back up", () => Act(profile, () => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual", p.Sharing(sl.Folder)); return "Backed up " + label; }), "small")));
                 var targets = LongshotSaves.Targets(account, name).Where(n => n != name).ToList();
                 var copy = Ui.Button("Copy", () => { var into = chosen[sl.Folder]; Act(profile, () => { LongshotSaves.Copy(p.BackupRoot, sl.Folder, account, into, p.Sharing(account)); return $"{label} copied to {LongshotSlot.LabelOf(into)}"; }); }, "small ghost");
-                buttons.Children.Add(copy); buttons.Children.Add(SlotList(sl.Folder, "to", targets, targets[0], copy, busy == null, 110));
+                buttons.Children.Add(Locked(copy)); buttons.Children.Add(SlotList(sl.Folder, "to", targets, targets[0], copy, 110));
             }
             Grid.SetColumn(buttons, 1); g.Children.Add(buttons);
             list.Children.Add(Ui.Panel(g, "panel"));
         }
         page.Children.Add(list);
 
-        var backups = LongshotSaves.Backups(p.BackupRoot);
-        var bl = Ui.Stack(8, Ui.Text("BACKUPS", "h2"));
-        if (backups.Count == 0) bl.Children.Add(Ui.Text("None yet. Back up a slot above; one is also made before anything is written over.", "muted small"));
-        foreach (var b in backups)
+        body.Content = page;
+
+        var into = new[] { false, true }.ToDictionary(mq => mq, mq => LongshotSaves.Targets(account, mq ? "slot_06" : "slot_00"));
+        var here = $"{profile}\n{account}\n{string.Join(' ', into.Values.SelectMany(x => x))}\n";
+        rows.Set(LongshotSaves.EachBackup(p.BackupRoot).Select(b => (here + b, (Func<Control>)(() => Row(b)))));
+        none.IsVisible = !rows.IsVisible;
+        backups.IsVisible = true;
+
+        Control Row(LongshotSaves.BackupSlot b)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(Ui.Stack(2, Ui.Text($"{LongshotSlot.LabelOf(b.Slot)} · {b.Label}", "h3"), Ls.Wrap($"saved {b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small"), Ls.Wrap(char.ToUpperInvariant(Ls.Place(b)[0]) + Ls.Place(b)[1..], "small")));
@@ -733,12 +762,10 @@ public sealed class LsSaves : ViewBase
                 if (!await TotkViews.TkSaves.Confirm("Restore this backup?", Ls.RestoreQuestion(backup, LongshotLocks.OwnerOf(target) ?? profile, now, name), now == null ? "Restore" : "Back up and restore")) return;
                 Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return $"Restored into {LongshotSlot.LabelOf(name)} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
             }, "small");
-            var right = Ui.Row(6, restore, SlotList(key, "into", places, b.Slot, restore, busy == null, 120), Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
+            var right = Ui.Row(6, Locked(restore), SlotList(key, "into", places, b.Slot, restore, 120), Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
             Grid.SetColumn(right, 1); g.Children.Add(right);
-            bl.Children.Add(Ui.Panel(g));
+            return Ui.Panel(g);
         }
-        page.Children.Add(bl);
-        body.Content = page;
     }
 
     /// <summary>The profile this screen was drawn for is still the one in use; if not, nothing is done and the screen shows the new one.</summary>

@@ -127,7 +127,7 @@ public static class LongshotPlayCheck
             Choose(a);
             await Saves();
             // Longshot starts and closes while the screen stays open, also with a question on it
-            async Task<bool> Until(bool on) { for (int i = 0; i < 30; i++) { if (Btn(App.Main, "Back up")?.IsEnabled == on && Btn(App.Main, "Copy")?.IsEnabled == on && Btn(App.Main, "Restore")?.IsEnabled == on) return true; await Task.Delay(200); } return false; }
+            async Task<bool> Until(bool on) { for (int i = 0; i < 30; i++) { if (Btn(App.Main, "Back up")?.IsEffectivelyEnabled == on && Btn(App.Main, "Copy")?.IsEffectivelyEnabled == on && Btn(App.Main, "Restore")?.IsEffectivelyEnabled == on) return true; await Task.Delay(200); } return false; }
             Window? Open() => App.Main.OwnedWindows.FirstOrDefault(w => Btn(w, "Back up and restore") != null);
             k.Report("saves: Back up, Copy and Restore can be pressed", await Until(true));
             var drawn = Btn(App.Main, "Back up");
@@ -146,11 +146,11 @@ public static class LongshotPlayCheck
             Pick("to", "Slot 9");
             var ninth = To("to")?.SelectedItem as string;
             Directory.Delete(Slot(a, "slot_16"), true);
-            using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) await Until(false);
-            for (int i = 0; i < 30 && Btn(App.Main, "Back up")?.IsEnabled != true; i++) await Task.Delay(200);
-            k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", ninth == "to Slot 9" && To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEnabled == false);
+            await p.RefreshAsync();
+            for (int i = 0; i < 30 && To("to")?.SelectedIndex != -1; i++) await Task.Delay(200);
+            k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", ninth == "to Slot 9" && To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEffectivelyEnabled == false);
             Pick("to", "Slot 4");
-            k.Report("saves: Copy is free once one is chosen", Btn(App.Main, "Copy")?.IsEnabled == true);
+            k.Report("saves: Copy is free once one is chosen", Btn(App.Main, "Copy")?.IsEffectivelyEnabled == true);
             Click(App.Main, "Restore");
             await Task.Delay(500);
             var question = Open();
@@ -177,10 +177,11 @@ public static class LongshotPlayCheck
                 list.IsDropDownOpen = true;
                 using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
                 {
-                    await Task.Delay(5000);
+                    k.Report("saves: locked, also while a list is open", await Until(false));
+                    await p.RefreshAsync();
+                    await Task.Delay(3000);
                     k.Report("saves: an open list isn't closed", list.IsDropDownOpen && ReferenceEquals(list, To("to")));
                     list.IsDropDownOpen = false;
-                    k.Report("saves: locked once it is", await Until(false));
                 }
                 await Until(true);
             }
@@ -194,6 +195,13 @@ public static class LongshotPlayCheck
                 File.Delete(Slot(a, "slot_01"));
                 await Saves();
             }
+            await UI.LongListCheck.Run(p.BackupRoot, stamp =>
+            {
+                var d = Path.Combine(p.BackupRoot, stamp + "-manual", account, "slot_00");
+                Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(d, "progress.sav"), stamp);
+            }, () => UI.LongListCheck.Drawn(h => p.Changed += h, h => p.Changed -= h, () => _ = p.RefreshAsync()), k.Report);
+            await Saves();
             Choose(b);
             Click(App.Main, "Restore");
             await Task.Delay(500);

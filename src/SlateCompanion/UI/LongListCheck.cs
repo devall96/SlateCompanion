@@ -1,0 +1,84 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+
+namespace SlateCompanion.UI;
+
+/// <summary>--play-check: Save files with 300 backups. The first ones at once, every one reachable, and nothing moves when the page is drawn again.</summary>
+public static class LongListCheck
+{
+    /// <summary>Waits until a game's data has told the open page that it changed (its own handler came first).</summary>
+    public static async Task Drawn(Action<Action> add, Action<Action> remove, Action refresh)
+    {
+        var done = new TaskCompletionSource();
+        void Told() => done.TrySetResult();
+        add(Told);
+        refresh();
+        await done.Task;
+        remove(Told);
+    }
+
+    /// <param name="root">The game's backups folder.</param>
+    /// <param name="make">Makes one made-up backup from the time in its folder's name.</param>
+    /// <param name="redraw">What draws the page again while it's open.</param>
+    public static async Task Run(string root, Action<string> make, Func<Task> redraw, Action<string, bool> report)
+    {
+        const int Many = 300;
+        var made = new List<string>();
+        for (int i = 0; i < Many; i++) made.Add(new DateTime(2018, 1, 1).AddHours(i).ToString("yyyyMMdd-HHmmss"));
+        foreach (var stamp in made) make(stamp);
+        try
+        {
+            var win = App.Main;
+            LongList? Rows() => win.GetVisualDescendants().OfType<LongList>().FirstOrDefault(l => l.IsEffectivelyVisible);
+            async Task Settle() { for (int i = 0, n = -1; i < 100 && n != Rows()?.Children.Count; i++) { n = Rows()?.Children.Count ?? 0; await Task.Delay(100); } }
+            win.Go("home");
+            await Task.Delay(500);
+            var watch = Stopwatch.StartNew();
+            win.Go("saves");
+            win.UpdateLayout();
+            Console.WriteLine($"play-check: time {Many} backups: opened in {watch.ElapsedMilliseconds} ms");
+            await Settle();
+            if (Rows() is not { } rows || rows.FindAncestorOfType<ScrollViewer>() is not { } scroll) { report($"{Many} backups: a list", false); return; }
+            report($"{Many} backups: the first {LongList.Step} rows, not all", rows.Children.Count == LongList.Step && rows.More);
+
+            // by scrolling
+            for (int i = 0; i < 40 && rows.More; i++) { scroll.Offset = new Vector(0, scroll.Extent.Height); await Settle(); }
+            int all = rows.Children.Count;
+            report($"{Many} backups: every one is there after scrolling down ({all} rows)", !rows.More && all >= Many);
+
+            // drawn again, in the middle of the list
+            scroll.Offset = new Vector(0, scroll.Extent.Height / 2);
+            await Settle();
+            var (at, row) = (scroll.Offset, rows.Children[all / 2]);
+            var box = row.GetVisualDescendants().OfType<ComboBox>().FirstOrDefault();
+            if (box != null) box.SelectedIndex = 3;
+            await redraw();
+            await Task.Delay(1000);
+            report($"{Many} backups: drawn again, it stays where it was, with the same rows", scroll.Offset == at && ReferenceEquals(Rows(), rows) && rows.Children.Count == all && ReferenceEquals(rows.Children[all / 2], row) && (box == null || box.SelectedIndex == 3));
+
+            // with the keyboard only
+            win.Go("home");
+            await Task.Delay(300);
+            win.Go("saves");
+            await Settle();
+            rows = Rows()!;
+            rows.Children[0].GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyEnabled).Focus(NavigationMethod.Tab);
+            Control? Focused() => win.FocusManager?.GetFocusedElement() as Control;
+            int reached = 0;
+            for (int i = 0; i < 6 * Many && Focused() is { } on && rows.IsVisualAncestorOf(on); i++)
+            {
+                for (int r = reached; r < rows.Children.Count; r++) if (rows.Children[r].IsVisualAncestorOf(on)) { reached = r; break; }
+                on.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Tab, Source = on });
+                await Task.Delay(5);
+            }
+            report($"{Many} backups: the last one can be reached with the Tab key (row {reached + 1} of {all})", reached == all - 1 && !rows.More);
+        }
+        finally
+        {
+            foreach (var d in made.SelectMany(s => Directory.GetDirectories(root, $"*{s}*"))) Directory.Delete(d, true);
+        }
+    }
+}

@@ -61,7 +61,7 @@ public static class SlotFiles
     static string BackupBefore(string root, string slot, string why, Func<string?>? busy, string? place)
     {
         var inside = Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
-        var last = Stamps(root).Where(b => Directory.Exists(Path.Combine(b, inside)) && Place(b) == place).OrderByDescending(Made).FirstOrDefault();
+        var last = Stamps(root).OrderByDescending(Made).FirstOrDefault(b => Directory.Exists(Path.Combine(b, inside)) && Place(b) == place);
         return last != null && SafeFiles.Kept(Path.Combine(last, inside), slot) ? Path.Combine(last, inside) : BackupNow(root, slot, why, busy, place);
     }
 
@@ -84,6 +84,13 @@ public static class SlotFiles
 
     /// <summary>The folders of a backup root that hold a finished backup.</summary>
     public static IEnumerable<string> Stamps(string root) => !Directory.Exists(root) ? [] : Directory.EnumerateDirectories(root).Where(d => !d.EndsWith(Partial, StringComparison.Ordinal));
+
+    /// <summary>The same, the last one made first.</summary>
+    public static List<string> Newest(string root)
+    {
+        try { return [.. Stamps(root).OrderByDescending(Made)]; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
 
     /// <summary>The place noted in a backup's folder (null: made by 1.2.1 or older, which didn't note it).</summary>
     public static string? Place(string stamp)

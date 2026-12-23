@@ -176,28 +176,30 @@ public static class TotkGame
     }
 
     /// <summary>The app's backups and the game's own (profile/save-backup), the last one made first.</summary>
-    public static List<BackupSlot> Backups()
+    public static List<BackupSlot> Backups() => [.. EachBackup()];
+
+    /// <summary>The same, each read only when it's asked for (there can be hundreds).</summary>
+    public static IEnumerable<BackupSlot> EachBackup()
     {
-        var r = new List<(BackupSlot slot, (DateTime, int) made)>();
-        void Scan(string root, bool game)
+        static List<BackupSlot> In(string stamp, string root, bool game)
         {
-            if (!Directory.Exists(root)) return;
+            var r = new List<BackupSlot>();
             try
             {
-                foreach (var stamp in SlotFiles.Stamps(root))
-                    foreach (var p in Directory.EnumerateFiles(stamp, "progress.sav", SearchOption.AllDirectories))
-                    {
-                        var slot = Path.GetDirectoryName(p)!;
-                        var why = SlotFiles.Why(Path.GetFileName(stamp));
-                        r.Add((new BackupSlot(slot, game ? "The game's own backup" : why.Length > 0 ? why : "Backup", File.GetLastWriteTime(p), Path.GetFileName(slot), game,
-                            game ? Path.GetDirectoryName(root) : SlotFiles.Place(stamp)), SlotFiles.Made(stamp)));
-                    }
+                foreach (var p in Directory.EnumerateFiles(stamp, "progress.sav", SearchOption.AllDirectories))
+                {
+                    var slot = Path.GetDirectoryName(p)!;
+                    var why = SlotFiles.Why(Path.GetFileName(stamp));
+                    r.Add(new BackupSlot(slot, game ? "The game's own backup" : why.Length > 0 ? why : "Backup", File.GetLastWriteTime(p), Path.GetFileName(slot), game,
+                        game ? Path.GetDirectoryName(root) : SlotFiles.Place(stamp)));
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return r;
         }
-        Scan(BackupRoot, false);
-        if (Tk.P.Settings.InstallFolder is { } inst) Scan(Path.Combine(TotkProgress.ProfileFolder(inst), "save-backup"), true);
-        return r.OrderByDescending(b => b.made).Select(b => b.slot).ToList();
+        var all = SlotFiles.Newest(BackupRoot).Select(s => (stamp: s, root: BackupRoot, game: false));
+        if (Tk.P.Settings.InstallFolder is { } inst && Path.Combine(TotkProgress.ProfileFolder(inst), "save-backup") is var own) all = all.Concat(SlotFiles.Newest(own).Select(s => (stamp: s, root: own, game: true)));
+        return all.OrderByDescending(x => SlotFiles.Made(x.stamp)).SelectMany(x => In(x.stamp, x.root, x.game));
     }
 }
 
@@ -505,9 +507,15 @@ public sealed class TkPlay : ViewBase
 public sealed class TkSaves : ViewBase
 {
     readonly ContentControl body = new();
-    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
+    readonly LongList rows = new() { Spacing = 6 };
+    readonly TextBlock none = Ui.Text("No backups yet.", "muted");
+    readonly Border backups;
+    public TkSaves() => backups = Ui.Panel(Ui.Stack(6, Ui.Text("BACKUPS", "h2"),
+        Ui.Text("Restoring puts a backup into the slot of the same name (your current save there is backed up first). It's refused while the game runs or is writing a save.", "faint"), none, rows), "panel");
+    protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = Ui.Stack(16, body, backups) } };
     protected override void OnShown(object? arg) { App.Totk.Changed += Draw; Draw(); }
     public override void OnHidden() => App.Totk.Changed -= Draw;
+    protected override void OnLeft() => rows.Clear();
 
     void Draw()
     {
@@ -522,6 +530,7 @@ public sealed class TkSaves : ViewBase
         {
             page.Children.Add(Ui.Empty(p.Settings.InstallFolder is { } inst && Ui.Missing(Path.Combine(TotkProgress.ProfileFolder(inst), "save")) is { } gone ? gone : "No Tears of the Kingdom saves found yet. They're in the game folder's profile/save once you've played; you can also add another save folder."));
             body.Content = page;
+            backups.IsVisible = false;
             return;
         }
         foreach (var prof in profiles)
@@ -556,17 +565,17 @@ public sealed class TkSaves : ViewBase
             page.Children.Add(grid);
         }
 
-        // backups
+        body.Content = page;
+        backups.IsVisible = true;
         var slots = p.Slot != null ? TotkProgress.SlotsOf(Path.GetDirectoryName(p.Slot.Folder)!) : [];
-        var list = Ui.Stack(6, Ui.Text("BACKUPS", "h2"),
-            Ui.Text("Restoring puts a backup into the slot of the same name (your current save there is backed up first). It's refused while the game runs or is writing a save.", "faint"));
-        var backups = TotkGame.Backups();
-        if (backups.Count == 0) list.Children.Add(Ui.Text("No backups yet.", "muted"));
-        foreach (var b in backups)
+        string? Into(TotkGame.BackupSlot b) => slots.FirstOrDefault(s => s.Name == b.Slot)?.Folder ?? (p.Slot != null ? Path.Combine(Path.GetDirectoryName(p.Slot.Folder)!, b.Slot) : null);
+        rows.Set(TotkGame.EachBackup().Select(b => (b + "\n" + Into(b), (Func<Control>)(() => Row(b, Into(b))))));
+        none.IsVisible = !rows.IsVisible;
+
+        Control Row(TotkGame.BackupSlot b, string? target)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(Ui.Stack(1, Ui.Text($"{b.Slot.Replace("slot_", "Slot ")} · {b.Time:g}", "small"), Ui.Text(b.Label, "faint")));
-            var target = slots.FirstOrDefault(s => s.Name == b.Slot)?.Folder ?? (p.Slot != null ? Path.Combine(Path.GetDirectoryName(p.Slot.Folder)!, b.Slot) : null);
             var restore = Ui.Button("Restore", async () =>
             {
                 if (target != null && SafeFiles.DeadLink(target) != null) { Try(() => SafeFiles.Reach(target)); return; }
@@ -575,10 +584,8 @@ public sealed class TkSaves : ViewBase
             }, "small");
             restore.IsEnabled = target != null;
             Grid.SetColumn(restore, 1); g.Children.Add(restore);
-            list.Children.Add(g);
+            return g;
         }
-        page.Children.Add(Ui.Panel(list, "panel"));
-        body.Content = page;
     }
 
     // ---------------------------------------------------------------- import, export, copy
