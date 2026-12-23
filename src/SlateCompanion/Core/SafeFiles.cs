@@ -303,6 +303,14 @@ public static class SaveTurn
 /// <summary>Is one of these programs running? Also under Wine or Proton, where it keeps its Windows name. When that can't be told: yes.</summary>
 public static class RunningPrograms
 {
+    /// <summary>The first 4 KB of a file in /proc (a program's path is never longer).</summary>
+    static string Start(string file)
+    {
+        Span<byte> b = stackalloc byte[4096];
+        using var h = File.OpenHandle(file);
+        return System.Text.Encoding.UTF8.GetString(b[..RandomAccess.Read(h, b, 0)]);
+    }
+
     public static bool Any(params string[] names)
     {
         try
@@ -324,9 +332,9 @@ public static class RunningPrograms
                 if (!Path.GetFileName(d).All(char.IsAsciiDigit)) continue;
                 try
                 {
-                    var comm = File.ReadAllText(d + "/comm").TrimEnd('\n');
+                    var comm = Start(d + "/comm").TrimEnd('\n');
                     seen = true;
-                    var program = File.ReadAllText(d + "/cmdline").Split('\0')[0];
+                    var program = Start(d + "/cmdline").Split('\0')[0];
                     var name = program[(program.LastIndexOfAny(['/', '\\']) + 1)..];
                     // (the kernel keeps 15 letters of a name)
                     if (!wanted.Any(w => comm.Equals(w.Length > 15 ? w[..15] : w, StringComparison.OrdinalIgnoreCase) || name.Equals(w, StringComparison.OrdinalIgnoreCase))) continue;

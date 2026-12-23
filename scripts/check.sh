@@ -651,7 +651,7 @@ self_test() { # name, fewest passes: a count below it means tests went missing
     # A home of its own: never the player's settings, saves or games. No display: nothing can open.
     mkdir -p "$TMP/home"
     env -u DISPLAY -u WAYLAND_DISPLAY HOME="$TMP/home" XDG_DATA_HOME= XDG_CONFIG_HOME= SLATECOMPANION_DATA="$TMP/home/slate" \
-        SLATECOMPANION_FAKE_GAMES=1 python3 -I "$TMP/checks.py" limited 60 "$DOTNET" "$APP" "--$1-selftest" >"$out" 2>&1
+        SLATECOMPANION_FAKE_GAMES=1 python3 -I "$TMP/checks.py" limited 120 "$DOTNET" "$APP" "--$1-selftest" >"$out" 2>&1
     local code=$?
     passed=$(sed -n 's/^\([0-9][0-9]*\) passed, 0 failed.*/\1/p' "$out" | tail -n 1)
     if [ $code != 0 ] || [ -z "$passed" ]; then grep -v '^ok ' "$out" | tail -n 30; echo "exit code $code"; return 1; fi

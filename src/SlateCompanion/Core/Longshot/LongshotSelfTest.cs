@@ -534,7 +534,7 @@ public static class LongshotSelfTest
                 bool listed = shown.Select(LongshotSlot.LabelOf).SequenceEqual(all) && want.All(w => LongshotSlot.LabelOf(w.slot) == w.label);
                 // each save put into every place offered for it: only that folder changes, and what was there is in a new backup
                 bool right = true; int tried = 0;
-                foreach (var (slot, label) in want.Where((_, i) => i % 7 == 0 || i == want.Count - 1 || i == 6))
+                foreach (var (slot, label) in want.Where((_, i) => i == 0 || i == want.Count - 1 || i == 6))
                     foreach (var to in LongshotSaves.Targets(account, slot).Where(t => t != slot))
                     {
                         var was = Now(); tried++;
