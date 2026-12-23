@@ -648,7 +648,7 @@ rm -f "$APP" # (so a failed build can't leave an old program to test)
 run "it builds (Release)" build src/SlateCompanion
 if [ -f "$APP" ]; then
     run "self-test: Tears of the Kingdom" self_test totk 61
-    run "self-test: Ocarina of Time (Longshot)" self_test longshot 171
+    run "self-test: Ocarina of Time (Longshot)" self_test longshot 172
     run "self-test: changing saves, in all three games" self_test saves 64
     run "self-test: cooking" self_test cooking 24
 else

@@ -343,6 +343,14 @@ public static class LongshotSelfTest
         File.WriteAllText(Path.Combine(moved, "version.json"), JsonSerializer.Serialize(new { format = 1, id = "first", version = "v4.2.0", home = data }));
         Check("launcher: versions in another folder", Finds(launcher, moved) && LongshotInstall.SamePath(LongshotLauncher.ProfileFor(moved), profile));
 
+        // the same version by way of a link (/home is one to /var/home on some systems)
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(Path.Combine(work, "standalone-link"), top);
+            var linked = Path.Combine(work, "standalone-link", "elsewhere", Path.GetFileName(version));
+            Check("launcher: found for a version reached through a link", LongshotLauncher.Of(linked) != null && LongshotInstall.SamePath(LongshotLauncher.ProfileFor(linked), profile));
+        }
+
         // one versions folder that can't be read doesn't hide the others
         if (!OperatingSystem.IsWindows() && Environment.UserName != "root")
         {
