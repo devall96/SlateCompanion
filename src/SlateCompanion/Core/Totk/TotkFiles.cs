@@ -59,7 +59,8 @@ public sealed class TotkFiles : IDisposable
         int plen = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(0x38));
         if (plen <= 0 || 0x40 + plen >= d.Length) return null;
         var nup = Encoding.UTF8.GetString(d, 0x40, plen);
-        long e0 = 0x40 + plen + 1, names = e0 + count * 32;
+        // (the path is padded with zeros to a multiple of 8, however long it is)
+        long e0 = (0x40 + plen + 7) & ~7L, names = e0 + count * 32;
         if (count <= 0 || names > d.Length || !File.Exists(nup)) return null;
         var map = new Dictionary<string, (long, int)>((int)count, StringComparer.Ordinal);
         for (long i = 0; i < count; i++)
@@ -67,8 +68,9 @@ public sealed class TotkFiles : IDisposable
             var r = d.AsSpan((int)(e0 + i * 32), 32);
             long off = BinaryPrimitives.ReadInt64LittleEndian(r);
             long size = BinaryPrimitives.ReadInt64LittleEndian(r[8..]);
-            uint no = BinaryPrimitives.ReadUInt32LittleEndian(r[24..]), nl = BinaryPrimitives.ReadUInt32LittleEndian(r[28..]);
-            if (names + no + nl > d.Length || size > int.MaxValue) continue;
+            uint no = BinaryPrimitives.ReadUInt32LittleEndian(r[24..]), nl = BinaryPrimitives.ReadUInt16LittleEndian(r[28..]);
+            // (r[30]: how it is stored; only files stored as they are can be read in place)
+            if (r[30] != 0 || names + no + nl > d.Length || size > int.MaxValue) continue;
             map[Encoding.UTF8.GetString(d, (int)(names + no), (int)nl)] = (off, (int)size);
         }
         return new TotkFiles(Path.GetDirectoryName(idx)!, nup, map);

@@ -19,36 +19,8 @@ public static class LongshotSelfTest
         var dir = Path.Combine(work, "lsfiles");
         var data = Path.Combine(dir, "builds", "default", "data");
         Directory.CreateDirectory(data);
-        var nup = Path.Combine(dir, "game.nup");
-        var plain = "plain file"u8.ToArray();
-        using var comp = new ZstdSharp.Compressor();
-        var packed = comp.Wrap("hello from the made-up game"u8).ToArray();
-        var files = new (string name, byte[] body)[] { ("UI/a.txt", plain), ("UI/Map/b.txt.zs", packed) };
-        using (var f = File.Create(nup)) { f.Write(new byte[16]); foreach (var (_, b) in files) f.Write(b); }
-        var names = new MemoryStream();
-        var recs = new List<(long off, long size, uint no, uint nl)>();
-        long off = 16;
-        foreach (var (n, b) in files)
-        {
-            var nb = System.Text.Encoding.UTF8.GetBytes(n);
-            recs.Add((off, b.Length, (uint)names.Length, (uint)nb.Length));
-            names.Write(nb); off += b.Length;
-        }
-        var path = System.Text.Encoding.UTF8.GetBytes(nup);
-        using (var w = new BinaryWriter(File.Create(Path.Combine(data, "longshot_romfs.idx"))))
-        {
-            w.Write("LSRI"u8); w.Write(1u); w.Write((long)files.Length); w.Write(off - 16); w.Write(new byte[32]);
-            w.Write((uint)path.Length); w.Write((uint)names.Length); w.Write(path); w.Write((byte)0);
-            foreach (var r in recs) { w.Write(r.off); w.Write(r.size); w.Write(r.size); w.Write(r.no); w.Write(r.nl); }
-            w.Write(names.ToArray());
-        }
-        using (var g = Totk.TotkFiles.OpenLongshot(dir))
-        {
-            Check("game files: Longshot's index found from the install", g != null);
-            Check("game files: both files listed", g != null && g.List("UI/").Count() == 2 && g.Exists("UI/Map/b.txt.zs"));
-            Check("game files: a plain file read in place", g != null && g.Read("UI/a.txt").SequenceEqual(plain));
-            Check("game files: a zstd file unpacked", g != null && System.Text.Encoding.UTF8.GetString(g.Read("UI/Map/b.txt.zs")) == "hello from the made-up game");
-        }
+        // the index pads the game file's path to a multiple of 8, so every length of path is tried
+        for (int more = 0; more < 8; more++) MadeUpIndex(dir, data, Path.Combine(dir, "game" + new string('x', more) + ".nup"), Check);
         Check("game files: no index, no files", Totk.TotkFiles.OpenLongshot(Path.Combine(work, "nowhere")) == null);
         Check("game maps: none made from this install yet", new LongshotGameMaps(Path.Combine(work, "lsapp")).Load(dir) == false);
 
@@ -85,6 +57,40 @@ public static class LongshotSelfTest
 
         Check("map variants named", UI.LongshotViews.LsMap.VariantName("Lv1_State00", "water-temple") == "Low" && UI.LongshotViews.LsMap.VariantName("Lv3_State01", "water-temple") == "High, changed"
             && UI.LongshotViews.LsMap.VariantName("01", "kakariko-village") == "Later on" && UI.LongshotViews.LsMap.VariantName("State00", "fire-temple") == "As it starts");
+    }
+
+    /// <summary>A made-up .nup and Longshot's index of it, read back.</summary>
+    static void MadeUpIndex(string dir, string data, string nup, Action<string, bool> Check)
+    {
+        var plain = "plain file"u8.ToArray();
+        using var comp = new ZstdSharp.Compressor();
+        var packed = comp.Wrap("hello from the made-up game"u8).ToArray();
+        var files = new (string name, byte[] body)[] { ("UI/a.txt", plain), ("UI/Map/b.txt.zs", packed) };
+        using (var f = File.Create(nup)) { f.Write(new byte[16]); foreach (var (_, b) in files) f.Write(b); }
+        var names = new MemoryStream();
+        var recs = new List<(long off, long size, uint no, uint nl)>();
+        long off = 16;
+        foreach (var (n, b) in files)
+        {
+            var nb = System.Text.Encoding.UTF8.GetBytes(n);
+            recs.Add((off, b.Length, (uint)names.Length, (uint)nb.Length));
+            names.Write(nb); off += b.Length;
+        }
+        var path = System.Text.Encoding.UTF8.GetBytes(nup);
+        using (var w = new BinaryWriter(File.Create(Path.Combine(data, "longshot_romfs.idx"))))
+        {
+            w.Write("LSRI"u8); w.Write(1u); w.Write((long)files.Length); w.Write(off - 16); w.Write(new byte[32]);
+            w.Write((uint)path.Length); w.Write((uint)names.Length); w.Write(path); w.Write(new byte[(8 - path.Length % 8) % 8]);
+            foreach (var r in recs) { w.Write(r.off); w.Write(r.size); w.Write(r.size); w.Write(r.no); w.Write(r.nl); }
+            w.Write(names.ToArray());
+        }
+        using (var g = Totk.TotkFiles.OpenLongshot(dir))
+        {
+            Check("game files: Longshot's index found from the install", g != null);
+            Check("game files: both files listed", g != null && g.List("UI/").Count() == 2 && g.Exists("UI/Map/b.txt.zs"));
+            Check("game files: a plain file read in place", g != null && g.Read("UI/a.txt").SequenceEqual(plain));
+            Check("game files: a zstd file unpacked", g != null && System.Text.Encoding.UTF8.GetString(g.Read("UI/Map/b.txt.zs")) == "hello from the made-up game");
+        }
     }
 
     /// <summary>A one-message MSBT (labels, then texts): in UTF-8 as the Remake has them, or UTF-16 as TOTK does.</summary>
