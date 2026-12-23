@@ -168,7 +168,7 @@ public static class Games
     {
         Id = "longshot", Name = "Ocarina of Time", Short = "OOT", Port = "Longshot",
         Brand = () => "SLATE COMPANION · " + LongshotViews.LongshotLook.Name.ToUpperInvariant(),
-        SetupBlurb = "Played with Longshot. Needs its install folder (the one with recomplauncher.json); your progress is ticked by hand.",
+        SetupBlurb = "Played with Longshot. Needs the folder Recomp Launcher or the Longshot Launcher keeps it in; your progress is ticked by hand.",
         Nav =
         [
             ("home", "Adventure log"), ("launch", "Play Ocarina of Time"), ("map", "Map"), ("koroks", "Skulltulas, hearts & more"), ("shrines", "Dungeons & songs"),

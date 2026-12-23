@@ -140,6 +140,7 @@ public static class LongshotSelfTest
             var bare = Path.Combine(work, "bare-profile");
             Directory.CreateDirectory(bare);
             Check("saves: a profile without saves gets the manifest's last folder", LongshotInstall.SamePath(LongshotInstall.SaveRoot(bare, install), Path.Combine(bare, "saves", "save")));
+            StandaloneLauncher(work, install, Check);
             foreach (var code in new[] { 120, 121, 123 }) Check($"exit code {code} explained", LongshotInstall.ExitMessage(code) != null);
             Check("other exit codes aren't", LongshotInstall.ExitMessage(1) == null);
 
@@ -268,6 +269,96 @@ public static class LongshotSelfTest
         return fail == 0 ? 0 : 1;
     }
 
+    /// <summary>
+    /// The official Longshot Launcher's own layout (no recomplauncher.json), made up as its docs/paths.md has it: portable,
+    /// each of the folders a player might choose, its profiles and versions; and folders that only look a little like it.
+    /// </summary>
+    static void StandaloneLauncher(string work, string recomp, Action<string, bool> Check)
+    {
+        var top = Path.Combine(work, "standalone");
+        var (version, profile) = MakeFake(top, true);
+        var launcher = Path.Combine(top, "Longshot Launcher");
+        var container = Path.Combine(launcher, "Longshot");
+        var data = Path.Combine(container, "data");
+        var build = Path.Combine(version, "builds", "default");
+        bool Finds(string path, string? want) => LongshotInstall.InstallFor(path) is var got && (want == null ? got == null : LongshotInstall.SamePath(got, want));
+
+        Check("launcher: no recomplauncher.json anywhere", !Directory.EnumerateFiles(top, "recomplauncher.json", SearchOption.AllDirectories).Any());
+        Check("launcher: its folder finds its version", Finds(launcher, version));
+        Check("launcher: the version folder (Longshot's program)", Finds(version, version));
+        Check("launcher: the built game's folder (longshot_build.json)", Finds(build, version));
+        Check("launcher: its Longshot, data and versions folders too", Finds(container, version) && Finds(data, version) && Finds(Path.Combine(data, "versions"), version));
+        Check("launcher: the version's program file", Finds(LongshotInstall.Program(version)!, version));
+        Check("launcher: built, and its version", LongshotInstall.Built(version) && LongshotInstall.Version(version) == "4.2.0" && !LongshotInstall.FromRecompLauncher(version));
+        Check("launcher: the profile it last used", LongshotInstall.SamePath(LongshotLauncher.ProfileFor(version), profile));
+        Check("launcher: that profile's saves", LongshotSaves.Accounts(LongshotInstall.SaveRoot(profile, version)).Count == 2);
+        Check("launcher: both its profiles", LongshotLauncher.Of(version) is { } h && LongshotLauncher.Profiles(h).Count == 2);
+        var start = LongshotInstall.StartInfo(LongshotInstall.Program(version)!, profile);
+        Check("launcher: Play starts the version's program with that profile", start.WorkingDirectory == version && start.ArgumentList.SequenceEqual(new[] { "--profile", profile }));
+        Check("launcher: not built says to use the Longshot Launcher; Recomp Launcher's text as before",
+            LongshotInstall.ExitMessage(120, version)!.Contains("Longshot Launcher") && LongshotInstall.ExitMessage(120, recomp) == LongshotInstall.ExitMessage(120));
+        File.WriteAllText(Path.Combine(data, "launcher-settings.json"), "{\"format\":2,\"startupProfile\":\"default\",\"currentProfile\":\"p-12345678\"}");
+        Check("launcher: its start-up profile comes first", Path.GetFileName(LongshotLauncher.ProfileFor(version)) == "default");
+        using (var p = new LongshotProgress(Path.Combine(work, "standalone-app")))
+        {
+            p.SaveSettings(x => x.InstallFolder = version);
+            Check("launcher: the app uses its profile and lists both", p.Ready && p.Profile == LongshotLauncher.ProfileFor(version) && p.Profiles().Count(x => x.StartsWith(data, StringComparison.Ordinal)) == 2);
+            p.SaveSettings(x => x.InstallFolder = recomp);
+            Check("Recomp Launcher: the default profile as before", p.Profile == (LongshotInstall.DefaultProfiles().FirstOrDefault(Directory.Exists) ?? LongshotInstall.DefaultProfiles()[0]));
+        }
+
+        // the game's index of the .nup, in the version folder's build
+        Directory.CreateDirectory(Path.Combine(build, "data"));
+        var idx = Path.Combine(build, "data", "longshot_romfs.idx");
+        File.WriteAllText(idx, "LSRI");
+        Check("launcher: the index of the player's game is found", new[] { version, build }.All(x => LongshotInstall.SamePath(Totk.TotkFiles.FindLongshotIndex(x), idx)));
+
+        // a second version, not built yet: listed, after the default one
+        var second = Path.Combine(data, "versions", "fedcba9876543210");
+        Directory.CreateDirectory(second);
+        File.Copy(LongshotInstall.Program(version)!, Path.Combine(second, Path.GetFileName(LongshotInstall.Program(version)!)));
+        Check("launcher: a program alone isn't a version", !LongshotInstall.IsInstall(second));
+        File.Copy(Path.Combine(version, "longshot_release.json"), Path.Combine(second, "longshot_release.json"));
+        Check("launcher: with its release record it is, not built", LongshotInstall.IsInstall(second) && !LongshotInstall.Built(second));
+        File.WriteAllText(Path.Combine(second, "version.json"), "{\"format\":1,\"id\":\"second\",\"version\":\"v4.3.0\"}");
+        Check("launcher: two versions, the default first", LongshotLauncher.Versions(LongshotLauncher.At(data)!) is [var a, _] && LongshotInstall.SamePath(a, version));
+        File.WriteAllText(Path.Combine(data, "library.json"), "{\"format\":1,\"default\":\"second\"}");
+        Check("launcher: the default version changed", Finds(launcher, second));
+
+        // versions kept in a folder of the player's own
+        var elsewhere = Path.Combine(top, "elsewhere");
+        Directory.Move(Path.Combine(data, "versions"), elsewhere);
+        var moved = Path.Combine(elsewhere, Path.GetFileName(version));
+        File.WriteAllText(Path.Combine(data, "library.json"), "{\"format\":1,\"default\":\"first\"}");
+        File.WriteAllText(Path.Combine(data, "launcher-settings.json"), JsonSerializer.Serialize(new { format = 2, buildsFolder = elsewhere, currentProfile = "p-12345678" }));
+        File.WriteAllText(Path.Combine(moved, "version.json"), JsonSerializer.Serialize(new { format = 1, id = "first", version = "v4.2.0", home = data }));
+        Check("launcher: versions in another folder", Finds(launcher, moved) && LongshotInstall.SamePath(LongshotLauncher.ProfileFor(moved), profile));
+
+        // a version copied out on its own keeps its profile beside builds/
+        var alone = Path.Combine(top, "alone");
+        Directory.Move(moved, alone);
+        File.Delete(Path.Combine(alone, "version.json"));
+        Check("a version on its own: profile/ beside builds/", LongshotInstall.IsInstall(alone) && LongshotInstall.SamePath(LongshotLauncher.ProfileFor(alone), Path.Combine(alone, "profile")));
+
+        // folders that aren't Longshot's
+        var no = Path.Combine(top, "unrelated");
+        var program = Path.GetFileName(LongshotInstall.Program(alone)!);
+        string Made(string name, params (string file, string text)[] files)
+        {
+            var d = Path.Combine(no, name);
+            Directory.CreateDirectory(d);
+            foreach (var (file, text) in files) { Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(d, file))!); File.WriteAllText(Path.Combine(d, file), text); }
+            return d;
+        }
+        Check("not Longshot: an empty folder", Finds(Made("empty"), null));
+        Check("not Longshot: a program of that name alone", Finds(Made("program", (program, "")), null));
+        Check("not Longshot: a build folder without the program", Finds(Made("build", ("builds/default/longshot_build.json", "{\"builder\":\"v4.2.0\"}")), null));
+        Check("not Longshot: a longshot_build.json of something else", Finds(Made("other", (program, ""), ("builds/default/longshot_build.json", "[]")), null));
+        Check("not Longshot: a Longshot folder no launcher marked", Finds(Made("unmarked", ("Longshot/data/notes.txt", "")), null));
+        Check("not Longshot: a launcher with no version yet", Finds(Made("fresh", ("Longshot/.portable", ""), ("Longshot/data/launcher-settings.json", "{\"format\":2}")), null));
+        Check("not Longshot: the folder above the launcher's", Finds(top, null));
+    }
+
     static void RealProfile(string copy, string work, Action<string, bool> check)
     {
         copy = Path.GetFullPath(copy);
@@ -302,13 +393,28 @@ public static class LongshotSelfTest
     /// <summary>
     /// A stand-in install (recomplauncher.json and a script for Longshot: "mod settings" answers like it, Play exits with
     /// the code in its exitcode file and writes its arguments to args.txt) and a profile with made-up saves.
+    /// <paramref name="standalone"/>: as a version of a portable Longshot Launcher's instead of Recomp Launcher's.
     /// </summary>
-    public static (string install, string profile) MakeFake(string folder)
+    public static (string install, string profile) MakeFake(string folder, bool standalone = false)
     {
-        var install = Path.Combine(folder, "Recomp Library", "longshot");
-        var profile = Path.Combine(folder, "config", "Longshot");
+        var data = Path.Combine(folder, "Longshot Launcher", "Longshot", "data");
+        var install = standalone ? Path.Combine(data, "versions", "0123456789abcdef") : Path.Combine(folder, "Recomp Library", "longshot");
+        var profile = standalone ? Path.Combine(data, "profiles", "p-12345678") : Path.Combine(folder, "config", "Longshot");
         Directory.CreateDirectory(Path.Combine(install, "builds", "default"));
-        File.WriteAllText(Path.Combine(install, "recomplauncher.json"), JsonSerializer.Serialize(new
+        if (standalone)
+        {
+            Directory.CreateDirectory(Path.Combine(data, "profiles", "default"));
+            File.WriteAllText(Path.Combine(folder, "Longshot Launcher", "LongshotLauncher-v2.2.0-windows-x64.exe"), "");
+            File.WriteAllText(Path.Combine(data, "..", ".portable"), "");
+            File.WriteAllText(Path.Combine(data, "launcher-settings.json"), "{\"format\":2,\"currentProfile\":\"p-12345678\"}");
+            File.WriteAllText(Path.Combine(data, "library.json"), "{\"format\":1,\"default\":\"first\"}");
+            File.WriteAllText(Path.Combine(data, "profiles", "default", "profile.json"), "{\"v\":1,\"name\":\"Default\"}");
+            File.WriteAllText(Path.Combine(install, "version.json"), "{\"format\":1,\"id\":\"first\",\"version\":\"v4.2.0\",\"build\":\"default\"}");
+            File.WriteAllText(Path.Combine(install, "longshot_release.json"), "{\"v\":1,\"version\":\"v4.2.0\",\"program\":\"Longshot.exe\"}");
+            File.WriteAllText(Path.Combine(install, "builds", "default", "longshot_build.json"), "{\"format\":1,\"builder\":\"v4.2.0\"}");
+            File.WriteAllText(Path.Combine(install, "builds", "default", "longshot_version.txt"), "version=v4.2.0\n");
+        }
+        else File.WriteAllText(Path.Combine(install, "recomplauncher.json"), JsonSerializer.Serialize(new
         {
             format = 1, name = "Longshot",
             start = new { program = new[] { "Longshot.exe", "Longshot" }, args = new[] { "--profile", "{config}/Longshot" } },
@@ -333,7 +439,7 @@ public static class LongshotSelfTest
         }
         else
         {
-            var sh = Path.Combine(install, "Longshot");
+            var sh = Path.Combine(install, standalone ? "Longshot.x86_64" : "Longshot");
             File.WriteAllText(sh, string.Join("\n",
                 "#!/bin/sh",
                 "d=$(dirname \"$0\")",
@@ -386,13 +492,18 @@ public static class LongshotSelfTest
         return b;
     }
 
-    /// <summary>--longshot-fake &lt;folder&gt;: the stand-in made and set as this data folder's Longshot (install and profile).</summary>
+    /// <summary>
+    /// --longshot-fake &lt;folder&gt; [standalone]: the stand-in made and set as this data folder's Longshot (install and
+    /// profile). "standalone": a portable Longshot Launcher's, set the way a player would, by choosing the launcher's folder.
+    /// </summary>
     public static int Fake(string[] args)
     {
-        var (install, profile) = MakeFake(Path.GetFullPath(args[1]));
+        bool standalone = args.Length > 2 && args[2] == "standalone";
+        var (install, profile) = MakeFake(Path.GetFullPath(args[1]), standalone);
+        if (standalone) install = LongshotInstall.InstallFor(Path.Combine(Path.GetFullPath(args[1]), "Longshot Launcher")) ?? throw new DirectoryNotFoundException("The stand-in launcher's version wasn't found.");
         var store = new Store();
         using var p = new LongshotProgress(store.Folder);
-        p.SaveSettings(x => { x.InstallFolder = install; x.Profile = profile; });
+        p.SaveSettings(x => { x.InstallFolder = install; x.Profile = standalone ? null : profile; });
         var st = store.LoadSettings();
         st.Games = [.. (st.Games ?? []).Append("longshot").Distinct()];
         store.SaveSettings(st);

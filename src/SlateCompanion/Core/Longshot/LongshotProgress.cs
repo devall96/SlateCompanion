@@ -8,8 +8,8 @@ namespace SlateCompanion.Longshot;
 /// <summary>The Longshot side's own settings (longshot/settings.json in the app's folder).</summary>
 public sealed class LongshotSettings
 {
-    public string? InstallFolder { get; set; }          // the Longshot install (recomplauncher.json, Longshot, builds/)
-    public string? Profile { get; set; }                // the profile Play starts and saves are read from (null: {config}/Longshot)
+    public string? InstallFolder { get; set; }          // the Longshot install (Longshot and builds/, from Recomp Launcher or the Longshot Launcher)
+    public string? Profile { get; set; }                // the profile Play starts and saves are read from (null: the install's own default)
     public List<string> ExtraProfiles { get; set; } = [];       // profiles added by hand
     public string? SelectedAccount { get; set; }        // the save id folder in use (null: the first)
     public string LastView { get; set; } = "home";
@@ -120,8 +120,9 @@ public sealed class LongshotProgress : IChecks, IDisposable
 
     public string? Install => LongshotInstall.IsInstall(Settings.InstallFolder) ? Path.GetFullPath(Settings.InstallFolder!) : null;
 
-    /// <summary>The profile in use: the one chosen, else the default one ({config}/Longshot) that exists.</summary>
+    /// <summary>The profile in use: the one chosen, else the Longshot Launcher's for its versions, else the default one ({config}/Longshot) that exists.</summary>
     public string Profile => Settings.Profile is { Length: > 0 } p ? p
+        : Install is { } i && !LongshotInstall.FromRecompLauncher(i) ? LongshotLauncher.ProfileFor(i)
         : LongshotInstall.DefaultProfiles().FirstOrDefault(Directory.Exists) ?? LongshotInstall.DefaultProfiles()[0];
 
     /// <summary>Profiles to choose from: the default ones that exist, the one set and those added by hand.</summary>
@@ -130,6 +131,11 @@ public sealed class LongshotProgress : IChecks, IDisposable
         var r = new List<string>();
         void Add(string? d) { if (d != null && LongshotInstall.IsProfile(d) && !r.Any(x => LongshotInstall.SamePath(x, d))) r.Add(Path.GetFullPath(d)); }
         Add(Settings.Profile);
+        if (Install is { } i && !LongshotInstall.FromRecompLauncher(i))
+        {
+            Add(LongshotLauncher.ProfileFor(i));
+            if (LongshotLauncher.Of(i) is { } launcher) foreach (var d in LongshotLauncher.Profiles(launcher)) Add(d);
+        }
         foreach (var d in LongshotInstall.DefaultProfiles()) Add(d);
         foreach (var d in Settings.ExtraProfiles) Add(d);
         return r;

@@ -4,8 +4,9 @@ using System.Text.Json;
 namespace SlateCompanion.Longshot;
 
 /// <summary>
-/// Longshot (Ocarina of Time, the Switch 2 game recompiled for PC): its install, found by its launcher manifest
-/// (recomplauncher.json, "name": "Longshot"), and its profiles (a folder with profile.json, settings/, saves/ and the
+/// Longshot (Ocarina of Time, the Switch 2 game recompiled for PC): its install, found by Recomp Launcher's manifest
+/// (recomplauncher.json, "name": "Longshot") or as a version of the official Longshot Launcher's
+/// (<see cref="LongshotLauncher"/>), and its profiles (a folder with profile.json, settings/, saves/ and the
 /// lock files the game holds while it runs). The manifest's {config} and {local} folders, and its "folders" lists,
 /// give the order places are tried in. Nothing here writes to the install or a profile.
 /// </summary>
@@ -51,41 +52,52 @@ public static class LongshotInstall
         return Path.GetFullPath(s.Replace('/', Path.DirectorySeparatorChar));
     }
 
-    /// <summary>A Longshot install: recomplauncher.json naming Longshot, next to its program.</summary>
+    /// <summary>A Longshot install: recomplauncher.json naming Longshot next to its program, or a Longshot Launcher version.</summary>
     public static bool IsInstall(string? dir)
     {
         if (dir == null) return false;
         try
         {
             var m = Path.Combine(dir, Manifest);
-            if (!File.Exists(m) || Program(dir) == null) return false;
+            if (Program(dir) == null) return false;
+            if (!File.Exists(m)) return LongshotLauncher.IsVersion(dir);
             using var doc = JsonDocument.Parse(File.ReadAllBytes(m));
             return doc.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() == "Longshot";
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return false; }
     }
 
-    /// <summary>The game has been built from the player's copy (builds/default/longshot_build.json is there).</summary>
-    public static bool Built(string? dir) => dir != null && File.Exists(Path.Combine(dir, "builds", "default", "longshot_build.json"));
+    /// <summary>Installed by Recomp Launcher (it has the manifest), not by the official Longshot Launcher.</summary>
+    public static bool FromRecompLauncher(string? dir) => dir != null && File.Exists(Path.Combine(dir, Manifest));
 
-    /// <summary>The program the manifest starts: Longshot.exe on Windows, Longshot elsewhere.</summary>
+    /// <summary>The folder of the built game: builds/default (in a Longshot Launcher version without one, a build made for code mods).</summary>
+    public static string BuildFolder(string dir) =>
+        (FromRecompLauncher(dir) ? null : LongshotLauncher.BuildFolders(dir).FirstOrDefault()) ?? Path.Combine(dir, "builds", "default");
+
+    /// <summary>The game has been built from the player's copy (longshot_build.json is in its build folder).</summary>
+    public static bool Built(string? dir) => dir != null && File.Exists(Path.Combine(BuildFolder(dir), "longshot_build.json"));
+
+    /// <summary>The program that starts the game: Longshot.exe on Windows, Longshot (or Longshot.x86_64, the Longshot Launcher's) elsewhere.</summary>
     public static string? Program(string? dir)
     {
         if (dir == null) return null;
         // (SLATECOMPANION_FAKE_GAMES=1: the tests' stand-in, a Longshot.cmd script, counts on Windows)
-        foreach (var n in OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable("SLATECOMPANION_FAKE_GAMES") == "1" ? new[] { "Longshot.exe", "Longshot.cmd" } : ["Longshot.exe"] : ["Longshot", "Longshot.exe"])
+        foreach (var n in OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable("SLATECOMPANION_FAKE_GAMES") == "1" ? new[] { "Longshot.exe", "Longshot.cmd" } : ["Longshot.exe"] : ["Longshot", "Longshot.x86_64", "Longshot.exe"])
             if (File.Exists(Path.Combine(dir, n))) return Path.Combine(dir, n);
         return null;
     }
 
-    /// <summary>The install folder for a path the player chose (the folder, its program, or a folder inside it).</summary>
+    /// <summary>
+    /// The install folder for a path the player chose: the folder, its program or a folder inside it (the built game's), or
+    /// the Longshot Launcher's own folder, for the version it plays by default.
+    /// </summary>
     public static string? InstallFor(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         if (File.Exists(path)) path = Path.GetDirectoryName(path);
         for (var d = path; d != null; d = Path.GetDirectoryName(d))
             if (IsInstall(d)) return d;
-        return null;
+        return path != null && Directory.Exists(path) && LongshotLauncher.ForFolder(Path.GetFullPath(path)) is { } launcher ? LongshotLauncher.Versions(launcher).FirstOrDefault() : null;
     }
 
     /// <summary>The version the install's builder reports in its build folder (longshot_version.txt), or null.</summary>
@@ -93,11 +105,12 @@ public static class LongshotInstall
     {
         try
         {
-            var f = dir == null ? null : Path.Combine(dir, "builds", "default", "longshot_version.txt");
-            if (f == null || !File.Exists(f)) return null;
+            if (dir == null) return null;
+            var f = Path.Combine(BuildFolder(dir), "longshot_version.txt");
             // "version=v4.0.0" (key=value lines); an older file may hold the version alone
-            var lines = File.ReadLines(f).Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var lines = File.Exists(f) ? File.ReadLines(f).Select(l => l.Trim()).Where(l => l.Length > 0).ToList() : [];
             var v = lines.FirstOrDefault(l => l.StartsWith("version=", StringComparison.Ordinal))?["version=".Length..] ?? (lines.FirstOrDefault() is { } first && !first.Contains('=') ? first : null);
+            if (v == null && !FromRecompLauncher(dir)) v = LongshotLauncher.VersionName(dir);
             v = v?.TrimStart('v');
             return string.IsNullOrEmpty(v) ? null : v.Length > 40 ? v[..40] : v;
         }
@@ -106,14 +119,18 @@ public static class LongshotInstall
 
     /// <summary>
     /// Longshot installs on this computer: the one set, then Recomp Launcher's library and a walk of the usual places
-    /// (Games, Desktop, Downloads, Documents, other drives).
+    /// (Games, Desktop, Downloads, Documents, other drives), with every version of a Longshot Launcher found there or installed.
     /// </summary>
     public static List<string> FindInstalls(string? current, TimeSpan budget)
     {
         var r = new List<string>();
         void Add(string? d) { if (IsInstall(d) && !r.Contains(Path.GetFullPath(d!), StringComparer.OrdinalIgnoreCase)) r.Add(Path.GetFullPath(d!)); }
         Add(current);
-        foreach (var d in GameSearch.Walk(GameSearch.CommonFolders(), IsInstall, budget)) Add(d);
+        void AddAll(LongshotLauncher.Home? h) { if (h != null) foreach (var d in LongshotLauncher.Versions(h)) Add(d); }
+        // (a portable launcher's versions are deeper than the walk goes: its data folder is enough to list them)
+        foreach (var d in GameSearch.Walk(GameSearch.CommonFolders(), d => IsInstall(d) || LongshotLauncher.At(d) != null, budget))
+            if (IsInstall(d)) Add(d); else AddAll(LongshotLauncher.At(d));
+        AddAll(LongshotLauncher.Installed());
         return r;
     }
 
@@ -173,8 +190,9 @@ public static class LongshotInstall
         && string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>What an exit code of Longshot's means, in plain words (null: not one it explains).</summary>
-    public static string? ExitMessage(int code) => code switch
+    public static string? ExitMessage(int code, string? install = null) => code switch
     {
+        120 when install != null && !FromRecompLauncher(install) => "Longshot isn't built yet. Open the Longshot Launcher and build this version there: it builds the game from your own copy (10 to 20 minutes the first time).",
         120 => "Longshot isn't built yet. Open Recomp Launcher's page for the game and run Easy Setup: it builds the game from your own copy (10 to 20 minutes the first time).",
         121 => "Longshot couldn't build or update the game, or start it. The reason is in its update log (builds/default/logs/longshot_update.log in the game's folder).",
         123 => "Longshot is already running for this profile. Close the game, or wait for its build to finish, then press Play again.",

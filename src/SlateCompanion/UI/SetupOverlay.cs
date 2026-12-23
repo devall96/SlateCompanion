@@ -237,7 +237,7 @@ public sealed class SetupOverlay : Border
         var pick = Ui.Button("Choose your Longshot folder…", PickLongshot, found.Count == 0 && !searching ? "primary" : "");
         var again = Ui.Button(searching ? "Searching…" : "Search again", () => { longshotFound = null; Draw(); }, "ghost");
         again.IsEnabled = !searching;
-        s.Children.Add(Ui.Stack(4, Ui.Row(10, pick, again), Ui.Text("The folder Recomp Launcher installed it to: it has recomplauncher.json and the Longshot program.", "faint")));
+        s.Children.Add(Ui.Stack(4, Ui.Row(10, pick, again), Ui.Text("The folder Recomp Launcher installed it to (it has recomplauncher.json and the Longshot program), or your Longshot Launcher's folder.", "faint")));
         if (BackButton() is { } back) s.Children.Add(back);
         body.Content = s;
     }
@@ -250,7 +250,7 @@ public sealed class SetupOverlay : Border
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var install = Longshot.LongshotInstall.InstallFor(path);
-        if (install == null) { error = "No Longshot install there. Pick the folder with recomplauncher.json and the Longshot program."; Draw(); return; }
+        if (install == null) { error = "No Longshot install there. Pick the folder with the Longshot program, or your Longshot Launcher's folder once it has a version installed."; Draw(); return; }
         UseLongshot(install);
     }
 

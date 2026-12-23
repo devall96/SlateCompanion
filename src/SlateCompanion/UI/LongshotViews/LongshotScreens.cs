@@ -287,10 +287,10 @@ public sealed class LsPlay : ViewBase
         play.Click += (_, _) => PlayNow();
         s.Children.Add(play);
         s.Children.Add(Ls.Wrap(running ? "Longshot is running for this profile. Save files can't be changed until it closes."
-            : CsOn ? "Starts Longshot through Clear Skies, with the look picked here." : "Starts Longshot with this profile, as Recomp Launcher does."));
+            : CsOn ? "Starts Longshot through Clear Skies, with the look picked here." : LongshotInstall.FromRecompLauncher(install) ? "Starts Longshot with this profile, as Recomp Launcher does." : "Starts Longshot with this profile, as the Longshot Launcher does."));
         if (exitNote != null) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(exitNote, "small") });
         s.Children.Add(Ui.Row(8, Ui.Text("Profile", "faint small"), Ui.Text(Ui.ShortPath(p.Profile), "small mono")));
-        var log = Path.Combine(install, "builds", "default", "diagnostics", "logs");
+        var log = Path.Combine(LongshotInstall.BuildFolder(install), "diagnostics", "logs");
         s.Children.Add(Ui.Row(8,
             Ui.Button("Open folder", () => ErrorWindow.OpenPath(install), "small ghost"),
             Ui.Button("Its logs", () => ErrorWindow.OpenPath(Directory.Exists(log) ? log : install), "small ghost"),
@@ -307,7 +307,7 @@ public sealed class LsPlay : ViewBase
         var program = Ls.Program;
         if (program == null) return;
         exitNote = null;
-        if (LongshotLocks.Running(p.Profile)) { exitNote = LongshotInstall.ExitMessage(123); DrawHero(); return; }
+        if (LongshotLocks.Running(p.Profile)) { exitNote = LongshotInstall.ExitMessage(123, install); DrawHero(); return; }
         ProcessStartInfo psi;
         if (CsOn && Cs is { } cs)
         {
@@ -342,7 +342,7 @@ public sealed class LsPlay : ViewBase
             Log.Info($"Longshot ended ({code})");
             Dispatcher.UIThread.Post(() =>
             {
-                exitNote = code == 0 ? null : LongshotInstall.ExitMessage(code) ?? $"Longshot stopped with exit code {code}. Its logs may say why.";
+                exitNote = code == 0 ? null : LongshotInstall.ExitMessage(code, install) ?? $"Longshot stopped with exit code {code}. Its logs may say why.";
                 running = LongshotLocks.Running(Ls.P.Profile);
                 if (App.Main.WindowState == WindowState.Minimized && code != 0) App.Main.WindowState = WindowState.Normal;
                 DrawHero();
@@ -385,7 +385,7 @@ public sealed class LsPlay : ViewBase
             App.Main.Toast("Removed from the list (nothing was deleted)");
             Refresh();
         });
-        var line = LongshotInstall.Built(dir) ? "Built from your copy of the game" : "Not built yet: Recomp Launcher's Easy Setup builds it";
+        var line = LongshotInstall.Built(dir) ? "Built from your copy of the game" : LongshotInstall.FromRecompLauncher(dir) ? "Not built yet: Recomp Launcher's Easy Setup builds it" : "Not built yet: the Longshot Launcher builds it";
         return Ui.Panel(Ui.Stack(4, top, Ui.Text(line, "muted small"), buttons), chosen ? "panel glow" : "panel");
     }
 
@@ -415,11 +415,11 @@ public sealed class LsPlay : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder (the one with recomplauncher.json)" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder, or your Longshot Launcher's" });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var dir = LongshotInstall.InstallFor(path);
-        if (dir == null) { ErrorWindow.Show("That isn't a Longshot folder", "There's no recomplauncher.json for Longshot next to its program in " + Ui.ShortPath(path) + "."); return; }
+        if (dir == null) { ErrorWindow.Show("That isn't a Longshot folder", "There's no Longshot from Recomp Launcher or the Longshot Launcher in " + Ui.ShortPath(path) + ". Pick the folder with the Longshot program, or your Longshot Launcher's folder once it has a version installed."); return; }
         dir = Path.GetFullPath(dir);
         Ls.P.SaveSettings(x => { if (!x.ExtraInstalls.Contains(dir, StringComparer.OrdinalIgnoreCase)) x.ExtraInstalls.Add(dir); });
         Use(dir);

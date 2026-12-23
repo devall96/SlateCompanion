@@ -45,10 +45,10 @@ public static class LongshotPlayCheck
             k.Report($"exit {code} seen", LsPlay.LastExit == code);
             if (code != 0)
             {
-                k.Report($"exit {code} explained in plain words", k.Shows(LongshotInstall.ExitMessage(code)!));
+                k.Report($"exit {code} explained in plain words", k.Shows(LongshotInstall.ExitMessage(code, install)!));
                 k.Shot($"exit-{code}");
             }
-            else k.Report("exit 0: no message", new[] { 120, 121, 123 }.All(c => !k.Shows(LongshotInstall.ExitMessage(c)!)));
+            else k.Report("exit 0: no message", new[] { 120, 121, 123 }.All(c => !k.Shows(LongshotInstall.ExitMessage(c, install)!)));
             // the first call is Play's; the Play screen reads the graphics rows again (mod settings) once the game has closed
             var line = File.Exists(args) ? File.ReadLines(args).FirstOrDefault()?.Trim() ?? "" : "";
             k.Report($"exit {code}: started with --profile <profile>" + (line == "--profile " + p.Profile ? "" : $" (it got \"{line}\", wanted \"--profile {p.Profile}\")"), line == "--profile " + p.Profile);
