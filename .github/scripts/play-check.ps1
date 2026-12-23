@@ -9,6 +9,12 @@ Expand-Archive (Get-ChildItem "$root\cs\*.zip" | Select-Object -First 1).FullNam
 $cs = (Get-ChildItem "$root\cs\app" -Recurse -Filter ClearSkies.exe | Select-Object -First 1).FullName
 "Clear Skies: $cs"
 New-Item -ItemType File -Force "$root\sw\savagewind.exe", "$root\totk\totk.exe", "$root\totk\totk-install.json", "$root\totk\romfs\Pack\ZsDic.pack.zs" | Out-Null
+# a made-up save for each (Save files is checked too); TOTK's needs the right form, so the app's own stand-in makes it
+New-Item -ItemType Directory -Force "$root\sw\save\save_0\0" | Out-Null
+Set-Content "$root\sw\save\save_0\0\game_data.sav" 'made-up'
+$env:SLATECOMPANION_DATA = "$root\data-fake"
+Start-Process $Exe -ArgumentList '--totk-fake', "`"$root\fake`"" -NoNewWindow -Wait
+Copy-Item "$root\fake\TOTK\profile" "$root\totk\profile" -Recurse -Force
 $failed = $false
 foreach ($g in 'botw', 'totk') {
   $d = "$root\data-$g"

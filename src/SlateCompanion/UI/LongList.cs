@@ -11,7 +11,8 @@ namespace SlateCompanion.UI;
 public sealed class LongList : StackPanel
 {
     public const int Step = 40;
-    const double Near = 1000;
+    /// <summary>The next rows are made when the last one is less than this below the view.</summary>
+    public const double Near = 1000;
     protected override Type StyleKeyOverride => typeof(StackPanel);
 
     readonly List<string> keys = [];             // of the rows there are

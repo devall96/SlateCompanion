@@ -230,16 +230,20 @@ public sealed class TotkProgress : IChecks, IDisposable
     }
 
     /// <summary>
-    /// The game writes a save through &lt;profile&gt;/save-tx: while that holds files, a save of the profile is being written.
-    /// <paramref name="slotFolder"/> is a slot of it: &lt;profile&gt;/save/&lt;id&gt;/slot_NN.
+    /// The game writes a save through folders in &lt;profile&gt;/save-tx (its runtime/fs_host.c, the same in every version so
+    /// far): new (being copied), ready-&lt;n&gt; (whole, not in its place yet) and old (the one it replaces). One of them there
+    /// is a save not finished: the game's next start finishes or drops it, and would write over a change made before. "work"
+    /// is only the game's working copy: it stays when the game closes, and the next start makes it anew from the save.
+    /// <paramref name="slotFolder"/> is a slot of the profile: &lt;profile&gt;/save/&lt;id&gt;/slot_NN.
     /// </summary>
-    public static bool Writing(string slotFolder)
+    public static bool Unfinished(string slotFolder)
     {
         var profile = Path.GetFullPath(slotFolder);
         for (int i = 0; i < 3 && profile != null; i++) profile = Path.GetDirectoryName(profile);
         if (profile == null) return false;
-        var work = Path.Combine(profile, "save-tx", "work");
-        try { return Directory.Exists(work) && Directory.EnumerateFileSystemEntries(work).Any(); }
+        var tx = Path.Combine(profile, "save-tx");
+        try { return SafeFiles.DeadLink(tx) != null || Directory.EnumerateDirectories(tx).Any(d => Path.GetFileName(d) != "work"); }
+        catch (DirectoryNotFoundException) { return false; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }  // (can't tell)
     }
 
@@ -269,7 +273,7 @@ public sealed class TotkProgress : IChecks, IDisposable
         var profiles = Profiles();
         var profile = profiles.FirstOrDefault(p => string.Equals(p, Settings.SelectedProfile, StringComparison.OrdinalIgnoreCase)) ?? profiles.FirstOrDefault();
         if (profile == null) return (false, null, [], null, null, null, [], [], null);
-        SafeFiles.PutBackAll(profile, () => GameRunning() || Writing(Path.Combine(profile, "slot_00")) ? "busy" : null);
+        SafeFiles.PutBackAll(profile, () => GameRunning() || Unfinished(Path.Combine(profile, "slot_00")) ? "busy" : null);
         var slots = SlotsOf(profile);
         var slot = slots.FirstOrDefault(s => s.Name == Settings.SelectedSlot) ?? slots.OrderByDescending(s => s.Modified).FirstOrDefault();
         if (slot == null) return (false, profile, slots, null, null, null, [], [], null);

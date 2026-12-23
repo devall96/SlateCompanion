@@ -336,10 +336,54 @@ public static class SaveSelfTest
         File.WriteAllText(Path.Combine(totk, "totk.ini"), "# profile_dir = no\n[paths]\nprofile_dir = \"other profile\"\n");
         Check(TotkProgress.ProfileFolder(totk) == Path.Combine(totk, "other profile"), "TOTK: the profile folder set in totk.ini (profile_dir) is the one used");
         var slot = Path.Combine(totk, "other profile", "save", "0123", "slot_00");
-        Directory.CreateDirectory(Path.Combine(totk, "other profile", "save-tx", "work"));
-        Check(!TotkProgress.Writing(slot), "TOTK: no save being written");
-        File.WriteAllText(Path.Combine(totk, "other profile", "save-tx", "work", "x"), "");
-        Check(TotkProgress.Writing(slot), "TOTK: a save being written in that profile is seen");
+        var tx = Path.Combine(totk, "other profile", "save-tx");
+        Check(!TotkProgress.Unfinished(slot), "TOTK: no save-tx: no save unfinished");
+        Directory.CreateDirectory(tx);
+        Check(!TotkProgress.Unfinished(slot), "TOTK: save-tx empty: no save unfinished");
+        foreach (var name in new[] { "new", "old", "ready-0000000001" })
+        {
+            Directory.CreateDirectory(Path.Combine(tx, name));
+            Check(TotkProgress.Unfinished(slot), $"TOTK: save-tx/{name} alone is a save cut off");
+            Directory.Delete(Path.Combine(tx, name));
+        }
+        var working = Path.Combine(tx, "work");
+        Directory.CreateDirectory(working);
+        Check(!TotkProgress.Unfinished(slot), "TOTK: the game's working copy, empty, is no unfinished save");
+        Directory.CreateDirectory(Path.Combine(working, "slot_00"));
+        File.WriteAllText(Path.Combine(working, "slot_00", "progress.sav"), "working copy");
+        File.WriteAllText(Path.Combine(working, "x"), "");
+        Check(!TotkProgress.Unfinished(slot), "TOTK: the working copy the game leaves when it closes is no unfinished save");
+        Directory.CreateDirectory(slot);
+        File.WriteAllText(Path.Combine(slot, "progress.sav"), "the player's");
+        var other = Path.Combine(at, "totk from");
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "progress.sav"), "restored");
+        string? Cut() => TotkProgress.Unfinished(slot) ? "cut off" : null;
+        string Now() => File.ReadAllText(Path.Combine(slot, "progress.sav"));
+        foreach (var name in new[] { "new", "old", "ready-0000000001" })
+        {
+            Directory.CreateDirectory(Path.Combine(tx, name, "slot_00"));
+            File.WriteAllText(Path.Combine(tx, name, "slot_00", "progress.sav"), name);
+            Check(Fails(() => SlotFiles.Replace(Path.Combine(at, "totk backups"), other, slot, Cut)) && Fails(() => SlotFiles.Delete(Path.Combine(at, "totk backups"), slot, Cut)) && Now() == "the player's"
+                && File.ReadAllText(Path.Combine(tx, name, "slot_00", "progress.sav")) == name, $"TOTK: a save cut off (save-tx/{name}, beside work): refused, nothing touched");
+            Directory.Delete(Path.Combine(tx, name), true);
+        }
+        SlotFiles.Replace(Path.Combine(at, "totk backups"), other, slot, Cut);
+        Check(Now() == "restored" && File.ReadAllText(Path.Combine(working, "slot_00", "progress.sav")) == "working copy" && Directory.GetFileSystemEntries(tx).Length == 1, "TOTK: with only the working copy there, a restore works, and leaves it alone");
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.Move(working, Path.Combine(at, "work elsewhere"));
+            Directory.CreateSymbolicLink(working, Path.Combine(at, "work elsewhere"));
+            Check(!TotkProgress.Unfinished(slot), "TOTK: the working copy as a link is no unfinished save");
+            Directory.CreateSymbolicLink(Path.Combine(tx, "ready-0000000002"), Path.Combine(at, "work elsewhere"));
+            Check(TotkProgress.Unfinished(slot), "TOTK: a cut-off save as a link is seen");
+            Directory.Move(tx, Path.Combine(at, "tx elsewhere"));
+            Directory.CreateSymbolicLink(tx, Path.Combine(at, "tx elsewhere"));
+            Check(TotkProgress.Unfinished(slot), "TOTK: also when save-tx is a link");
+            Directory.Delete(Path.Combine(at, "tx elsewhere"), true);
+            Check(TotkProgress.Unfinished(slot), "TOTK: save-tx as a link to nowhere: can't be told, so refused");
+            File.Delete(tx);
+        }
 
         File.WriteAllText(Path.Combine(sw, "savagewind.ini"), $"save_dir = {sw}\nsave_dir = {own}\n");
         Check(SaveManager.DefaultSaveDir(sw) == own, "BotW: save_dir there twice: the last one, as Savage Wind reads it");

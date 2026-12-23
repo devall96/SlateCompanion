@@ -76,11 +76,11 @@ public static class TotkGame
     /// <summary>The profile a slot is in: the folder with the slots.</summary>
     static string ProfileOf(string slotFolder) => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(slotFolder)))!;
 
-    /// <summary>Why a slot can't be written now (the game is running, or is writing a save in its profile), or null.</summary>
+    /// <summary>Why a slot can't be written now (the game is running, or left a save unfinished in its profile), or null.</summary>
     public static string? Busy(string slotFolder)
     {
         if (TotkProgress.GameRunning()) return "Tears of the Kingdom is running: close it first (it keeps the save open and would write over the change).";
-        if (TotkProgress.Writing(slotFolder) || TotkProgress.Writing(SafeFiles.Real(slotFolder))) return "The game is in the middle of writing a save (save-tx in its profile): try again in a moment.";
+        if (TotkProgress.Unfinished(slotFolder) || TotkProgress.Unfinished(SafeFiles.Real(slotFolder))) return "The game was cut off while it saved, and finishes that save at its next start (save-tx in its profile). Start the game, close it, then try again.";
         return null;
     }
 

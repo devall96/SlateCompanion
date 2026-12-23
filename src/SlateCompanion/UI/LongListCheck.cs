@@ -61,7 +61,11 @@ public static class LongListCheck
             Console.WriteLine($"play-check: time {Many} backups: opened in {watch.ElapsedMilliseconds} ms");
             await Settle();
             if (Rows() is not { } rows || rows.FindAncestorOfType<ScrollViewer>() is not { } scroll) { report($"{Many} backups: a list", false); return; }
-            report($"{Many} backups: the first {LongList.Step} rows, not all", rows.Children.Count == LongList.Step && rows.More);
+            Console.WriteLine($"play-check: list: {rows.Children.Count} rows, {rows.Bounds.Height:0} high, {rows.TranslatePoint(default, scroll)?.Y:0} from the top of a view of {scroll.Viewport.Height:0}, scrolled {scroll.Offset.Y:0}");
+            // (small letters, or a high window: 40 rows may not reach far enough, then it's the next 40 too, and no more than that)
+            int first = rows.Children.Count;
+            double far = scroll.Viewport.Height - (rows.TranslatePoint(default, scroll)?.Y ?? 0) + LongList.Near;
+            report($"{Many} backups: the first {LongList.Step} rows, not all", first >= LongList.Step && first % LongList.Step == 0 && rows.More && (first == LongList.Step || rows.Children[first - LongList.Step - 1].Bounds.Bottom <= far));
 
             // by scrolling
             for (int i = 0; i < 40 && rows.More; i++) { scroll.Offset = new Vector(0, scroll.Extent.Height); await Settle(); }
