@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SlateCompanion.Longshot;
 using SlateCompanion.UI.Views;
 
@@ -634,19 +635,38 @@ public sealed class LsSaves : ViewBase
     protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
     protected override void OnShown(object? arg)
     {
-        App.Longshot.Changed += Draw;
+        chosen.Clear();
+        App.Longshot.Changed += Redraw;
         Draw();
         _ = Ls.P.RefreshAsync();
         poll ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         poll.Tick -= OnPoll; poll.Tick += OnPoll; poll.Start();
         App.Main.Activated -= OnPoll; App.Main.Activated += OnPoll;
     }
-    public override void OnHidden() { App.Longshot.Changed -= Draw; poll?.Stop(); App.Main.Activated -= OnPoll; }
+    public override void OnHidden() { App.Longshot.Changed -= Redraw; poll?.Stop(); App.Main.Activated -= OnPoll; }
 
     // Longshot started or closed: nothing else tells this screen, and its buttons are locked while the game runs
     DispatcherTimer? poll;
     string? drawnBusy;
-    void OnPoll(object? sender, EventArgs e) { if (Ls.P.Busy() != drawnBusy) Draw(); }
+    bool waiting;
+    void OnPoll(object? sender, EventArgs e) { if (waiting || Ls.P.Busy() != drawnBusy) Redraw(); }
+
+    /// <summary>Drawn again by itself: not while one of its lists is open (the next look does it).</summary>
+    void Redraw() { waiting = body.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen); if (!waiting) Draw(); }
+
+    // The slot each Copy and Restore is set to, by its save or backup: the screen is drawn again while it's open (the game
+    // starts or closes, a new save), and the button must not lead to another slot than the one chosen
+    readonly Dictionary<string, string> chosen = [];
+
+    /// <summary>A list of slots for the button beside it. When the chosen one can't be picked any more, none is, and the button waits.</summary>
+    ComboBox SlotList(string key, string word, List<string> names, string first, Button use, bool free, double width)
+    {
+        if (!chosen.TryGetValue(key, out var name)) chosen[key] = name = first;
+        var box = new ComboBox { ItemsSource = names.Select(n => word + " " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = names.IndexOf(name), PlaceholderText = word + " …", MinWidth = width };
+        use.IsEnabled = free && box.SelectedIndex >= 0;
+        box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0) chosen[key] = names[box.SelectedIndex]; use.IsEnabled = free && box.SelectedIndex >= 0; };
+        return box;
+    }
 
     void Draw()
     {
@@ -684,11 +704,9 @@ public sealed class LsSaves : ViewBase
             {
                 buttons.Children.Add(Ui.Button("Back up", () => Act(profile, () => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual", p.Sharing(sl.Folder)); return "Backed up " + label; }), "small"));
                 buttons.Children[^1].IsEnabled = busy == null;
-                var to = new ComboBox { ItemsSource = LongshotSaves.Targets(account, name).Where(n => n != name).Select(n => "to " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = 0, MinWidth = 110 };
                 var targets = LongshotSaves.Targets(account, name).Where(n => n != name).ToList();
-                var copy = Ui.Button("Copy", () => Act(profile, () => { LongshotSaves.Copy(p.BackupRoot, sl.Folder, account, targets[Math.Max(0, to.SelectedIndex)], p.Sharing(account)); return $"{label} copied {to.SelectedItem}"; }), "small ghost");
-                copy.IsEnabled = busy == null;
-                buttons.Children.Add(copy); buttons.Children.Add(to);
+                var copy = Ui.Button("Copy", () => { var into = chosen[sl.Folder]; Act(profile, () => { LongshotSaves.Copy(p.BackupRoot, sl.Folder, account, into, p.Sharing(account)); return $"{label} copied to {LongshotSlot.LabelOf(into)}"; }); }, "small ghost");
+                buttons.Children.Add(copy); buttons.Children.Add(SlotList(sl.Folder, "to", targets, targets[0], copy, busy == null, 110));
             }
             Grid.SetColumn(buttons, 1); g.Children.Add(buttons);
             list.Children.Add(Ui.Panel(g, "panel"));
@@ -703,20 +721,19 @@ public sealed class LsSaves : ViewBase
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             g.Children.Add(Ui.Stack(2, Ui.Text($"{LongshotSlot.LabelOf(b.Slot)} · {b.Label}", "h3"), Ls.Wrap($"saved {b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small"), Ls.Wrap(char.ToUpperInvariant(Ls.Place(b)[0]) + Ls.Place(b)[1..], "small")));
             var places = LongshotSaves.Targets(account, b.Slot);
-            var into = new ComboBox { ItemsSource = places.Select(n => "into " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = Math.Max(0, places.IndexOf(b.Slot)), MinWidth = 120 };
             var backup = b;
+            var key = account + "\n" + b.Folder;
             var restore = Ui.Button("Restore", async () =>
             {
-                var name = places[Math.Max(0, into.SelectedIndex)];
+                var name = chosen[key];
                 var target = Path.Combine(account, name);
                 var now = LongshotSaves.Slots(account).FirstOrDefault(x => x.Name == name);
                 if (!Still(profile)) return;
                 if (SafeFiles.DeadLink(target) != null) { Act(profile, () => { SafeFiles.Reach(target); return ""; }); return; }
                 if (!await TotkViews.TkSaves.Confirm("Restore this backup?", Ls.RestoreQuestion(backup, LongshotLocks.OwnerOf(target) ?? profile, now, name), now == null ? "Restore" : "Back up and restore")) return;
-                Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return $"Restored {into.SelectedItem} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
+                Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return $"Restored into {LongshotSlot.LabelOf(name)} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
             }, "small");
-            restore.IsEnabled = busy == null;
-            var right = Ui.Row(6, restore, into, Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
+            var right = Ui.Row(6, restore, SlotList(key, "into", places, b.Slot, restore, busy == null, 120), Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
             Grid.SetColumn(right, 1); g.Children.Add(right);
             bl.Children.Add(Ui.Panel(g));
         }

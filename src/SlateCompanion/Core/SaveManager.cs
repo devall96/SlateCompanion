@@ -53,7 +53,7 @@ public static class SaveManager
         if (list.Count > 0) active = "";
         list.Add(new SaveTarget(sw, "Default", DefaultSaveDir(sw.DataRoot), active.Equals("Default", StringComparison.OrdinalIgnoreCase)));
         var profiles = Path.Combine(sw.DataRoot, "save-profiles");
-        if (Directory.Exists(profiles))
+        if (SafeFiles.DeadLink(profiles) == null && Directory.Exists(profiles))
             foreach (var d in Directory.GetDirectories(profiles).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             {
                 var name = Path.GetFileName(d);
@@ -89,7 +89,7 @@ public static class SaveManager
     public static List<(string path, DateTime when)> Backups(SaveTarget t)
     {
         var dir = t.SaveDir + "-backups";
-        if (!Directory.Exists(dir)) return [];
+        if (SafeFiles.DeadLink(dir) != null || !Directory.Exists(dir)) return [];
         return Directory.GetDirectories(dir, "save-*").Select(d => (d, Directory.GetLastWriteTime(d))).OrderByDescending(x => SlotFiles.Made(x.d)).ToList();
     }
 
@@ -115,7 +115,7 @@ public static class SaveManager
         public SaveLock(string saveDir, bool turn = true)
         {
             if (Launcher.GameRunning()) throw new SaveException(RunningTitle, RunningText);
-            try { SafeFiles.Reach(Path.Combine(saveDir, "save_0")); }
+            try { SafeFiles.Reach(Path.Combine(saveDir, "save_0")); SafeFiles.Reach(saveDir + "-backups"); }
             catch (IOException e) { throw new SaveException("The saves weren't changed", e.Message); }
             try
             {

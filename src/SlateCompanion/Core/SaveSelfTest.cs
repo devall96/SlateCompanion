@@ -58,7 +58,7 @@ public static class SaveSelfTest
                 // (the Windows program under Wine or Proton keeps its name)
                 if (OperatingSystem.IsLinux() && process != "longshot") Running(game, process + ".exe", One(work), work);
                 foreach (var part in game switch { "BotW" => new[] { "save_0", ".", ".." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
-                foreach (var part in game == "BotW" ? new[] { "save_0", ".", "save_0/1", "save_0/2" } : [".", ".."]) Unplugged(game, One(work), work, part);
+                foreach (var part in game == "BotW" ? new[] { "save_0", ".", "../save-backups", "save_0/1", "save_0/2" } : [".", ".."]) Unplugged(game, One(work), work, part);
                 CannotWrite(game, One(work));
                 if (disk != null) DiskFull(game, () => One(disk), disk);
                 if (names[n] == "edit a slot") continue;  // (one file replaced in one step: nothing is set aside)
@@ -675,7 +675,7 @@ public static class SaveSelfTest
     static bool Same(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b) => a.Count == b.Count && a.All(x => b.TryGetValue(x.Key, out var y) && x.Value.AsSpan().SequenceEqual(y));
 
     static string? Newest(string backups) => Directory.Exists(backups) ? Directory.GetDirectories(backups).OrderByDescending(Directory.GetCreationTimeUtc).ThenByDescending(d => d, StringComparer.Ordinal).FirstOrDefault() : null;
-    static int Count(string backups) => Directory.Exists(backups) ? Directory.GetDirectories(backups).Length : 0;
+    static int Count(string backups) => SafeFiles.DeadLink(backups) == null && Directory.Exists(backups) ? Directory.GetDirectories(backups).Length : 0;
 
     static string Fresh(string dir) { Remove(dir); Directory.CreateDirectory(dir); return dir; }
     static void Remove(string dir) { try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }

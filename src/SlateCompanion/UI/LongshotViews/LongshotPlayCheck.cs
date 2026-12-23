@@ -133,6 +133,23 @@ public static class LongshotPlayCheck
             var drawn = Btn(App.Main, "Back up");
             await Task.Delay(5000);
             k.Report("saves: not drawn again while nothing changes", drawn != null && ReferenceEquals(drawn, Btn(App.Main, "Back up")));
+            // the slots chosen for Copy and Restore stay chosen; one that can't be picked any more leaves none chosen
+            ComboBox? To(string word) => In<ComboBox>(App.Main).FirstOrDefault(c => c.ItemsSource is IEnumerable<string> l && l.FirstOrDefault()?.StartsWith(word + " ") == true);
+            void Pick(string word, string slot) { if (To(word) is { } c) c.SelectedItem = $"{word} {slot}"; }
+            Pick("into", "Slot 4");
+            Click(App.Main, "Restore");
+            await Task.Delay(500);
+            k.Report("saves: Restore asks about the slot chosen", To("into")?.SelectedItem as string == "into Slot 4" && App.Main.OwnedWindows.Any(w => Words(w).Contains("Slot 4")));
+            CloseAll();
+            Directory.CreateDirectory(Slot(a, "slot_08")); File.WriteAllText(Path.Combine(Slot(a, "slot_08"), "progress.sav"), "ninth");
+            await Saves();
+            Pick("to", "Slot 9");
+            Directory.Delete(Slot(a, "slot_08"), true);
+            using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) await Until(false);
+            for (int i = 0; i < 30 && Btn(App.Main, "Back up")?.IsEnabled != true; i++) await Task.Delay(200);
+            k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEnabled == false);
+            Pick("to", "Slot 4");
+            k.Report("saves: Copy is free once one is chosen", Btn(App.Main, "Copy")?.IsEnabled == true);
             Click(App.Main, "Restore");
             await Task.Delay(500);
             var question = Open();
@@ -148,6 +165,24 @@ public static class LongshotPlayCheck
                 CloseAll();
             }
             k.Report("saves: free again within seconds when it closes, on the open screen", await Until(true));
+            k.Report("saves: Slot 4 is still chosen", To("to")?.SelectedItem as string == "to Slot 4");
+            Click(App.Main, "Copy");
+            await Task.Delay(700);
+            k.Report("saves: and Copy goes there, and nowhere else", Text(a, "slot_03") == "first" && Text(a, "slot_01") == "(none)" && Text(a) == "first" && To("to")?.SelectedItem as string == "to Slot 4");
+            Directory.Delete(Slot(a, "slot_03"), true);
+            await Saves();
+            if (To("to") is { } list)
+            {
+                list.IsDropDownOpen = true;
+                using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                {
+                    await Task.Delay(5000);
+                    k.Report("saves: an open list isn't closed", list.IsDropDownOpen && ReferenceEquals(list, To("to")));
+                    list.IsDropDownOpen = false;
+                    k.Report("saves: locked once it is", await Until(false));
+                }
+                await Until(true);
+            }
             // a slot that leads to an unplugged disk (Windows makes such links only with special rights: junctions are in the save self-test)
             if (!OperatingSystem.IsWindows())
             {
