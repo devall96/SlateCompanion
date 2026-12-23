@@ -40,7 +40,7 @@ The older profile is `~/.config/Longshot` on Linux and `%APPDATA%\Longshot` on W
 - **Nothing left over gets lost.** Something left from an interrupted change is kept with the backups: as "Left from an earlier change" in the list for Tears of the Kingdom and Ocarina of Time, and for Breath of the Wild in the save's backups folder as `leftover-<date>`.
 - **Saves that are links to another folder or disk:** backups hold what the link leads to, deleting such a slot removes only the link, and if the folder isn't there (an unplugged disk), Slate Companion says so instead of calling the slot empty. Restoring a whole Breath of the Wild save is refused if a link inside it would be lost.
 - **Tears of the Kingdom:** Restore asks first now, and names both profiles. A refused change is explained in a window that stays open.
-- **Backups are listed newest first**, by when they were made.
+- **Backups are listed newest first**, by when they were made, and all of them: older ones appear as you scroll down (before, only the newest 40 were listed, 30 for Breath of the Wild).
 - **Ocarina of Time: Save files notices when the game starts or closes.** Its buttons are locked while Longshot runs and unlock a few seconds after it closes.
 - **"Copy details" and the log leave out your Windows user name in its short form too** (like `LONGNA~1`).
 - **Saves in a folder of your own:** Slate Companion now follows `save_dir` in Savage Wind's settings and `profile_dir` in the TOTK PC recomp's.
