@@ -59,8 +59,14 @@ public sealed class LongshotProgress : IChecks, IDisposable
     public string BackupRoot => Path.Combine(folder, "backups");
     public LongshotNames Names { get; }
 
-    public string? Account { get; private set; }
-    public List<LongshotSlot> Slots { get; private set; } = [];
+    /// <summary>What was read last, and of which profile. Nothing of it is shown once another profile is in use, or it can't be told which.</summary>
+    (string? profile, string? account, List<LongshotSlot> slots) read = (null, null, []);
+    bool Current => read.profile != null && read.profile == Playing;
+    public string? Account => Current ? read.account : null;
+    public List<LongshotSlot> Slots => Current ? read.slots : [];
+    /// <summary>The profile in use, or null when it can't be told.</summary>
+    string? Playing => ProfileUnknown ? null : Profile;
+    Timer? look;  // (the profile can change in the launcher: looked at every two seconds)
     public LongshotSlot? Newest => Slots.OrderByDescending(s => s.Modified).FirstOrDefault();
     public event Action? Changed;
 
@@ -217,21 +223,23 @@ public sealed class LongshotProgress : IChecks, IDisposable
 
     public async Task RefreshAsync()
     {
-        var (account, slots) = await Task.Run(() =>
+        lock (gate) look ??= new Timer(_ => { if (read.profile != Playing) _ = RefreshAsync(); }, null, 2000, 2000);
+        var (profile, account, slots) = await Task.Run(() =>
         {
-            var a = Chosen(Accounts());
+            var from = Playing;
+            var a = from == null ? null : Chosen(LongshotSaves.Accounts(LongshotInstall.SaveRoot(from, Install)));
             SafeFiles.PutBackAll(a, Busy);
-            return (a, a == null ? [] : LongshotSaves.Slots(a));
+            return (from, a, a == null ? new List<LongshotSlot>() : LongshotSaves.Slots(a));
         });
         Dispatcher.UIThread.Post(() =>
         {
-            (Account, Slots) = (account, slots);
+            read = (profile, account, slots);
             watcher.Watch(account);
             Changed?.Invoke();
         });
     }
 
-    public void Dispose() => watcher.Dispose();
+    public void Dispose() { look?.Dispose(); watcher.Dispose(); }
 }
 
 /// <summary>

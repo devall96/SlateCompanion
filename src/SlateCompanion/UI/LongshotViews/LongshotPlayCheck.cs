@@ -172,6 +172,9 @@ public static class LongshotPlayCheck
             {
                 p.SaveSettings(s => s.ExtraProfiles.AddRange([a, b]));
                 Choose("{somewhere}/profile");
+                k.Report("a profile that can't be told: no save of another one is read or shown", p.Account == null && p.Slots.Count == 0 && p.Newest == null && p.Accounts().Count == 0);
+                await Task.Delay(3000);
+                k.Report("and the line at the top says so by itself", Words(App.Main).Contains("No save found yet"));
                 await k.Reopen();
                 k.Report("a profile that can't be told: Play asks which", k.Shows("Which profile do you play with?") && k.All().OfType<Button>().All(x => !x.Classes.Contains("play")));
                 k.Shot("ask-profile-play");

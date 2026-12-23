@@ -766,6 +766,7 @@ public sealed class LsSettings : ViewBase
         var build = Ui.Button(p.Names.Built ? "Build again" : "Build from your game", async () =>
         {
             if (Ls.Program == null) { ErrorWindow.Show("No Longshot install", "Choose your Longshot install on Play first."); return; }
+            if (p.ProfileUnknown) { ErrorWindow.Show("Which profile do you play with?", "Slate Companion can't tell. Choose it above first."); return; }
             if (!LongshotInstall.IsProfile(p.Profile)) { ErrorWindow.Show("Longshot hasn't been played yet", "Start the game once first: it makes its profile then."); return; }
             Draw();
             var why = await p.Names.BuildAsync(Ls.Program, p.Profile);
