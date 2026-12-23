@@ -319,19 +319,27 @@ public static class SaveSelfTest
         }
 
         // a slot that is deleted stays deleted, also with an older one left beside it by a change that was done
-        two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older");
+        two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older"); Remove(root);
         SlotFiles.Delete(root, two); SafeFiles.PutBackAll(account, () => null);
         Check(!Directory.Exists(two), "a deleted slot doesn't come back from what an earlier change left");
+        Check(LongshotSaves.Backups(root) is { Count: 2 } kept2 && kept2.Any(b => b.Label == "Leftover" && Text(b.Folder) == "older") && !Directory.Exists(two + SafeFiles.Old), "and that is kept as a backup of its own");
+        two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older"); Slot("slot_01" + SafeFiles.Gone, "deleted once"); Remove(root);
+        SlotFiles.Replace(root, one, two);
+        Check(Text(two) == "one" && LongshotSaves.Backups(root).Select(b => Text(b.Folder)).Order().SequenceEqual(["deleted once", "older", "two"]), "the same when a slot is replaced: both kept");
+        two = Slot("slot_01", "two"); Slot("slot_01" + SafeFiles.Old, "older"); Remove(root); File.WriteAllText(root, "in the way");
+        Check(Fails(() => SlotFiles.Delete(root, two)) && Text(two) == "two" && Text(two + SafeFiles.Old) == "older", "a leftover that can't be backed up: nothing changed");
+        File.Delete(root); Remove(two + SafeFiles.Old);
         two = Slot("slot_01", "two"); Slot("slot_01.old", "older"); Slot("slot_01.restoring", "half");
         SlotFiles.Delete(root, two); SafeFiles.PutBackAll(account, () => null);
         Check(!Directory.Exists(two), "nor from what 1.2.1 left");
         foreach (var left in Directory.GetDirectories(account).Where(d => Path.GetFileName(d).Contains('.'))) Remove(left);
         two = Slot("slot_01", "two");
 
-        // half-made backups of the app's own are cleared away with the next backup, and nothing else is
-        foreach (var d in new[] { "20260101-000000-manual.partial", "20260101-000000-manual", "my own.partial", $"{DateTime.Now:yyyyMMdd-HHmmss}-manual.partial" }) Directory.CreateDirectory(Path.Combine(root, d, "x"));
+        // unfinished backups stay where they are, and aren't listed; so does everything else in that folder
+        Remove(root);
+        foreach (var d in new[] { "20260101-000000-manual.partial", "my own.partial" }) { Directory.CreateDirectory(Path.Combine(root, d, "0123", "slot_01")); File.WriteAllText(Path.Combine(root, d, "0123", "slot_01", "progress.sav"), "half"); }
         SlotFiles.Backup(root, two, "manual");
-        Check(!Directory.Exists(Path.Combine(root, "20260101-000000-manual.partial")) && Directory.Exists(Path.Combine(root, "20260101-000000-manual")) && Directory.Exists(Path.Combine(root, "my own.partial")) && Directory.GetDirectories(root, "*.partial").Length == 2, "an unfinished backup is cleared away, and nothing else");
+        Check(Directory.GetDirectories(root, "*.partial").Length == 2 && LongshotSaves.Backups(root).Count == 1, "unfinished backups are left alone, and not listed");
         Remove(root);
 
         // the folder for temporary files can't be written: said so, not "another Slate Companion"
@@ -376,6 +384,31 @@ public static class SaveSelfTest
             Check(SafeFiles.IsLink(Path.Combine(save, "save_0", "1")) && Same(Tree(Path.Combine(save, "save_0", "0")), Tree(away)), "BotW: a copy into it is written where it leads");
             SaveManager.DeleteSlot(t, "1");
             Check(!Directory.Exists(away) && !Directory.Exists(Path.Combine(save, "save_0", "1")) && Newest(save + "-backups") is { } b && Same(Tree(Path.Combine(b, "save_0", "1")), Tree(Path.Combine(save, "save_0", "0"))), "BotW: deleting it backs up what was there first");
+            // what an earlier change (or 1.2.1, whose backups left out links) left is kept before anything is changed
+            foreach (var left in new[] { save + SafeFiles.Old, Path.Combine(save, "save_0", "0" + SafeFiles.Gone), away + SafeFiles.Old }) { Directory.CreateDirectory(left); File.WriteAllText(Path.Combine(left, "f"), left); }
+            Directory.CreateDirectory(away); BotwSlot(away, 5); Link(Path.Combine(save, "save_0", "1"), away);
+            var half = Path.Combine(save + "-backups", ".making-save-20260101-000000"); Directory.CreateDirectory(half);
+            SaveManager.DeleteSlot(t, "1");
+            var keptOnes = Directory.GetDirectories(save + "-backups", "leftover-*").SelectMany(d => Directory.GetFiles(d, "f", SearchOption.AllDirectories)).Select(File.ReadAllText).Order().ToList();
+            Check(keptOnes.SequenceEqual(new[] { save + SafeFiles.Old, Path.Combine(save, "save_0", "0" + SafeFiles.Gone), away + SafeFiles.Old }.Order()) && !Directory.Exists(away) && !Directory.Exists(away + SafeFiles.Old), "BotW: leftovers of an earlier change are kept before a slot is deleted");
+            Check(Directory.Exists(half) && SaveManager.Backups(t).All(b => Path.GetFileName(b.path).StartsWith("save-", StringComparison.Ordinal)), "BotW: an unfinished backup is left alone, and neither it nor a leftover is listed");
+            // a link that leads nowhere is named
+            string says = "";
+            Link(Path.Combine(save, "save_0", "7"), Path.Combine(at, "unplugged disk"));
+            try { SaveManager.Backup(t); } catch (Exception e) { says = e.Message; }
+            Check(says.Contains(Path.Combine("save_0", "7") + " is a link to") && says.Contains("unplugged disk") || OperatingSystem.IsWindows(), "BotW: a link that leads nowhere is named");
+            SafeFiles.RemoveLink(Path.Combine(save, "save_0", "7"));
+            // a save folder that is a link: the lock beside the folder it leads to counts too
+            var there2 = Path.Combine(at, "away", "whole");
+            Directory.Move(save, there2); Link(save, there2);
+            before = Tree(save);
+            using (var g = new FileStream(there2 + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, OperatingSystem.IsWindows() ? FileShare.ReadWrite : FileShare.None))
+            {
+                if (OperatingSystem.IsWindows()) g.Lock(0, 1);
+                Check(Fails(() => SaveManager.CopySlot(t, "0", t, "2")) && Same(before, Tree(save)), "BotW: a game that has the folder the save folder leads to: refused");
+            }
+            SafeFiles.RemoveLink(save); Directory.Move(there2, save);
+
             // the game started while a slot is edited
             if (!OperatingSystem.IsMacOS())
             {

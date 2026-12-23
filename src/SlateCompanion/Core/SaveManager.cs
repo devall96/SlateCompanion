@@ -150,12 +150,14 @@ public static class SaveManager
         }
     }
 
+    static string Making(string backup) => Path.Combine(Path.GetDirectoryName(backup)!, ".making-" + Path.GetFileName(backup));
+
     /// <summary>A new dated backup folder name: &lt;save&gt;-backups/save-YYYYMMDD-HHMMSS (-2, -3… when taken).</summary>
     static string NewBackupPath(string saveDir)
     {
         var bas = Path.Combine(saveDir + "-backups", "save-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         var p = bas;
-        for (int i = 2; Directory.Exists(p); i++) p = $"{bas}-{i}";
+        for (int i = 2; Directory.Exists(p) || Directory.Exists(Making(p)); i++) p = $"{bas}-{i}";
         return p;
     }
 
@@ -166,12 +168,10 @@ public static class SaveManager
     static string? BackupNoLock(string saveDir)
     {
         if (!Directory.Exists(saveDir) || !Directory.EnumerateFileSystemEntries(saveDir).Any()) return null;
-        SafeFiles.ClearUnfinished(saveDir + "-backups", ".making-save-", "");
         var dest = NewBackupPath(saveDir);
-        var making = Path.Combine(saveDir + "-backups", ".making-" + Path.GetFileName(dest));
+        var making = Making(dest);
         try
         {
-            if (Directory.Exists(making)) Directory.Delete(making, true);
             SafeFiles.Copy(saveDir, making);
             Directory.Move(making, dest);
             SafeFiles.SyncFolder(saveDir + "-backups");
@@ -213,6 +213,16 @@ public static class SaveManager
         {
             SafeFiles.PutBack(t.SaveDir);
             SafeFiles.PutBackIn(t.SaveDir, t.Save0);
+            // what else an earlier change left goes to the backups' folder (not into their list: it isn't a whole save)
+            IEnumerable<string> In(string dir) => Directory.Exists(dir) ? Directory.GetFileSystemEntries(dir) : [];
+            static string Plain(string p) => p.EndsWith(SafeFiles.Old, StringComparison.Ordinal) ? p[..^SafeFiles.Old.Length] : p.EndsWith(SafeFiles.Gone, StringComparison.Ordinal) ? p[..^SafeFiles.Gone.Length] : p;
+            foreach (var left in SafeFiles.Leftovers(In(t.SaveDir).Concat(In(t.Save0)).Select(Plain).Prepend(t.SaveDir)))
+            {
+                var bas = Path.Combine(t.SaveDir + "-backups", "leftover-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+                var to = bas;
+                for (int i = 2; Directory.Exists(to) || Directory.Exists(to + SlotFiles.Partial); i++) to = $"{bas}-{i}";
+                SafeFiles.Keep(left, to, Path.GetFileName(Plain(left)));
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveException("The saves weren't changed", e.Message); }
     }

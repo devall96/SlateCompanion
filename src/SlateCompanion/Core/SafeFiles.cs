@@ -85,10 +85,16 @@ public static class SafeFiles
             var real = Real(dir);
             if (above.Contains(real)) throw new IOException($"{rel} is a link to a folder it is in.");
             above.Add(real);
-            foreach (var f in Directory.GetFiles(dir)) if (!Ours(f)) files.Add(Path.Combine(rel, Path.GetFileName(f)));
+            foreach (var f in Directory.GetFiles(dir))
+            {
+                if (Ours(f)) continue;
+                LeadsSomewhere(f, Path.Combine(rel, Path.GetFileName(f)));
+                files.Add(Path.Combine(rel, Path.GetFileName(f)));
+            }
             foreach (var d in Directory.GetDirectories(dir))
             {
                 var name = Path.GetFileName(d);
+                LeadsSomewhere(d, Path.Combine(rel, name));
                 if (Ours(name)) continue;  // (left from an earlier change, or being made for this one)
                 dirs.Add(Path.Combine(rel, name));
                 In(d, Path.Combine(rel, name), above);
@@ -207,7 +213,7 @@ public static class SafeFiles
     /// </summary>
     public static void Swap(IReadOnlyList<(string made, string place)> pairs, Action lastCheck)
     {
-        foreach (var (_, place) in pairs) if (There(place)) Remove(place + Old);  // (left from an earlier change that was done)
+        foreach (var (_, place) in pairs) Free(place + Old);
         var aside = new List<(string made, string place, bool had)>();
         lastCheck();
         try
@@ -233,13 +239,42 @@ public static class SafeFiles
         foreach (var (_, place) in pairs) TryRemove(place + Old);
     }
 
+    static void LeadsSomewhere(string path, string name) { if (IsLink(path) && !There(Real(path))) throw new IOException($"{name} is a link to {Real(path)}, which isn't there. Bring that back or remove the link, then try again."); }
+
+    static void Free(string path) { if (There(path)) throw new IOException($"{path} is in the way. Move it to another place, then try again."); }
+
+    /// <summary>What an earlier change (also one by 1.2.1) left under another name beside these folders or in the place they lead to.</summary>
+    public static List<string> Leftovers(IEnumerable<string> folders) =>
+        [.. folders.SelectMany(f => new[] { Real(f) + Old, Real(f) + Gone }).Distinct().Where(There)];
+
+    /// <summary>
+    /// A leftover kept before a change needs its name: copied to <paramref name="inside"/> in the new folder
+    /// <paramref name="top"/> like a backup, compared, and only then removed. It is usually older than the save beside it, but
+    /// it could be the only copy of something.
+    /// </summary>
+    public static void Keep(string leftover, string top, string inside)
+    {
+        var to = Path.Combine(top + SlotFiles.Partial, inside);
+        if (Directory.Exists(leftover)) Copy(leftover, to);
+        else
+        {
+            MakeFolder(Path.GetDirectoryName(to)!);
+            CopyFile(leftover, to);
+            if (!SameFile(leftover, to)) throw new IOException($"{Path.GetFileName(leftover)} wasn't copied whole.");
+        }
+        SyncFolder(Path.GetDirectoryName(to)!);
+        Directory.Move(top + SlotFiles.Partial, top);
+        SyncFolder(Path.GetDirectoryName(top)!);
+        Log.Info($"Saves: {Path.GetFileName(leftover)}, left from an earlier change, kept in {top}");
+        Remove(leftover);
+    }
+
     /// <summary>A folder taken away in one step (it is either there whole or gone), then deleted as best it can. A link to it goes too.</summary>
     public static void TakeAway(string folder, Action lastCheck)
     {
         var real = Real(folder);
-        Remove(real + Gone);
-        // (left from an earlier change that was done, and older than what the backup holds: PutBack must not take it for this slot)
-        Remove(real + Old);
+        Free(real + Gone);
+        Free(real + Old);  // (PutBack would take it for this slot)
         if (Directory.Exists(real + ".old") && Directory.Exists(real + ".restoring")) Remove(real + ".restoring");
         lastCheck();
         Directory.Move(real, real + Gone);
@@ -296,25 +331,6 @@ public static class SafeFiles
     }
 
     static void Remove(string dir) { if (IsLink(dir)) RemoveLink(dir); else if (Directory.Exists(dir)) Directory.Delete(dir, true); else if (File.Exists(dir)) File.Delete(dir); }
-
-    /// <summary>
-    /// Backups of Slate Companion's own that were never finished (the app or the PC stopped while they were made): they have
-    /// a name only an unfinished one has. The caller holds the turn, so none is being made; one of the last hour is left.
-    /// </summary>
-    public static void ClearUnfinished(string root, string before, string after)
-    {
-        try
-        {
-            if (!Directory.Exists(root)) return;
-            foreach (var d in Directory.GetDirectories(root))
-            {
-                var name = Path.GetFileName(d);
-                if (!name.StartsWith(before, StringComparison.Ordinal) || !name.EndsWith(after, StringComparison.Ordinal) || name.Length < before.Length + 15 || IsLink(d)) continue;
-                if (DateTime.TryParseExact(name.Substring(before.Length, 15), "yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var made) && made < DateTime.Now.AddHours(-1)) TryRemove(d);
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("Saves: unfinished backups couldn't be cleared away: " + e.Message); }
-    }
 
     public static void TryRemove(string dir)
     {

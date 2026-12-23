@@ -24,7 +24,7 @@ public static class SlotFiles
 
     // ---------------------------------------------------------------- backups
 
-    const string Partial = ".partial", Note = "from.json";
+    internal const string Partial = ".partial", Note = "from.json";
 
     /// <summary>A slot copied to &lt;root&gt;/&lt;time&gt;-&lt;why&gt;/&lt;save id&gt;/&lt;slot&gt;, with a note of the place it's from.</summary>
     public static string Backup(string root, string slotFolder, string why, Func<string?>? busy = null, string? place = null)
@@ -36,10 +36,7 @@ public static class SlotFiles
 
     static string BackupNow(string root, string slot, string why, Func<string?>? busy, string? place)
     {
-        SafeFiles.ClearUnfinished(root, "", Partial);
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var top = Path.Combine(root, $"{stamp}-{why}");  // (one made in the same second gets its own folder)
-        for (int n = 2; Directory.Exists(top) || Directory.Exists(top + Partial); n++) top = Path.Combine(root, $"{stamp}-{n}-{why}");
+        var top = Free(root, why);
         var inside = Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
         try
         {
@@ -57,6 +54,23 @@ public static class SlotFiles
             throw new IOException($"The backup couldn't be made, so nothing was changed. ({e.Message})", e);
         }
         return Path.Combine(top, inside);
+    }
+
+    /// <summary>A new folder name for a backup; one made in the same second gets its own.</summary>
+    static string Free(string root, string why)
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var top = Path.Combine(root, $"{stamp}-{why}");
+        for (int n = 2; Directory.Exists(top) || Directory.Exists(top + Partial); n++) top = Path.Combine(root, $"{stamp}-{n}-{why}");
+        return top;
+    }
+
+    /// <summary>What an earlier change left beside a slot goes to the backups (as "leftover"), so nothing is lost and its name is free.</summary>
+    static void KeepLeftovers(string root, string slot)
+    {
+        foreach (var left in SafeFiles.Leftovers([slot]))
+            try { SafeFiles.Keep(left, Free(root, "leftover"), Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot))); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"{Path.GetFileName(left)}, left from an earlier change, couldn't be backed up, so nothing was changed. ({e.Message})", e); }
     }
 
     /// <summary>The folders of a backup root that hold a finished backup.</summary>
@@ -113,6 +127,7 @@ public static class SlotFiles
         SafeFiles.PutBack(slot);
         var real = SafeFiles.Real(slot);
         NoLinks(real);
+        KeepLeftovers(root, slot);
         var backup = Holds(real) ? BackupNow(root, slot, "before-restore", busy, place) : null;
         var made = real + SafeFiles.New;
         try
@@ -135,6 +150,7 @@ public static class SlotFiles
         Refuse(busy);
         var slot = Trim(slotFolder);
         NoLinks(SafeFiles.Real(slot));
+        KeepLeftovers(root, slot);
         var backup = BackupNow(root, slot, "before-delete", busy, place);
         try { SafeFiles.TakeAway(slot, () => LastCheck(slot, backup, busy)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"The slot wasn't deleted. ({e.Message})", e); }
