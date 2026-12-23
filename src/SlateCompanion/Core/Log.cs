@@ -54,17 +54,20 @@ public static class Log
     }
 
     /// <summary>The user's home folder as ~, so a log can be shared without the user name in every path.</summary>
-    public static string Scrub(string s)
+    public static string Scrub(string s) => Scrub(s, homes.Value);
+    static readonly Lazy<string[]> homes = new(() => [.. Homes()]);
+
+    internal static string Scrub(string s, IEnumerable<string> homes)
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return home.Length > 3 ? s.Replace(home, "~", StringComparison.OrdinalIgnoreCase) : s;
+        foreach (var home in homes.Where(h => h.Length > 3).Distinct().OrderByDescending(h => h.Length)) s = s.Replace(home, "~", StringComparison.OrdinalIgnoreCase);
+        return s;
     }
 
     /// <summary>
     /// The same for a window, where the path may be copied: %USERPROFILE%\… on Windows (Explorer takes that), ~ elsewhere.
     /// Also the home folder by its other names: where a link leads, and Windows' short form in the folder for temporary files.
     /// </summary>
-    public static string Shown(string s) => Shown(s, Homes(), OperatingSystem.IsWindows());
+    public static string Shown(string s) => Shown(s, homes.Value, OperatingSystem.IsWindows());
 
     internal static string Shown(string s, IEnumerable<string> homes, bool windows)
     {

@@ -632,15 +632,28 @@ public sealed class LsSaves : ViewBase
 {
     readonly ContentControl body = new();
     protected override Control Build() => new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = body } };
-    protected override void OnShown(object? arg) { App.Longshot.Changed += Draw; Draw(); _ = Ls.P.RefreshAsync(); }
-    public override void OnHidden() => App.Longshot.Changed -= Draw;
+    protected override void OnShown(object? arg)
+    {
+        App.Longshot.Changed += Draw;
+        Draw();
+        _ = Ls.P.RefreshAsync();
+        poll ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        poll.Tick -= OnPoll; poll.Tick += OnPoll; poll.Start();
+        App.Main.Activated -= OnPoll; App.Main.Activated += OnPoll;
+    }
+    public override void OnHidden() { App.Longshot.Changed -= Draw; poll?.Stop(); App.Main.Activated -= OnPoll; }
+
+    // Longshot started or closed: nothing else tells this screen, and its buttons are locked while the game runs
+    DispatcherTimer? poll;
+    string? drawnBusy;
+    void OnPoll(object? sender, EventArgs e) { if (Ls.P.Busy() != drawnBusy) Draw(); }
 
     void Draw()
     {
         var p = Ls.P;
         var page = Ui.Stack(16, Ui.Header("Save files", Ui.Button("Open the backups folder", () => { Directory.CreateDirectory(p.BackupRoot); ErrorWindow.OpenPath(p.BackupRoot); }, "small ghost")));
         page.Children.Add(Ls.Wrap("Slate Companion copies a slot folder whole: it never opens or changes the files inside. Before a slot is written over, what was in it is backed up."));
-        var busy = p.Busy();
+        var busy = drawnBusy = p.Busy();
         if (busy != null) page.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(busy, "small") });
 
         var accounts = p.Accounts();
@@ -657,7 +670,7 @@ public sealed class LsSaves : ViewBase
 
         var account = p.Chosen(accounts);
         var profile = p.Profile;
-        if (account == null) { page.Children.Add(Ui.Empty(p.Install == null ? "No Longshot install chosen yet." : "No saves in this profile yet: play once and they show here.")); body.Content = page; return; }
+        if (account == null) { page.Children.Add(Ui.Empty(p.Install == null ? "No Longshot install chosen yet." : Ui.Missing(p.SaveRoot) ?? "No saves in this profile yet: play once and they show here.")); body.Content = page; return; }
         var slots = LongshotSaves.Slots(account);
         var list = Ui.Stack(8, Ui.Text("SLOTS", "h2"));
         foreach (var name in LongshotSaves.Shown(account))
@@ -665,7 +678,7 @@ public sealed class LsSaves : ViewBase
             var sl = slots.FirstOrDefault(x => x.Name == name);
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var label = LongshotSlot.LabelOf(name);
-            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? "Empty" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB", "faint small")));
+            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? SafeFiles.DeadLink(Path.Combine(account, name)) != null ? "Leads to a folder that isn't there" : "Empty" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB", "faint small")));
             var buttons = Ui.Row(6);
             if (sl != null)
             {
@@ -698,6 +711,7 @@ public sealed class LsSaves : ViewBase
                 var target = Path.Combine(account, name);
                 var now = LongshotSaves.Slots(account).FirstOrDefault(x => x.Name == name);
                 if (!Still(profile)) return;
+                if (SafeFiles.DeadLink(target) != null) { Act(profile, () => { SafeFiles.Reach(target); return ""; }); return; }
                 if (!await TotkViews.TkSaves.Confirm("Restore this backup?", Ls.RestoreQuestion(backup, LongshotLocks.OwnerOf(target) ?? profile, now, name), now == null ? "Restore" : "Back up and restore")) return;
                 Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return $"Restored {into.SelectedItem} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
             }, "small");

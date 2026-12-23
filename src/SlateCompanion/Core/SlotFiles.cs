@@ -31,6 +31,7 @@ public static class SlotFiles
     {
         using var turn = SaveTurn.Take();
         Refuse(busy);
+        SafeFiles.Reach(slotFolder);
         return BackupNow(root, Trim(slotFolder), why, busy, place);
     }
 
@@ -54,6 +55,14 @@ public static class SlotFiles
             throw new IOException($"The backup couldn't be made, so nothing was changed. ({e.Message})", e);
         }
         return Path.Combine(top, inside);
+    }
+
+    /// <summary>The backup before a change: the newest one of this slot when it holds exactly the same, else a new one.</summary>
+    static string BackupBefore(string root, string slot, string why, Func<string?>? busy, string? place)
+    {
+        var inside = Path.Combine(Path.GetFileName(Path.GetDirectoryName(slot)!), Path.GetFileName(slot));
+        var last = Stamps(root).Where(b => Directory.Exists(Path.Combine(b, inside)) && Place(b) == place).OrderByDescending(Made).FirstOrDefault();
+        return last != null && SafeFiles.Kept(Path.Combine(last, inside), slot) ? Path.Combine(last, inside) : BackupNow(root, slot, why, busy, place);
     }
 
     /// <summary>A new folder name for a backup; one made in the same second gets its own.</summary>
@@ -91,7 +100,7 @@ public static class SlotFiles
 
     /// <summary>The name a backup's folder gives its reason: "20260101-120000-2-before-restore" is "before restore".</summary>
     public static string Why(string folderName) =>
-        folderName.Length > 16 ? folderName[16..].TrimStart('-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Replace('-', ' ') : "";
+        (folderName.Length > 16 ? folderName[16..].TrimStart('-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Replace('-', ' ') : "") is var why && why == "leftover" ? "Left from an earlier change" : why;
 
     /// <summary>When a backup was made, from its folder's name ("20260101-120000-2-…", also after "save-"), and which one of that second.</summary>
     public static (DateTime when, int n) Made(string folder)
@@ -124,12 +133,13 @@ public static class SlotFiles
         using var turn = SaveTurn.Take();
         Refuse(busy);
         var slot = Trim(slotFolder);
+        SafeFiles.Reach(slot);
         if (SafeFiles.SamePath(from, slot)) throw new IOException("That's the same slot.");
         SafeFiles.PutBack(slot);
         var real = SafeFiles.Real(slot);
         NoLinks(real);
         KeepLeftovers(root, slot);
-        var backup = Holds(real) ? BackupNow(root, slot, "before-restore", busy, place) : null;
+        var backup = Holds(real) ? BackupBefore(root, slot, "before-restore", busy, place) : null;
         var made = real + SafeFiles.New;
         try
         {
@@ -150,9 +160,11 @@ public static class SlotFiles
         using var turn = SaveTurn.Take();
         Refuse(busy);
         var slot = Trim(slotFolder);
+        SafeFiles.Reach(slot);
+        SafeFiles.PutBack(slot);
         NoLinks(SafeFiles.Real(slot));
         KeepLeftovers(root, slot);
-        var backup = BackupNow(root, slot, "before-delete", busy, place);
+        var backup = BackupBefore(root, slot, "before-delete", busy, place);
         try { SafeFiles.TakeAway(slot, () => LastCheck(slot, backup, busy)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"The slot wasn't deleted. ({e.Message})", e); }
     }

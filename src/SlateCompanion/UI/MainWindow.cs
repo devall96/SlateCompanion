@@ -302,11 +302,28 @@ public sealed class MainWindow : Window
         await Reopen();
         Report("back on the list", Shows("Play starts this one"));
         if (Look.Game == "totk") await TotkRestoreCheck(Report, Shot);
+        if (Look.Game == "botw") await BotwSavedCheck(Report, Shot);
 
         hooks.SetCs(beforeCs, beforePreset);
         Console.WriteLine($"play-check: {(fails == 0 ? "all passed" : fails + " failed")}");
             if (fails > 0) Program.CheckFailed = true;
         Close();
+    }
+
+    /// <summary>Breath of the Wild's Save files: a save made by the game while the screen is open shows its new date.</summary>
+    async Task BotwSavedCheck(Action<string, bool> report, Action<string> shot)
+    {
+        Go("saves");
+        await Task.Delay(1000);
+        var file = App.Progress.Settings.GameProgram is { } g ? SlateCompanion.Launcher.FindInstalls(App.Progress.Settings).Where(i => i.Exe == g).SelectMany(SaveManager.Targets).SelectMany(SaveManager.Slots).Select(s => Path.Combine(s.Dir, "game_data.sav")).FirstOrDefault() : null;
+        if (file == null) { report("saves: a slot is there", false); return; }
+        bool Dated(DateTime t) => this.GetVisualDescendants().OfType<TextBlock>().Any(x => x.IsEffectivelyVisible && x.Text?.StartsWith($"Saved {t:g}", StringComparison.Ordinal) == true);
+        var when = new DateTime(2020, 2, 3, 4, 5, 0);
+        bool before = Dated(when);
+        File.SetLastWriteTime(file, when);
+        for (int i = 0; i < 40 && !Dated(when); i++) await Task.Delay(200);
+        report("saves: a save made while the screen is open shows its date", !before && Dated(when));
+        shot("saves");
     }
 
     /// <summary>TOTK's Save files: Restore asks first, naming both profiles, and Cancel changes nothing.</summary>
@@ -329,6 +346,29 @@ public sealed class MainWindow : Window
         asks?.Close();
         await Task.Delay(400);
         report("Cancel: nothing changed", asks != null && UI.TotkViews.TotkGame.Backups().Count == before && SafeFiles.Difference(slot.Folder, backup) == null);
+
+        // a change that can't be made: the reason stays in a window until it's closed
+        var left = slot.Folder + SafeFiles.Old;
+        Directory.CreateDirectory(left);
+        File.WriteAllText(Path.Combine(left, "progress.sav"), "older");
+        SafeFiles.Stuck = (from, _) => from.EndsWith(SafeFiles.Old, StringComparison.Ordinal);
+        Find(this, "Restore")?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(600);
+        asks = OwnedWindows.FirstOrDefault(w => Find(w, "Back up and restore") != null);
+        if (asks != null) Find(asks, "Back up and restore")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(1500);
+        var error = OwnedWindows.OfType<ErrorWindow>().FirstOrDefault();
+        words = error == null ? "" : string.Join(" ", error.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        report("a change that can't be made: the reason in a window, nothing changed", words.Contains("It is backed up, but it can't be moved or deleted") && words.Contains(Log.Shown(left)) && SafeFiles.Difference(slot.Folder, backup) == null);
+        var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (left.StartsWith(user + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) report("its path without the user folder", error != null && !words.Contains(user, StringComparison.OrdinalIgnoreCase));
+        if (error != null && Program.Args.Contains("--hold")) await Task.Delay(8000);
+        error?.Close();
+        SafeFiles.Stuck = null;
+        SafeFiles.TryRemove(left);
+        await Task.Delay(400);
+        report("the leftover's backup is listed as what it is", this.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Left from an earlier change"));
+        shot("leftover-listed");
     }
 
     /// <summary>

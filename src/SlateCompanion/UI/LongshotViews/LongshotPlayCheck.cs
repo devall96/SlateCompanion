@@ -126,6 +126,38 @@ public static class LongshotPlayCheck
             if (ours) p.PickProfile(null);
             Choose(a);
             await Saves();
+            // Longshot starts and closes while the screen stays open, also with a question on it
+            async Task<bool> Until(bool on) { for (int i = 0; i < 30; i++) { if (Btn(App.Main, "Back up")?.IsEnabled == on && Btn(App.Main, "Copy")?.IsEnabled == on && Btn(App.Main, "Restore")?.IsEnabled == on) return true; await Task.Delay(200); } return false; }
+            Window? Open() => App.Main.OwnedWindows.FirstOrDefault(w => Btn(w, "Back up and restore") != null);
+            k.Report("saves: Back up, Copy and Restore can be pressed", await Until(true));
+            var drawn = Btn(App.Main, "Back up");
+            await Task.Delay(5000);
+            k.Report("saves: not drawn again while nothing changes", drawn != null && ReferenceEquals(drawn, Btn(App.Main, "Back up")));
+            Click(App.Main, "Restore");
+            await Task.Delay(500);
+            var question = Open();
+            var asked = question == null ? "" : Words(question);
+            using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                k.Report("saves: locked within seconds when Longshot starts, on the open screen", await Until(false));
+                k.Report("saves: an open question stays as it was", question != null && ReferenceEquals(Open(), question) && Words(question) == asked);
+                k.Shot("saves-running");
+                if (question != null) Click(question, "Back up and restore");
+                await Task.Delay(700);
+                k.Report("saves: and is refused when it's answered while Longshot runs", Text(a) == "first" && Text(b) == "second");
+                CloseAll();
+            }
+            k.Report("saves: free again within seconds when it closes, on the open screen", await Until(true));
+            // a slot that leads to an unplugged disk (Windows makes such links only with special rights: junctions are in the save self-test)
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.CreateSymbolicLink(Slot(a, "slot_01"), Path.Combine(top, "unplugged"));
+                await Saves();
+                k.Report("saves: a slot that leads nowhere isn't called empty", In<TextBlock>(App.Main).Any(t => t.Text == "Leads to a folder that isn't there"));
+                k.Shot("saves-dead-slot");
+                File.Delete(Slot(a, "slot_01"));
+                await Saves();
+            }
             Choose(b);
             Click(App.Main, "Restore");
             await Task.Delay(500);

@@ -39,6 +39,8 @@ jobs:
         shell: pwsh
         run: |
           $env:SLATECOMPANION_DATA = "$PWD\selftest-saves"
+          # (a folder for temporary files inside the user folder, by its long name, as players have it)
+          $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:USERPROFILE\slate test").FullName
           $p = Start-Process publish\SlateCompanion.exe -ArgumentList '--saves-selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput saves-selftest.txt
           Get-Content saves-selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }
@@ -47,6 +49,8 @@ jobs:
         shell: pwsh
         run: |
           $env:SLATECOMPANION_DATA = "$PWD\selftest-longshot"; $env:SLATECOMPANION_FAKE_GAMES = '1'
+          # (a folder for temporary files inside the user folder, by its long name, as players have it)
+          $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:USERPROFILE\slate test").FullName
           $p = Start-Process publish\SlateCompanion.exe -ArgumentList '--longshot-selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput longshot-selftest.txt
           Get-Content longshot-selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }

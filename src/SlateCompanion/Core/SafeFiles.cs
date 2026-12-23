@@ -10,8 +10,8 @@ namespace SlateCompanion;
 public static class SafeFiles
 {
     /// <summary>Beside a folder that is being changed: the new one, the old one, and one that was deleted.</summary>
-    public const string New = ".slate-new", Old = ".slate-old", Gone = ".slate-deleted", Kept = ".slate-done";
-    static bool Ours(string name) => name.EndsWith(New, StringComparison.Ordinal) || name.EndsWith(Old, StringComparison.Ordinal) || name.EndsWith(Gone, StringComparison.Ordinal) || name.EndsWith(Kept, StringComparison.Ordinal);
+    public const string New = ".slate-new", Old = ".slate-old", Gone = ".slate-deleted", Done = ".slate-done";
+    static bool Ours(string name) => name.EndsWith(New, StringComparison.Ordinal) || name.EndsWith(Old, StringComparison.Ordinal) || name.EndsWith(Gone, StringComparison.Ordinal) || name.EndsWith(Done, StringComparison.Ordinal);
 
     // ---------------------------------------------------------------- links
 
@@ -57,7 +57,36 @@ public static class SafeFiles
     public static bool IsLink(string path) => new DirectoryInfo(path).LinkTarget != null;
 
     /// <summary>Removes a link to a folder, not the folder (on Linux and macOS as a file, so also one that leads nowhere).</summary>
-    public static void RemoveLink(string link) { if (OperatingSystem.IsWindows()) Directory.Delete(link); else File.Delete(link); }
+    public static void RemoveLink(string link) { if (OperatingSystem.IsWindows() && File.GetAttributes(link).HasFlag(FileAttributes.Directory)) Directory.Delete(link); else File.Delete(link); }
+
+    /// <summary>
+    /// The link on the way to a path (or the path itself) that leads to a place that isn't there, like an unplugged disk; or null.
+    /// Not one whose place a cut-off change left under its other name: that comes back. (Directory.Exists says yes for a dead
+    /// junction on Windows and no for a dead link elsewhere, so it's never asked about the link itself.)
+    /// </summary>
+    public static string? DeadLink(string path)
+    {
+        try
+        {
+            for (var p = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); p != null; p = Path.GetDirectoryName(p))
+                if (IsLink(p) && Real(p) is var to && !There(to) && Aside(to) == null) return p;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    /// <summary>Refused when a path leads to a place that isn't there: writing would make that place anew, as if it had been empty.</summary>
+    public static void Reach(string path)
+    {
+        if (DeadLink(path) is { } link) throw new IOException($"{Path.GetFileName(link)} is a link to {Real(link)}, which isn't there. Bring that back or remove the link, then try again. Nothing was changed.");
+    }
+
+    /// <summary>The names in a folder that are links to a place that isn't there.</summary>
+    public static List<string> DeadLinks(string folder)
+    {
+        try { return DeadLink(folder) != null || !Directory.Exists(folder) ? [] : [.. Directory.GetFileSystemEntries(folder).Where(e => IsLink(e) && DeadLink(e) != null).Select(e => Path.GetFileName(e)).Order(StringComparer.Ordinal)]; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
 
     /// <summary>The first link somewhere inside a folder (its path from there), or null. Folders of a cloud drive aren't links.</summary>
     public static string? LinkInside(string folder)
@@ -206,6 +235,13 @@ public static class SafeFiles
     static bool There(string path) => Directory.Exists(path) || File.Exists(path);
     static void Move(string from, string to) { if (Stuck?.Invoke(from, to) == true) throw new IOException("(self-test) it can't be moved"); if (File.Exists(from)) File.Move(from, to); else Directory.Move(from, to); }
 
+    /// <summary>A save moved to its other name; what a program holds open can't be (on Windows): said so.</summary>
+    static void MoveAside(string from, string to)
+    {
+        try { Move(from, to); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException($"{Path.GetFileName(from)} can't be moved. Close the program that uses it, then try again. ({e.Message})", e); }
+    }
+
     /// <summary>
     /// Finished new folders (or files) put in place of others. <paramref name="lastCheck"/> runs directly before the first
     /// is moved and stops it all by throwing. The old ones are moved aside and go only when every new one is in place; if
@@ -221,7 +257,7 @@ public static class SafeFiles
             foreach (var (made, place) in pairs)
             {
                 bool had = There(place);
-                if (had) Move(place, place + Old);
+                if (had) MoveAside(place, place + Old);
                 aside.Add((made, place, had));
                 Move(made, place);
                 SyncFolder(Path.GetDirectoryName(place)!);
@@ -280,6 +316,23 @@ public static class SafeFiles
         TryRemove(done);
     }
 
+    /// <summary>
+    /// A finished backup holds exactly what this folder does, in files of its own, and is on the disk: another one isn't
+    /// needed (a change that is refused and tried again would make one each time).
+    /// </summary>
+    public static bool Kept(string backup, string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(backup) || LinkInside(backup) != null || Within(backup, folder) || Within(folder, backup) || Difference(folder, backup) != null) return false;
+            var (files, dirs) = Walk(backup);
+            foreach (var f in files) using (var s = new FileStream(Path.Combine(backup, f), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete)) s.Flush(true);
+            foreach (var d in dirs.Append("")) SyncFolder(Path.Combine(backup, d));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     static bool SameAs(string a, string b)
     {
         try { return Directory.Exists(a) ? Directory.Exists(b) && Difference(a, b) == null : File.Exists(b) && SameFile(a, b); }
@@ -302,11 +355,14 @@ public static class SafeFiles
         Free(real + Old);  // (PutBack would take it for this slot)
         if (Directory.Exists(real + ".old") && Directory.Exists(real + ".restoring")) Remove(real + ".restoring");
         lastCheck();
-        Directory.Move(real, real + Gone);
+        MoveAside(real, real + Gone);
         try { SyncFolder(Path.GetDirectoryName(real)!); }
         catch (Exception) { Directory.Move(real + Gone, real); throw; }
         Discard(real + Gone);
     }
+
+    /// <summary>What a cut-off change left of a folder under its other name, or null.</summary>
+    static string? Aside(string real) => Holds(real + Old) ? real + Old : Holds(real + ".old") && Directory.Exists(real + ".restoring") ? real + ".old" : null;
 
     static bool Holds(string dir) => Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
 
@@ -318,8 +374,7 @@ public static class SafeFiles
     {
         var real = Real(folder);
         if (There(real)) return false;
-        var aside = Holds(real + Old) ? real + Old : Holds(real + ".old") && Directory.Exists(real + ".restoring") ? real + ".old" : null;
-        if (aside == null) return false;
+        if (Aside(real) is not { } aside) return false;
         Directory.Move(aside, real);
         SyncFolder(Path.GetDirectoryName(real)!);
         Log.Info($"Saves: {Path.GetFileName(real)} put back after a change that was cut off");
@@ -368,20 +423,23 @@ public static class SafeFiles
     static string SetDone(string path)
     {
         var bas = path[..^(path.EndsWith(Old, StringComparison.Ordinal) ? Old : Gone).Length];
-        var done = bas + Kept;
-        for (int n = 2; There(done); n++) done = $"{bas}-{n}{Kept}";
+        var done = bas + Done;
+        for (int n = 2; There(done); n++) done = $"{bas}-{n}{Done}";
         Move(path, done);
         return done;
     }
 
-    /// <summary>Takes off what keeps the folder's contents from being deleted (Windows: a file's read-only mark; else: a folder's).</summary>
+    /// <summary>
+    /// Takes off what keeps the folder's contents from being deleted (Windows: a file's read-only mark; else: a folder's), and
+    /// the links in it, one by one: only the link goes (.NET reports an error for a junction in a folder it deletes whole).
+    /// </summary>
     static void Unlock(string path)
     {
         if (IsLink(path)) return;
         if (Directory.Exists(path))
         {
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            foreach (var p in Directory.GetFileSystemEntries(path)) Unlock(p);
+            foreach (var p in Directory.GetFileSystemEntries(path)) if (IsLink(p)) RemoveLink(p); else Unlock(p);
         }
         if (OperatingSystem.IsWindows() && File.GetAttributes(path) is var a && (a & FileAttributes.ReadOnly) != 0) File.SetAttributes(path, a & ~FileAttributes.ReadOnly);
     }

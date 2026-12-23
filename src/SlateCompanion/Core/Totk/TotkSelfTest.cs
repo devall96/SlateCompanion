@@ -44,10 +44,7 @@ public static class TotkSelfTest
         }
         var slot = Path.Combine(install, "profile", "save", "0000000000000001", "slot_00");
         Directory.CreateDirectory(slot);
-        var rng = new Random(11);
-        var save = new byte[4096];
-        rng.NextBytes(save);
-        File.WriteAllBytes(Path.Combine(slot, "progress.sav"), save);
+        File.WriteAllBytes(Path.Combine(slot, "progress.sav"), MakeSave([(TotkSave.T.Int, "PlayerStatus.MaxLife", 12)]));
         var cs = Path.Combine(root, "ClearSkies", OperatingSystem.IsWindows() ? "ClearSkies.exe" : "ClearSkies-0.3.0-x86_64.AppImage");
         Directory.CreateDirectory(Path.GetDirectoryName(cs)!);
         File.WriteAllText(cs, "");

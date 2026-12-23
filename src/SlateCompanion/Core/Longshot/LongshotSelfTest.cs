@@ -539,9 +539,9 @@ public static class LongshotSelfTest
                 var made = LongshotSaves.Backups(p.BackupRoot);
                 Check("backups: each names the profile it came from", made.Count == 2 && made.Single(x => x.From == own).Time == day.AddDays(1).ToLocalTime() && made.Single(x => x.From == older).Time == day.ToLocalTime());
                 var question = UI.LongshotViews.Ls.RestoreQuestion(made.Single(x => x.From == older), own, new LongshotSlot("slot_03", "", day.AddDays(1), 1), "slot_03");
-                Check("restore question: from which place, slot and date, over which, backed up first", question.Contains($"Slot 1, saved {day.ToLocalTime():g}, from {older}")
-                    && question.Contains($"Slot 4 of {own}, which has a save from {day.AddDays(1).ToLocalTime():g}") && question.Contains("backed up first"));
-                Check("restore question: into an empty slot", UI.LongshotViews.Ls.RestoreQuestion(made[0], own, null, "slot_05") is var empty && empty.Contains($"Slot 6 of {own}, which is empty") && !empty.Contains("backed up first"));
+                Check("restore question: from which place, slot and date, over which, backed up first", question.Contains($"Slot 1, saved {day.ToLocalTime():g}, from {UI.Ui.ShortPath(older)}")
+                    && question.Contains($"Slot 4 of {UI.Ui.ShortPath(own)}, which has a save from {day.AddDays(1).ToLocalTime():g}") && question.Contains("backed up first"));
+                Check("restore question: into an empty slot", UI.LongshotViews.Ls.RestoreQuestion(made[0], own, null, "slot_05") is var empty && empty.Contains($"Slot 6 of {UI.Ui.ShortPath(own)}, which is empty") && !empty.Contains("backed up first"));
                 // (1.2.1's backups have no note; one that can't be read is the same)
                 foreach (var (what, note) in new[] { ("1.2.1's", null), ("an unreadable note's", "{") })
                 {

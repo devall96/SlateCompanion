@@ -28,7 +28,9 @@ public sealed class SavesView : ViewBase
         return new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = page } };
     }
 
-    protected override void OnShown(object? arg) => Refresh();
+    protected override void OnShown(object? arg) { App.Progress.Changed += Saved; Refresh(); }
+    public override void OnHidden() => App.Progress.Changed -= Saved;
+    void Saved() { if (!busy) DrawSlots(); }  // (the game saved: the new dates)
 
     string NameOf(SwInstall i) => App.Progress.Settings.InstallNames.GetValueOrDefault(i.Exe) ?? i.Label;
 
@@ -145,6 +147,8 @@ public sealed class SavesView : ViewBase
         var shown = target;
         var list = SaveManager.Slots(target);
         var s = Ui.Stack(10, Ui.Text($"SLOTS · {target.Label.ToUpperInvariant()}", "h2"));
+        if (Ui.Missing(target.Save0) is { } gone) { s.Children.Add(Ui.Text(gone, "muted small")); slots.Content = Ui.Panel(s); return; }
+        foreach (var name in SafeFiles.DeadLinks(target.Save0).Where(n => n.All(char.IsAsciiDigit))) s.Children.Add(Ui.Text($"Slot {name} leads to a folder that isn't there.", "muted small"));
         if (list.Count == 0) { s.Children.Add(Ui.Text("No saves in this profile yet.", "muted small")); slots.Content = Ui.Panel(s); return; }
         var wrap = new WrapPanel();
         foreach (var sl in list)

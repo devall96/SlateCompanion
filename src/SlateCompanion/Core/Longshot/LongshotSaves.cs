@@ -53,7 +53,7 @@ public static class LongshotSaves
         {
             if (!Directory.Exists(saveRoot)) return [];
             return Directory.EnumerateDirectories(saveRoot)
-                .Where(d => File.Exists(Path.Combine(d, "account.sav")) || Directory.EnumerateDirectories(d, "slot_*").Any(s => SlotFiles.IsSlotName(Path.GetFileName(s))))
+                .Where(d => SafeFiles.DeadLink(d) == null).Where(d => File.Exists(Path.Combine(d, "account.sav")) || Directory.EnumerateDirectories(d, "slot_*").Any(s => SlotFiles.IsSlotName(Path.GetFileName(s))))
                 .Order(StringComparer.Ordinal).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
@@ -127,7 +127,7 @@ public static class LongshotSaves
                     foreach (var slot in Directory.EnumerateDirectories(account).Where(IsSlot))
                     {
                         var why = SlotFiles.Why(Path.GetFileName(stamp));
-                        r.Add(new BackupSlot(slot, why == "leftover" ? "Left from an earlier change" : why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
+                        r.Add(new BackupSlot(slot, why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : "Backup",
                             Directory.GetFiles(slot).Max(File.GetLastWriteTime), Path.GetFileName(account), Path.GetFileName(slot), SlotFiles.Place(stamp)));
                     }
         }

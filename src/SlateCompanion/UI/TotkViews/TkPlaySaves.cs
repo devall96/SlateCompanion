@@ -520,13 +520,14 @@ public sealed class TkSaves : ViewBase
         var profiles = p.Profiles();
         if (profiles.Count == 0)
         {
-            page.Children.Add(Ui.Empty("No Tears of the Kingdom saves found yet. They're in the game folder's profile/save once you've played; you can also add another save folder."));
+            page.Children.Add(Ui.Empty(p.Settings.InstallFolder is { } inst && Ui.Missing(Path.Combine(TotkProgress.ProfileFolder(inst), "save")) is { } gone ? gone : "No Tears of the Kingdom saves found yet. They're in the game folder's profile/save once you've played; you can also add another save folder."));
             body.Content = page;
             return;
         }
         foreach (var prof in profiles)
         {
             page.Children.Add(Ui.Text(profiles.Count > 1 ? "PROFILE " + Path.GetFileName(prof)[..Math.Min(8, Path.GetFileName(prof).Length)] : "YOUR SAVES", "h2"));
+            foreach (var dead in SafeFiles.DeadLinks(prof).Where(SlotFiles.IsSlotName)) page.Children.Add(Ui.Text($"{dead.Replace("slot_", "Slot ")} leads to a folder that isn't there.", "muted small"));
             var grid = new WrapPanel();
             foreach (var slot in TotkProgress.SlotsOf(prof))
             {
@@ -568,6 +569,7 @@ public sealed class TkSaves : ViewBase
             var target = slots.FirstOrDefault(s => s.Name == b.Slot)?.Folder ?? (p.Slot != null ? Path.Combine(Path.GetDirectoryName(p.Slot.Folder)!, b.Slot) : null);
             var restore = Ui.Button("Restore", async () =>
             {
+                if (target != null && SafeFiles.DeadLink(target) != null) { Try(() => SafeFiles.Reach(target)); return; }
                 if (target == null || !await Confirm("Restore this backup?", TotkGame.RestoreQuestion(b, target), File.Exists(Path.Combine(target, "progress.sav")) ? "Back up and restore" : "Restore")) return;
                 Try(() => { TotkGame.Restore(b.Folder, target); App.Main.Toast("Restored — your previous save was backed up first"); _ = p.RefreshAsync(); });
             }, "small");
@@ -675,7 +677,12 @@ public sealed class TkSaves : ViewBase
     void Try(Action a)
     {
         try { a(); }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { App.Main.Toast(e.Message); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            ErrorWindow.Show("Not done", e.Message);
+            _ = Tk.P.RefreshAsync();
+            Draw();
+        }
     }
 
     async void AddFolder()

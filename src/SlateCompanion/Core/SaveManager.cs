@@ -68,7 +68,7 @@ public static class SaveManager
         SafeFiles.PutBackAll(Path.GetDirectoryName(t.SaveDir), () => Busy(t.SaveDir));
         SafeFiles.PutBackAll(t.SaveDir, () => Busy(t.SaveDir));
         SafeFiles.PutBackAll(t.Save0, () => Busy(t.SaveDir));
-        if (!Directory.Exists(t.Save0)) return list;
+        if (SafeFiles.DeadLink(t.Save0) != null || !Directory.Exists(t.Save0)) return list;
         foreach (var dir in Directory.GetDirectories(t.Save0).Where(d => Path.GetFileName(d).All(char.IsAsciiDigit)).OrderBy(d => int.Parse(Path.GetFileName(d))))
         {
             var gd = Path.Combine(dir, "game_data.sav");
@@ -115,6 +115,8 @@ public static class SaveManager
         public SaveLock(string saveDir, bool turn = true)
         {
             if (Launcher.GameRunning()) throw new SaveException(RunningTitle, RunningText);
+            try { SafeFiles.Reach(Path.Combine(saveDir, "save_0")); }
+            catch (IOException e) { throw new SaveException("The saves weren't changed", e.Message); }
             try
             {
                 if (turn) this.turn = SaveTurn.Take();
@@ -164,10 +166,12 @@ public static class SaveManager
     /// <summary>
     /// A whole copy of the save folder, links followed, compared with it and written to the disk; returns where it went
     /// (null: there was nothing to back up). It gets its name, and so a place in the lists, only once it is complete.
+    /// Before a change (not <paramref name="asked"/> for) the newest one does when it holds exactly the same.
     /// </summary>
-    static string? BackupNoLock(string saveDir)
+    static string? BackupNoLock(string saveDir, bool asked = false)
     {
         if (!Directory.Exists(saveDir) || !Directory.EnumerateFileSystemEntries(saveDir).Any()) return null;
+        if (!asked && Directory.Exists(saveDir + "-backups") && Directory.GetDirectories(saveDir + "-backups", "save-*").OrderByDescending(SlotFiles.Made).FirstOrDefault() is { } last && SafeFiles.Kept(last, saveDir)) return last;
         var dest = NewBackupPath(saveDir);
         var making = Making(dest);
         try
@@ -195,7 +199,7 @@ public static class SaveManager
     public static string? Backup(SaveTarget t)
     {
         using var lk = new SaveLock(t.SaveDir);
-        return BackupNoLock(t.SaveDir);
+        return BackupNoLock(t.SaveDir, true);
     }
 
     /// <summary>Puts a backup back: the saves now are backed up first, then replaced by a copy of it (it stays).</summary>

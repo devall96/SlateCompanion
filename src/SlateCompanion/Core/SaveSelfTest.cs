@@ -58,11 +58,13 @@ public static class SaveSelfTest
                 // (the Windows program under Wine or Proton keeps its name)
                 if (OperatingSystem.IsLinux() && process != "longshot") Running(game, process + ".exe", One(work), work);
                 foreach (var part in game switch { "BotW" => new[] { "save_0", ".", ".." }, "TOTK" or _ => [".", ".."] }) Linked(game, make, n, work, part);
+                foreach (var part in game == "BotW" ? new[] { "save_0", ".", "save_0/1", "save_0/2" } : [".", ".."]) Unplugged(game, One(work), work, part);
                 CannotWrite(game, One(work));
                 if (disk != null) DiskFull(game, () => One(disk), disk);
                 if (names[n] == "edit a slot") continue;  // (one file replaced in one step: nothing is set aside)
                 ReadOnly(game, One(work));
                 InTheWay(game, One(work));
+                InUse(game, One(work));
             }
         }
         Folders(Fresh(work));
@@ -114,6 +116,35 @@ public static class SaveSelfTest
         Check(Same(before, Tree(c.Watched)), $"{what}: the backup restores it exactly");
     }
 
+    /// <summary>The folder it's made in (or one above) is a link to a disk that isn't plugged in: refused, and that place isn't made anew.</summary>
+    static void Unplugged(string game, Change c, string work, string part)
+    {
+        var link = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(c.Watched, part)));
+        var disk = Path.Combine(work, "unplugged disk");
+        Remove(link);
+        Link(link, Path.Combine(disk, "saves"));
+        string why = "";
+        try { c.Do(); } catch (Exception e) when (e is IOException or InvalidDataException or SaveManager.SaveException) { why = e.Message; }
+        // (TOTK's Delete and a copy from the same place find no save there before anything else)
+        Check(why.Length > 0 && (why.Contains("isn't there") || c.Name == "delete a slot" || part == "..") && !Directory.Exists(disk) && SafeFiles.IsLink(link) && Count(c.Backups) == 0, $"{game} {c.Name}, {part} a link to a disk that isn't there: refused, nothing made ({why})");
+        SafeFiles.RemoveLink(link);
+    }
+
+    /// <summary>A program has the save open, so it can't be moved (Windows): refused with what to do, and trying again makes no second backup.</summary>
+    static void InUse(string game, Change c)
+    {
+        var before = Tree(c.Watched);
+        string Try() { try { c.Do(); return ""; } catch (Exception e) when (e is IOException or SaveManager.SaveException) { return e.Message; } }
+        SafeFiles.Stuck = (from, to) => to != null && (to.EndsWith(SafeFiles.Old, StringComparison.Ordinal) || to.EndsWith(SafeFiles.Gone, StringComparison.Ordinal));
+        string first = Try();
+        int made = Count(c.Backups);
+        string second = Try();
+        Check(first.Contains("can't be moved. Close the program that uses it, then try again") && second == first && Same(before, Tree(c.Watched)) && made == 1 && Count(c.Backups) == 1, $"{game} {c.Name}: a save another program has open: refused with what to do, one backup");
+        SafeFiles.Stuck = null;
+        c.Do();
+        Check(!Same(before, Tree(c.Watched)) && Count(c.Backups) == 1 && Same(before, Tree(c.BackedUp(Newest(c.Backups)!))), $"{game} {c.Name}: and done once it's closed, with that backup");
+    }
+
     /// <summary>A link to a folder; on Windows a junction, which needs no special rights.</summary>
     static void Link(string at, string to)
     {
@@ -147,7 +178,7 @@ public static class SaveSelfTest
             clean &= Beside(c).Count == 0;
         }
         Check(whole && Same(before, Tree(c.Watched)), $"{game} {c.Name}: twice with read-only files, restored after each");
-        Check(clean && Count(c.Backups) == (game != "BotW" && c.Name == "delete a slot" ? 2 : 4), $"{game} {c.Name}: nothing left beside the save, and one backup for each change of a save");
+        Check(clean && Count(c.Backups) == (game != "BotW" && c.Name == "delete a slot" ? 1 : 4), $"{game} {c.Name}: nothing left beside the save, and one backup for each state of it that was changed");  // (deleted, restored and deleted again: the first backup holds it)
     }
 
     /// <summary>(A slot's folder that can't be written stands for Windows' read-only files, which can't be deleted there.)</summary>
@@ -351,11 +382,14 @@ public static class SaveSelfTest
         // the game started, or the slot written to, between the backup and the change
         int asked = 0;
         Check(Fails(() => SlotFiles.Replace(root, one, two, () => ++asked > 2 ? "it runs" : null)) && Text(two) == "two" && asked == 3, "a game started while the backup was made: noticed before the slot is touched");
-        asked = 0;
+        asked = 0; Remove(root);
         Check(Fails(() => SlotFiles.Replace(root, one, two, () => { if (++asked == 3) File.WriteAllText(Path.Combine(two, "progress.sav"), "newer"); return null; })) && Text(two) == "newer", "a slot written to after its backup: left as it is");
         Check(Fails(() => SlotFiles.Delete(root, two, () => { File.AppendAllText(Path.Combine(two, "progress.sav"), "!"); return null; })) && Text(two).StartsWith("newer!"), "the same for Delete");
+        // (also when the backup was there already)
+        two = Slot("slot_01", "two"); asked = 0; Remove(root); SlotFiles.Backup(root, two, "manual");
+        Check(Fails(() => SlotFiles.Replace(root, one, two, () => { if (++asked == 2) File.WriteAllText(Path.Combine(two, "progress.sav"), "newer"); return null; })) && Text(two) == "newer" && Count(root) == 1, "and when the newest backup already held it");
         // the new slot can't be moved into place: the old one comes back
-        two = Slot("slot_01", "two"); asked = 0;
+        two = Slot("slot_01", "two"); asked = 0; Remove(root);
         Check(Fails(() => SlotFiles.Replace(root, one, two, () => { if (++asked == 3) Directory.Delete(two + SafeFiles.New, true); return null; })) && Text(two) == "two" && Directory.GetDirectories(account).Length == 2, "a new slot that can't be put in place: the old one is back, and nothing is left beside it");
         string placeA = Path.Combine(at, "swap a"), placeB = Path.Combine(at, "swap b");
         foreach (var d in new[] { placeA, placeB, placeA + SafeFiles.New }) { Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "f"), d); }
@@ -391,12 +425,42 @@ public static class SaveSelfTest
         foreach (var left in Directory.GetDirectories(account).Where(d => Path.GetFileName(d).Contains('.'))) Remove(left);
         two = Slot("slot_01", "two");
 
+        // a slot that a cut-off change left aside, deleted from a list drawn before: put back first, so the backup has it
+        Remove(root); two = Slot("slot_01", "only"); Directory.Move(two, two + SafeFiles.Old);
+        SlotFiles.Delete(root, two);
+        Check(!Directory.Exists(two) && !Directory.Exists(two + SafeFiles.Old) && LongshotSaves.Backups(root) is [{ Label: "Before delete" } b1] && Text(b1.Folder) == "only", "a slot left aside by a cut-off change can be deleted, with its backup");
+        two = Slot("slot_01", "two");
+
+        // the newest backup does only when it holds the same, is of the same profile, and isn't the save itself
+        Remove(root);
+        SlotFiles.Backup(root, two, "manual", null, "here"); SlotFiles.Backup(root, two, "manual", null, "here");
+        Check(Count(root) == 2, "a backup that is asked for is always made");
+        SlotFiles.Replace(root, one, two, null, "elsewhere"); two = Slot("slot_01", "two");
+        Check(Count(root) == 3, "one of another profile doesn't count for a change");
+        Remove(root); Directory.CreateDirectory(Path.Combine(root, "20260101-000000-manual", "0123")); Link(Path.Combine(root, "20260101-000000-manual", "0123", "slot_01"), two);
+        SlotFiles.Replace(root, one, two);
+        Check(Count(root) == 2 && LongshotSaves.Backups(root).Any(b => Text(b.Folder) == "two"), "nor one that is a link to the save");
+        SafeFiles.RemoveLink(Path.Combine(root, "20260101-000000-manual", "0123", "slot_01"));
+
+        // a link in what Slate Companion set aside: only the link goes, and nothing stays
+        two = Slot("slot_01", "two"); Remove(root); var mine = Path.Combine(at, "mine"); Directory.CreateDirectory(mine); File.WriteAllText(Path.Combine(mine, "f"), "the player's");
+        Slot("slot_01" + SafeFiles.Old, "older"); Link(Path.Combine(two + SafeFiles.Old, "j"), mine);
+        SlotFiles.Replace(root, one, two);
+        Check(Text(two) == "one" && File.ReadAllText(Path.Combine(mine, "f")) == "the player's" && !Directory.GetFileSystemEntries(account).Any(d => Path.GetFileName(d).Contains(".slate-")), "a link in a leftover: only the link goes, the leftover is gone whole");
+        two = Slot("slot_01", "two"); Remove(root);
+        Link(Path.Combine(account, "slot_02"), Path.Combine(at, "nowhere"));
+        Check(Fails(() => SlotFiles.Backup(root, Path.Combine(account, "slot_02"), "manual")) && Count(root) == 0 && SafeFiles.DeadLinks(account) is ["slot_02"], "a slot that leads nowhere: no backup of it, and it's seen");
+        SafeFiles.RemoveLink(Path.Combine(account, "slot_02"));
+
         // unfinished backups stay where they are, and aren't listed; so does everything else in that folder
         Remove(root);
         foreach (var d in new[] { "20260101-000000-manual.partial", "my own.partial" }) { Directory.CreateDirectory(Path.Combine(root, d, "0123", "slot_01")); File.WriteAllText(Path.Combine(root, d, "0123", "slot_01", "progress.sav"), "half"); }
         SlotFiles.Backup(root, two, "manual");
         Check(Directory.GetDirectories(root, "*.partial").Length == 2 && LongshotSaves.Backups(root).Count == 1, "unfinished backups are left alone, and not listed");
         Remove(root);
+
+        // the log and "Copy details", which players paste: also without Windows' short form of the name
+        Check(Log.Scrub(@"D:\PEOPLE\LONGNA~1\AppData\Local\Temp\x, D:\People\Long Name.old, D:\People\Long Name\y", [@"D:\People\Long Name", @"D:\People\LONGNA~1"]) == @"~\AppData\Local\Temp\x, ~.old, ~\y", "the log shortens the user folder, by its short name too");
 
         // error windows: a path without the user's name, which can be pasted
         Check(Log.Shown(@"Access to 'D:\People\Some One\AppData\x' is denied, D:\People\Some One2\y, ~\z, SLOT~1\a", [@"D:\People\some one"], true) == @"Access to '%USERPROFILE%\AppData\x' is denied, D:\People\Some One2\y, %USERPROFILE%\z, SLOT~1\a"
@@ -456,7 +520,7 @@ public static class SaveSelfTest
             string says = "";
             Link(Path.Combine(save, "save_0", "7"), Path.Combine(at, "unplugged disk"));
             try { SaveManager.Backup(t); } catch (Exception e) { says = e.Message; }
-            Check(says.Contains(Path.Combine("save_0", "7") + " is a link to") && says.Contains("unplugged disk") || OperatingSystem.IsWindows(), "BotW: a link that leads nowhere is named");
+            Check(says.Contains(Path.Combine("save_0", "7") + " is a link to") && says.Contains("unplugged disk"), "BotW: a link that leads nowhere is named");
             SafeFiles.RemoveLink(Path.Combine(save, "save_0", "7"));
             // a save folder that is a link: the lock beside the folder it leads to counts too
             var there2 = Path.Combine(at, "away", "whole");
@@ -562,7 +626,7 @@ public static class SaveSelfTest
 
         // Tears of the Kingdom: the question names both profiles
         var asks = TotkGame.RestoreQuestion(new TotkGame.BackupSlot("", "", new DateTime(2026, 1, 2), "slot_00", false, Path.Combine(at, "other profile")), two);
-        Check(asks.Contains(Path.Combine(at, "other profile")) && asks.Contains(account) && asks.Contains("Slot 01") && asks.Contains("backed up first"), "TOTK restore question: from which profile, over which slot of which profile");
+        Check(asks.Contains(UI.Ui.ShortPath(Path.Combine(at, "other profile"))) && asks.Contains(UI.Ui.ShortPath(account)) && asks.Contains("Slot 01") && asks.Contains("backed up first"), "TOTK restore question: from which profile, over which slot of which profile");
     }
 
     // ---------------------------------------------------------------- made-up files
