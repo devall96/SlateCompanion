@@ -141,13 +141,14 @@ public static class LongshotPlayCheck
             await Task.Delay(500);
             k.Report("saves: Restore asks about the slot chosen", To("into")?.SelectedItem as string == "into Slot 4" && App.Main.OwnedWindows.Any(w => Words(w).Contains("Slot 4")));
             CloseAll();
-            Directory.CreateDirectory(Slot(a, "slot_08")); File.WriteAllText(Path.Combine(Slot(a, "slot_08"), "progress.sav"), "ninth");
+            Directory.CreateDirectory(Slot(a, "slot_16")); File.WriteAllText(Path.Combine(Slot(a, "slot_16"), "progress.sav"), "ninth");
             await Saves();
             Pick("to", "Slot 9");
-            Directory.Delete(Slot(a, "slot_08"), true);
+            var ninth = To("to")?.SelectedItem as string;
+            Directory.Delete(Slot(a, "slot_16"), true);
             using (new FileStream(Path.Combine(a, ".longshot.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) await Until(false);
             for (int i = 0; i < 30 && Btn(App.Main, "Back up")?.IsEnabled != true; i++) await Task.Delay(200);
-            k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEnabled == false);
+            k.Report("saves: a chosen slot that's gone leaves none chosen, and Copy waits", ninth == "to Slot 9" && To("to") is { SelectedIndex: -1 } && Btn(App.Main, "Copy")?.IsEnabled == false);
             Pick("to", "Slot 4");
             k.Report("saves: Copy is free once one is chosen", Btn(App.Main, "Copy")?.IsEnabled == true);
             Click(App.Main, "Restore");
