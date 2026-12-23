@@ -159,7 +159,12 @@ public sealed class SavesView : ViewBase
             B("Delete", async () =>
             {
                 if (!await Confirm($"Delete slot {sl.Name}?", "All saves of this profile are backed up first, then this slot is removed.", "Back up and delete")) return;
-                Do(t => { SaveManager.DeleteSlot(t, sl.Name); return $"Slot {sl.Name} deleted (it's in the backup)"; }, on: shown);
+                Do(t =>
+                {
+                    bool link = SafeFiles.IsLink(Path.Combine(t.Save0, sl.Name));
+                    SaveManager.DeleteSlot(t, sl.Name);
+                    return $"Slot {sl.Name} deleted (it's in the backup)" + (link ? ". It was a link: the folder it leads to is still there" : "");
+                }, on: shown);
             });
             info.Children.Add(actions);
             var card = Ui.Panel(Ui.StackOf(8, Ui.Picture(pic, 300), info), "panel");

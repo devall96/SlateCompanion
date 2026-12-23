@@ -436,6 +436,17 @@ public static class LongshotSelfTest
                 p.SaveSettings(x => x.InstallFolder = a);
                 Check("profile: 4.1 and older: {config}/Longshot", p.Profile == older && LongshotInstall.SamePath(p.SaveRoot, Path.Combine(older, "saves", "save")));
             }
+            // (Longshot makes an empty {config}/Longshot when it starts, whichever profile it plays)
+            using (var p = App("empty older one", b))
+            {
+                Directory.CreateDirectory(older);
+                bool bare = p.Profile == own && !p.Profiles().Contains(older) && p.ProfilesWithSaves().Count == 0;
+                Directory.CreateDirectory(Path.Combine(older, "saves", "save", "00000000000000000000000000000a01"));
+                bool noSlots = p.Profile == own && p.ProfilesWithSaves().Count == 0;
+                Save(own, "mine", day);
+                Check("profile: an empty {config}/Longshot is never chosen, and no second place with saves", bare && noSlots && p.Profile == own && p.ProfilesWithSaves() is [var only] && only.Profile == own);
+                Directory.Delete(older, true); Directory.Delete(own, true);
+            }
             Check("profile: --profile=<folder> is read too", LongshotInstall.LauncherProfile(Install("equals", true, "--profile={install}/profile")) == Path.Combine(top, "equals", "profile"));
             // a manifest that says it in a way that isn't known here: not guessed, asked
             foreach (var (what, args) in new (string, string[])[] { ("names none", ["--other"]), ("another placeholder", ["--profile", "{somewhere}/profile"]), ("another option", ["--data", "{install}/profile"]), ("~", ["--profile", "~/x"]), ("%APPDATA%", ["--profile", "%APPDATA%/x"]), ("a folder that is none", ["--profile", "/"]), ("a path that can't be", ["--profile", "/a\0b"]) })

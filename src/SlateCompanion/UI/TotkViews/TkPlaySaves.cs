@@ -546,7 +546,7 @@ public sealed class TkSaves : ViewBase
                 B("Delete", async () =>
                 {
                     if (!await Confirm($"Delete {name.Replace("slot_", "slot ")}?", $"This slot{(profiles.Count > 1 ? $" of {Ui.ShortPath(pr)}" : "")} is backed up first (Backups, below, can put it back), then removed.", "Back up and delete")) return;
-                    Try(() => { TotkGame.Delete(folder); App.Main.Toast($"{name.Replace("slot_", "Slot ")} deleted (it's in the backups)"); _ = p.RefreshAsync(); Draw(); });
+                    Try(() => { bool link = SafeFiles.IsLink(folder); TotkGame.Delete(folder); App.Main.Toast($"{name.Replace("slot_", "Slot ")} deleted (it's in the backups)" + (link ? ". It was a link: the folder it leads to is still there" : "")); _ = p.RefreshAsync(); Draw(); });
                 });
                 B("Open folder", () => ErrorWindow.OpenPath(folder));
                 card.Children.Add(buttons);

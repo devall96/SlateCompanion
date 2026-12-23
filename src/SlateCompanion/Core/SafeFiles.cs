@@ -245,7 +245,7 @@ public static class SafeFiles
 
     /// <summary>What an earlier change (also one by 1.2.1) left under another name beside these folders or in the place they lead to.</summary>
     public static List<string> Leftovers(IEnumerable<string> folders) =>
-        [.. folders.SelectMany(f => new[] { Real(f) + Old, Real(f) + Gone }).Distinct().Where(There)];
+        [.. folders.SelectMany(f => new[] { Real(f), Path.Combine(Real(Path.GetDirectoryName(f)!), Path.GetFileName(f)) }).Distinct().SelectMany(f => new[] { f + Old, f + Gone }).Distinct().Where(There)];
 
     /// <summary>
     /// A leftover makes room for a change: copied to <paramref name="inside"/> in the new folder <paramref name="top"/> like a
@@ -286,20 +286,24 @@ public static class SafeFiles
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    /// <summary>A folder taken away in one step (it is either there whole or gone), then deleted as best it can. A link to it goes too.</summary>
+    /// <summary>A folder taken away in one step (it is either there whole or gone), then deleted as best it can. Of a link only the link goes: what it leads to may be used by something else.</summary>
     public static void TakeAway(string folder, Action lastCheck)
     {
+        if (IsLink(folder))
+        {
+            Free(folder + Old);
+            lastCheck();
+            RemoveLink(folder);
+            SyncFolder(Path.GetDirectoryName(folder)!);
+            return;
+        }
         var real = Real(folder);
         Free(real + Gone);
         Free(real + Old);  // (PutBack would take it for this slot)
         if (Directory.Exists(real + ".old") && Directory.Exists(real + ".restoring")) Remove(real + ".restoring");
         lastCheck();
         Directory.Move(real, real + Gone);
-        try
-        {
-            if (IsLink(folder)) RemoveLink(folder);
-            SyncFolder(Path.GetDirectoryName(real)!);
-        }
+        try { SyncFolder(Path.GetDirectoryName(real)!); }
         catch (Exception) { Directory.Move(real + Gone, real); throw; }
         Discard(real + Gone);
     }

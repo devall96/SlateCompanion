@@ -108,7 +108,7 @@ public static class SaveSelfTest
         var made = Newest(c.Backups);
         Check(made != null && Same(before, Tree(c.BackedUp(made))), $"{what}: a complete backup");
         bool gone = c.Name == "delete a slot" && part == ".";
-        Check(gone && game != "BotW" ? !Directory.Exists(real) && !Directory.Exists(link) : SafeFiles.IsLink(link) && !Same(before, Tree(c.Watched)), $"{what}: done where the link leads{(gone && game != "BotW" ? "" : ", and the link stays")}");
+        Check(gone && game != "BotW" ? Same(before, Tree(real)) && !Directory.Exists(link) && !SafeFiles.IsLink(link) : SafeFiles.IsLink(link) && !Same(before, Tree(c.Watched)), what + (gone && game != "BotW" ? ": only the link is removed, the folder it leads to stays as it was" : ": done where the link leads, and the link stays"));
         if (made == null) return;
         c.PutBack(made);
         Check(Same(before, Tree(c.Watched)), $"{what}: the backup restores it exactly");
@@ -443,14 +443,14 @@ public static class SaveSelfTest
             SaveManager.CopySlot(t, "0", t, "1");
             Check(SafeFiles.IsLink(Path.Combine(save, "save_0", "1")) && Same(Tree(Path.Combine(save, "save_0", "0")), Tree(away)), "BotW: a copy into it is written where it leads");
             SaveManager.DeleteSlot(t, "1");
-            Check(!Directory.Exists(away) && !Directory.Exists(Path.Combine(save, "save_0", "1")) && Newest(save + "-backups") is { } b && Same(Tree(Path.Combine(b, "save_0", "1")), Tree(Path.Combine(save, "save_0", "0"))), "BotW: deleting it backs up what was there first");
+            Check(Same(Tree(away), Tree(Path.Combine(save, "save_0", "0"))) && !Directory.Exists(Path.Combine(save, "save_0", "1")) && Newest(save + "-backups") is { } b && Same(Tree(Path.Combine(b, "save_0", "1")), Tree(Path.Combine(save, "save_0", "0"))), "BotW: deleting it backs up what was there first");
             // what an earlier change (or 1.2.1, whose backups left out links) left is kept before anything is changed
             foreach (var left in new[] { save + SafeFiles.Old, Path.Combine(save, "save_0", "0" + SafeFiles.Gone), away + SafeFiles.Old }) { Directory.CreateDirectory(left); File.WriteAllText(Path.Combine(left, "f"), left); }
-            Directory.CreateDirectory(away); BotwSlot(away, 5); Link(Path.Combine(save, "save_0", "1"), away);
+            Remove(away); Directory.CreateDirectory(away); BotwSlot(away, 5); Link(Path.Combine(save, "save_0", "1"), away);
             var half = Path.Combine(save + "-backups", ".making-save-20260101-000000"); Directory.CreateDirectory(half);
             SaveManager.DeleteSlot(t, "1");
             var keptOnes = Directory.GetDirectories(save + "-backups", "leftover-*").SelectMany(d => Directory.GetFiles(d, "f", SearchOption.AllDirectories)).Select(File.ReadAllText).Order().ToList();
-            Check(keptOnes.SequenceEqual(new[] { save + SafeFiles.Old, Path.Combine(save, "save_0", "0" + SafeFiles.Gone), away + SafeFiles.Old }.Order()) && !Directory.Exists(away) && !Directory.Exists(away + SafeFiles.Old), "BotW: leftovers of an earlier change are kept before a slot is deleted");
+            Check(keptOnes.SequenceEqual(new[] { save + SafeFiles.Old, Path.Combine(save, "save_0", "0" + SafeFiles.Gone), away + SafeFiles.Old }.Order()) && Directory.Exists(away) && !Directory.Exists(away + SafeFiles.Old), "BotW: leftovers of an earlier change are kept before a slot is deleted");
             Check(Directory.Exists(half) && SaveManager.Backups(t).All(b => Path.GetFileName(b.path).StartsWith("save-", StringComparison.Ordinal)), "BotW: an unfinished backup is left alone, and neither it nor a leftover is listed");
             // a link that leads nowhere is named
             string says = "";
@@ -460,7 +460,7 @@ public static class SaveSelfTest
             SafeFiles.RemoveLink(Path.Combine(save, "save_0", "7"));
             // a save folder that is a link: the lock beside the folder it leads to counts too
             var there2 = Path.Combine(at, "away", "whole");
-            Directory.Move(save, there2); Link(save, there2);
+            Remove(there2); Directory.Move(save, there2); Link(save, there2);
             before = Tree(save);
             using (var g = new FileStream(there2 + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, OperatingSystem.IsWindows() ? FileShare.ReadWrite : FileShare.None))
             {

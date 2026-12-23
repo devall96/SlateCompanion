@@ -221,7 +221,7 @@ public static class SaveManager
                 var bas = Path.Combine(t.SaveDir + "-backups", "leftover-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
                 var to = bas;
                 for (int i = 2; Directory.Exists(to) || Directory.Exists(to + SlotFiles.Partial); i++) to = $"{bas}-{i}";
-                var rel = Path.GetRelativePath(t.SaveDir, Plain(left));
+                var rel = Path.GetRelativePath(SafeFiles.Real(t.SaveDir), Plain(left));
                 IEnumerable<string> Newest(string kind) => Directory.Exists(t.SaveDir + "-backups") ? Directory.GetDirectories(t.SaveDir + "-backups", kind + "-*").OrderByDescending(SlotFiles.Made).Take(10) : [];
                 SafeFiles.Keep(left, to, Path.GetFileName(Plain(left)), Newest("leftover").Select(b => Path.Combine(b, Path.GetFileName(Plain(left))))
                     .Concat(rel.StartsWith("..", StringComparison.Ordinal) ? [] : Newest("save").Select(b => Path.GetFullPath(Path.Combine(b, rel)))));
@@ -467,6 +467,8 @@ public static class SaveManager
     {
         using var lk = new SaveLock(saveDir);
         var file = SafeFiles.Real(Path.Combine(slotDir, "game_data.sav"));
+        if (OperatingSystem.IsWindows() && File.Exists(file) && File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
+            throw new SaveException("The save wasn't changed", $"{file} is marked read-only. Take that mark off (right-click it, Properties), then try again.");
         var save = SaveFile.Load(file);
         var before = save.ToBytes();
         var what = change(save);
