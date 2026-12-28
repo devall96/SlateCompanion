@@ -71,7 +71,12 @@ public sealed class TotkProgress : IChecks, IDisposable
         watcher.Changed += () => _ = RefreshAsync();
     }
 
-    public void ReloadData() => Data = Builder.State == "ready" ? TotkData.Load(Path.Combine(Builder.Folder, "data.json")) : null;
+    public void ReloadData()
+    {
+        var data = Builder.State == "ready" ? TotkData.Load(Path.Combine(Builder.Folder, "data.json")) : null;
+        Data = data != null && !SlateCompanion.Program.Demo && UI.L10n.Chinese
+            ? TotkBuilder.ChineseView(data, Settings.InstallFolder) : data;
+    }
     public bool Ready => Data != null;
 
     T? Read<T>(string key)

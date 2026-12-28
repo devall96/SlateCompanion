@@ -53,6 +53,7 @@ public sealed class LongshotProgress : IChecks, IDisposable
     public void PrepareGameMaps()
     {
         if (GameMaps.State == "building" || Environment.GetEnvironmentVariable("SLATE_NO_GAME_MAPS") != null) return;
+        GameMaps.RefreshNames(Install);
         if (GameMaps.Loaded != null && GameMaps.Loaded.Stamp == LongshotGameMaps.StampOf(Install)) return;
         if (!GameMaps.Load(Install) && Install != null) GameMaps.Start(Install);
     }
