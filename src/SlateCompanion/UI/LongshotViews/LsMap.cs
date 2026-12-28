@@ -85,7 +85,7 @@ public sealed class LsMap : ViewBase
 
         // where to go: every map by name
         var all = M.Sheets.OrderBy(s => s.Kind == "dungeon").ThenBy(s => s.Name).ToList();
-        go.ItemsSource = new[] { "Hyrule (overview)" }.Concat(all.Select(s => s.Kind == "dungeon" ? "Dungeon: " + s.Name : s.Name)).ToList();
+        go.ItemsSource = new[] { L10n.T("Hyrule (overview)") }.Concat(all.Select(s => L10n.T(s.Kind == "dungeon" ? "Dungeon: " + s.Name : s.Name))).ToList();
         go.SelectionChanged += (_, _) => { if (go.SelectedIndex == 0 && sheet != null) Open(null); else if (go.SelectedIndex > 0 && all[go.SelectedIndex - 1].Id != sheet) Open(all[go.SelectedIndex - 1].Id); };
 
         var list = Ui.Stack(4);
@@ -170,7 +170,7 @@ public sealed class LsMap : ViewBase
         pick = null; canvas.Selected = null;
         if (P.Settings.MapSheet != sheet) P.SaveSettings(x => x.MapSheet = sheet);
         back.IsVisible = s != null;
-        title.Text = s?.Name ?? "Hyrule";
+        title.Text = L10n.T(s?.Name ?? "Hyrule");
         floors.Children.Clear();
         if (s != null && s.Floors.Length > 1)
             foreach (var f in s.Floors)
@@ -222,11 +222,11 @@ public sealed class LsMap : ViewBase
             }
         }
         noteText.Text = artFloor != null
-            ? "The game's own map, made from your copy of Longshot." + (placed.Values.Any(v => v.rough) ? " Dashed pins are placed roughly." : "") + (s != null && s.Floors.Length > 1 ? " Change floors with the buttons above, as in the game." : "")
-            : P.GameMaps.State == "building" ? $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}"
-            : P.Install == null ? "Slate Companion's own drawing. Choose your copy of Longshot in Play to see the game's own maps."
-            : P.GameMaps.State == "error" ? "Slate Companion's own drawing (the game's maps couldn't be made: " + P.GameMaps.Message + ")."
-            : "Slate Companion's own drawing: not to scale, places are approximate.";
+            ? L10n.T("The game's own map, made from your copy of Longshot.") + (placed.Values.Any(v => v.rough) ? (L10n.Chinese ? " 虚线标记为大致位置。" : " Dashed pins are placed roughly.") : "") + (s != null && s.Floors.Length > 1 ? (L10n.Chinese ? " 可使用上方按钮切换楼层。" : " Change floors with the buttons above, as in the game.") : "")
+            : P.GameMaps.State == "building" ? (L10n.Chinese ? $"正在从你的 Longshot 副本提取游戏地图… {P.GameMaps.Progress:P0}" : $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}")
+            : P.Install == null ? L10n.T("Slate Companion's own drawing. Choose your copy of Longshot in Play to see the game's own maps.")
+            : P.GameMaps.State == "error" ? (L10n.Chinese ? $"当前为助手自带简图（无法提取游戏地图：{P.GameMaps.Message}）。" : "Slate Companion's own drawing (the game's maps couldn't be made: " + P.GameMaps.Message + ").")
+            : L10n.T("Slate Companion's own drawing: not to scale, places are approximate.");
         if (P.GameMaps.State == "building") _ = WatchBuild();
         canvas.Show(artFloor ?? fl, regions, s?.Ages == true ? P.Settings.MapAge : null);
         detail.Content = Ui.Text(s == null ? "Pick a place on Hyrule's map." : "Pick a marker.", "muted");
@@ -258,7 +258,7 @@ public sealed class LsMap : ViewBase
                 canvas.RegionCounts[r.Id] = (mine.Count(t => P.IsDone(t.l.Key(t.e))), mine.Count);
             }
             var ov = entries.Where(t => !P.Settings.MapOff.Contains(t.l.Id)).ToList();
-            counts.Text = $"{ov.Count(t => P.IsDone(t.l.Key(t.e)))} of {ov.Count} ticked across Hyrule";
+            counts.Text = L10n.Chinese ? $"海拉鲁全境已勾选 {ov.Count(t => P.IsDone(t.l.Key(t.e)))}/{ov.Count}" : $"{ov.Count(t => P.IsDone(t.l.Key(t.e)))} of {ov.Count} ticked across Hyrule";
             foreach (var r in M.Regions.OrderBy(r => r.Name))
             {
                 var (d, t) = canvas.RegionCounts[r.Id];
@@ -298,11 +298,12 @@ public sealed class LsMap : ViewBase
                 var c = byLayer.GetValueOrDefault(layer);
                 byLayer[layer] = (c.done + (done ? 1 : 0), c.total + 1);
             }
-            gameCounts.Text = string.Join(" · ", GameLayers.Where(g => byLayer.ContainsKey(g.id)).Select(g => $"{LayerTitle(g.id)} {byLayer[g.id].done}/{byLayer[g.id].total}"));
+            gameCounts.Text = string.Join(" · ", GameLayers.Where(g => byLayer.ContainsKey(g.id)).Select(g => $"{L10n.T(LayerTitle(g.id))} {byLayer[g.id].done}/{byLayer[g.id].total}"));
         }
         if (pick != null) { pick = canvas.Pins.FirstOrDefault(p => p.Key == pick.Key); canvas.Selected = pick; }
         var whole = entries.Where(t => WhereOf(t.l, t.e).map == sheet).ToList();
-        counts.Text = $"{whole.Count(t => P.IsDone(t.l.Key(t.e)))} of {whole.Count} ticked here" + (M.Get(sheet)!.Floors.Length > 1 ? $" · this floor {onSheet.Count(t => P.IsDone(t.l.Key(t.e)))}/{onSheet.Count}" : "");
+        counts.Text = (L10n.Chinese ? $"此区域已勾选 {whole.Count(t => P.IsDone(t.l.Key(t.e)))}/{whole.Count}" : $"{whole.Count(t => P.IsDone(t.l.Key(t.e)))} of {whole.Count} ticked here")
+            + (M.Get(sheet)!.Floors.Length > 1 ? (L10n.Chinese ? $" · 当前楼层 {onSheet.Count(t => P.IsDone(t.l.Key(t.e)))}/{onSheet.Count}" : $" · this floor {onSheet.Count(t => P.IsDone(t.l.Key(t.e)))}/{onSheet.Count}") : "");
         foreach (var (l, e) in shown.OrderBy(t => t.l.Title).ThenBy(t => t.e.Name))
         {
             var key = l.Key(e);
@@ -716,7 +717,7 @@ public sealed class LsMap : ViewBase
         while (P.GameMaps.State == "building")
         {
             await Task.Delay(500);
-            if (artFloor == null && noteText != null) noteText.Text = $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}";
+            if (artFloor == null && noteText != null) noteText.Text = L10n.Chinese ? $"正在从你的 Longshot 副本提取游戏地图… {P.GameMaps.Progress:P0}" : $"Making the game's maps from your copy of Longshot… {P.GameMaps.Progress:P0}";
         }
         watching = false;
     }
@@ -736,7 +737,7 @@ public sealed class LsMap : ViewBase
                 "scarecrow" => "Scarecrow spot",
                 _ => LayerTitle(layer),
             };
-            var gs = Ui.Stack(8, Ui.Row(8, Ui.Check(GameKey(gmk), Redraw), Ls.Wrap(title, "h3")), Ui.Text(LayerTitle(layer) + " · from your copy of the game", "muted small"));
+            var gs = Ui.Stack(8, Ui.Row(8, Ui.Check(GameKey(gmk), Redraw), Ls.Wrap(title, "h3")), Ui.Text(L10n.T(LayerTitle(layer)) + (L10n.Chinese ? " · 提取自你的游戏副本" : " · from your copy of the game"), "muted small"));
             var gt = Ui.Row(6);
             if (gmk.In) gt.Children.Add(Ui.Tag("inside: a grotto, house or room here"));
             if (gt.Children.Count > 0) gs.Children.Add(new WrapPanel { Children = { gt } });
@@ -757,7 +758,7 @@ public sealed class LsMap : ViewBase
         if (e.Remake == "new") tags.Children.Add(Ui.Tag("new in the Remake", "orange"));
         if (e.Verify) tags.Children.Add(Ui.Tag("to check", "orange"));
         if (tags.Children.Count > 0) s.Children.Add(new WrapPanel { Children = { tags } });
-        if (e.Where != null) s.Children.Add(Ui.Row(8, Ui.Text("Where", "faint small"), Ui.Text(e.Where + (e.Floor != null && M.Get(e.Map)?.Floors.Length > 1 ? " · " + e.Floor : ""), "small")));
+        if (e.Where != null) s.Children.Add(Ui.Row(8, Ui.Text("Where", "faint small"), Ui.Text(L10n.T(e.Where) + (e.Floor != null && M.Get(e.Map)?.Floors.Length > 1 ? " · " + e.Floor : ""), "small")));
         if (e.Needs.Length > 0) s.Children.Add(Ui.Row(8, Ui.Text("Needs", "faint small"), Ls.Wrap(string.Join(", ", e.Needs), "small")));
         if (e.Note != null) s.Children.Add(Ls.Wrap(e.Note, "small"));
         s.Children.Add(Ui.Button("Open in its checklist", () => App.Main.Go(GroupOf(l), key), "small ghost"));

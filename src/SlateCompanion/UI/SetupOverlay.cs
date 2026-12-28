@@ -131,7 +131,7 @@ public sealed class SetupOverlay : Border
             check.IsCheckedChanged += (_, _) => { if (check.IsChecked == true) picked.Add(g); else picked.Remove(g); go!.IsEnabled = picked.Count > 0; };
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
             row.Children.Add(check);
-            var text = Ui.Stack(2, Ui.Text(title, "h3"), new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") });
+            var text = Ui.Stack(2, Ui.Text(title, "h3"), new TextBlock { Text = L10n.T(what), TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") });
             text.Margin = new Thickness(10, 0, 0, 0);
             Grid.SetColumn(text, 1); row.Children.Add(text);
             cards.Children.Add(Ui.Panel(row, "panel glow"));
@@ -246,7 +246,7 @@ public sealed class SetupOverlay : Border
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your Longshot folder") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var install = Longshot.LongshotInstall.InstallFor(path);
@@ -273,7 +273,7 @@ public sealed class SetupOverlay : Border
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your TOTK PC folder" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your TOTK PC folder") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var install = Totk.TotkProgress.InstallFor(path);
@@ -327,7 +327,7 @@ public sealed class SetupOverlay : Border
                 "Right-click the map to drop your own pin. Drop a save folder or file on the window to read it.",
                 "Minimize the window while you play: it goes fully to sleep and keeps your game running smoothly.",
             })
-                tips.Children.Add(Ui.Row(8, Ui.Text("◆", "small"), new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap, MaxWidth = 610, FontSize = 13 }));
+                tips.Children.Add(Ui.Row(8, Ui.Text("◆", "small"), new TextBlock { Text = L10n.T(t), TextWrapping = TextWrapping.Wrap, MaxWidth = 610, FontSize = 13 }));
             foreach (var row in tips.Children.Skip(1).OfType<StackPanel>()) ((TextBlock)row.Children[0]).Foreground = Ui.Brush("Orange");
             s.Children.Add(Ui.Panel(tips, "panel"));
             // the launcher is optional: asked here once, and Settings can change it any time
@@ -335,7 +335,7 @@ public sealed class SetupOverlay : Border
             useLauncher.IsCheckedChanged += (_, _) => { App.Progress.SaveSettings(x => x.UseLauncher = useLauncher.IsChecked == true); App.Main.ShowLauncher(useLauncher.IsChecked == true); };
             var lg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var lt = Ui.Stack(2, Ui.Text("Use Slate Companion as your Savage Wind launcher", "h3"),
-                new TextBlock { Text = "A Play screen that starts Savage Wind, with Clear Skies if you use it, and lists your copies of it. Turn it off if you only want the guide; Settings can change this later.", TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") });
+                new TextBlock { Text = L10n.T("A Play screen that starts Savage Wind, with Clear Skies if you use it, and lists your copies of it. Turn it off if you only want the guide; Settings can change this later."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") });
             lg.Children.Add(lt); Grid.SetColumn(useLauncher, 1); useLauncher.VerticalAlignment = VerticalAlignment.Center; useLauncher.Margin = new Thickness(12, 0, 0, 0); lg.Children.Add(useLauncher);
             s.Children.Add(Ui.Panel(lg, "panel"));
             if (DesktopEntries.Supported)
@@ -348,7 +348,7 @@ public sealed class SetupOverlay : Border
                 };
                 var mg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
                 mg.Children.Add(Ui.Stack(2, Ui.Text("Add to applications", "h3"),
-                    new TextBlock { Text = "Slate Companion, and the copies of Savage Wind it knows, in your app menu so you can start and pin them.", TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") }));
+                    new TextBlock { Text = L10n.T("Slate Companion, and the copies of Savage Wind it knows, in your app menu so you can start and pin them."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Ui.Brush("Muted") }));
                 Grid.SetColumn(menu, 1); menu.VerticalAlignment = VerticalAlignment.Center; menu.Margin = new Thickness(12, 0, 0, 0); mg.Children.Add(menu);
                 s.Children.Add(Ui.Panel(mg, "panel"));
             }
@@ -358,7 +358,7 @@ public sealed class SetupOverlay : Border
         var found = Candidates();
         if (found.Count > 0)
         {
-            s.Children.Add(Ui.Text(found.Count == 1 ? "FOUND ON THIS COMPUTER" : $"FOUND ON THIS COMPUTER ({found.Count}) — ANY OF THEM WILL DO", "h2"));
+            s.Children.Add(Ui.Text(found.Count == 1 ? "FOUND ON THIS COMPUTER" : (L10n.Chinese ? $"本机已发现（{found.Count} 处）——任选其一即可" : $"FOUND ON THIS COMPUTER ({found.Count}) — ANY OF THEM WILL DO"), "h2"));
             var list = new StackPanel { Spacing = 8 };
             foreach (var r in found)
             {
@@ -392,7 +392,7 @@ public sealed class SetupOverlay : Border
         if (!OperatingSystem.IsWindows())
         {
             // Linux: the AppImage itself; its data folder (~/.local/share/savagewind) is worked out from it
-            var file = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Choose your Savage Wind AppImage" });
+            var file = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = L10n.T("Choose your Savage Wind AppImage") });
             if (file.FirstOrDefault()?.TryGetLocalPath() is { } f && Launcher.IsProgram(f)) path = Launcher.AddProgram(f);
             else if (file.Count > 0) { error = "That isn't a Savage Wind AppImage."; Draw(); return; }
         }

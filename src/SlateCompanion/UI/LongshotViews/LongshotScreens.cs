@@ -39,7 +39,10 @@ public static class LongshotScreens
         foreach (var g in Ls.C.Groups)
             foreach (var l in g.Lists)
                 foreach (var e in l.Items)
-                    list.Add(new SearchHit(l.Title.TrimEnd('s'), e.Name, e.Where ?? "", g.Id, l.Key(e), Ui.Norm(e.Name + " " + e.Where)));
+                {
+                    var where = L10n.T(e.Where ?? "");
+                    list.Add(new SearchHit(L10n.T(l.Title.TrimEnd('s')), L10n.T(e.Name), where, g.Id, l.Key(e), Ui.Norm(e.Name + " " + e.Where + " " + where + " " + L10n.T(e.Name))));
+                }
         return list;
     }
 }
@@ -83,7 +86,7 @@ public static class Ls
         {
             var slots = LongshotSaves.Accounts(LongshotInstall.SaveRoot(dir, P.Install)).SelectMany(LongshotSaves.Slots).ToList();
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
-            g.Children.Add(Ui.Stack(2, Wrap(Ui.ShortPath(dir), "small mono"), Wrap(slots.Count == 0 ? "No saves here yet" : $"Last saved {slots.Max(x => x.Modified).ToLocalTime():g} · {slots.Count} {(slots.Count == 1 ? "slot" : "slots")} used", "small")));
+            g.Children.Add(Ui.Stack(2, Wrap(Ui.ShortPath(dir), "small mono"), Wrap(slots.Count == 0 ? "No saves here yet" : (L10n.Chinese ? $"最后保存于 {slots.Max(x => x.Modified).ToLocalTime():g} · 已使用 {slots.Count} 个存档槽" : $"Last saved {slots.Max(x => x.Modified).ToLocalTime():g} · {slots.Count} {(slots.Count == 1 ? "slot" : "slots")} used"), "small")));
             var use = Ui.Button("Use this one", async () => { P.PickProfile(dir); changed(); await P.RefreshAsync(); }, "small");
             use.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(use, 1);
@@ -95,7 +98,7 @@ public static class Ls
     }
 
     /// <summary>The launcher this install came from.</summary>
-    public static string Launcher => LongshotInstall.FromRecompLauncher(P.Install) ? "Recomp Launcher" : "the Longshot Launcher";
+    public static string Launcher => LongshotInstall.FromRecompLauncher(P.Install) ? "Recomp Launcher" : (L10n.Chinese ? "Longshot Launcher" : "the Longshot Launcher");
 
     /// <summary>
     /// The places with saves, when that isn't only the profile in use: one row each, with its date, its slots and the button
@@ -111,14 +114,15 @@ public static class Ls
         var others = all.Where(x => !InUse(x.Profile)).ToList();
         if (others.Count == 0) return null;
         if (here.Profile != null && !always && !others.Any(o => o.Newest > here.Newest)) return null;
-        var s = Ui.Stack(10, Ui.Text(here.Profile == null ? "Your saves are in another place" : all.Count == 2 ? "You have saves in two places" : $"You have saves in {all.Count} places", "h3"));
+        var s = Ui.Stack(10, Ui.Text(here.Profile == null ? "Your saves are in another place" : all.Count == 2 ? "You have saves in two places" : (L10n.Chinese ? $"你在 {all.Count} 处配置中都有存档" : $"You have saves in {all.Count} places"), "h3"));
 
         void Row(string label, string dir, DateTime newest, int slots, bool inUse)
         {
             bool automatic = LongshotInstall.SamePath(dir, P.KnownAutomatic);
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
-            var saved = slots == 0 ? "No saves here yet" : $"Last saved {newest.ToLocalTime():g} · {slots} {(slots == 1 ? "slot" : "slots")} used";
-            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h2"), Wrap(Ui.ShortPath(dir), "small mono"), Wrap(saved + (automatic ? $" · {Launcher} plays these" : ""), "small")));
+            var saved = slots == 0 ? L10n.T("No saves here yet")
+                : (L10n.Chinese ? $"最后保存于 {newest.ToLocalTime():g} · 已使用 {slots} 个存档槽" : $"Last saved {newest.ToLocalTime():g} · {slots} {(slots == 1 ? "slot" : "slots")} used");
+            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h2"), Wrap(Ui.ShortPath(dir), "small mono"), Wrap(saved + (automatic ? (L10n.Chinese ? $" · {Launcher} 默认使用此配置" : $" · {Launcher} plays these") : ""), "small")));
             if (!inUse)
             {
                 var use = Ui.Button("Switch to these saves", async () =>
@@ -128,7 +132,7 @@ public static class Ls
                     changed();
                     await P.RefreshAsync();
                     // (after the refresh is shown, or its own message covers this one)
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => App.Main.Toast($"Play and Save files now use {Ui.ShortPath(dir)}. Nothing was moved or deleted."), Avalonia.Threading.DispatcherPriority.Background);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => App.Main.Toast(L10n.Chinese ? $"“启动游戏”与“存档文件”现已改用 {Ui.ShortPath(dir)}。未移动或删除任何文件。" : $"Play and Save files now use {Ui.ShortPath(dir)}. Nothing was moved or deleted."), Avalonia.Threading.DispatcherPriority.Background);
                 }, "small");
                 use.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(use, 1);
@@ -150,13 +154,17 @@ public static class Ls
     /// <summary>What a restore will do, asked before it: from which place, slot and date, over what.</summary>
     public static string RestoreQuestion(LongshotSaves.BackupSlot backup, string profile, LongshotSlot? now, string slot)
     {
+        if (L10n.Chinese)
+            return $"备份来源：{L10n.OotSlot(backup.Slot)}，保存于 {backup.Time:g}，{Place(backup)}。\n\n"
+                + $"恢复目标：{Ui.ShortPath(profile)} 的 {L10n.OotSlot(slot)}，{(now == null ? "当前为空" : $"当前含有 {now.Modified.ToLocalTime():g} 的存档")}。\n\n"
+                + (now == null ? "该备份本身仍会保留。" : "目标槽位现有的存档会先自动备份，且本次恢复所用的备份仍会保留。");
         return $"From the backup: {LongshotSlot.LabelOf(backup.Slot)}, saved {backup.Time:g}, {Place(backup)}.\n\n"
             + $"Into: {LongshotSlot.LabelOf(slot)} of {Ui.ShortPath(profile)}, {(now == null ? "which is empty" : $"which has a save from {now.Modified.ToLocalTime():g}")}.\n\n"
             + (now == null ? "The backup stays." : "What's in that slot now is backed up first, and the backup you restore stays.");
     }
 
     /// <summary>Where a backup came from, or that it isn't known.</summary>
-    public static string Place(LongshotSaves.BackupSlot b) => b.From == null ? "place not recorded" : "from " + Ui.ShortPath(b.From);
+    public static string Place(LongshotSaves.BackupSlot b) => b.From == null ? L10n.T("place not recorded") : (L10n.Chinese ? "来自 " : "from ") + Ui.ShortPath(b.From);
 
     public static (int done, int total) Count(OotChecklists.List l) => (l.Items.Count(e => P.IsDone(l.Key(e))), l.Items.Length);
     public static (int done, int total) Count(OotChecklists.Group g) => g.Lists.Select(Count).Aggregate((0, 0), (a, b) => (a.Item1 + b.done, a.Item2 + b.total));
@@ -183,7 +191,7 @@ public sealed class LsHome : ViewBase
         foreach (var g in Ls.C.Groups)
         {
             var (done, total) = Ls.Count(g);
-            var s = Ui.Stack(8, Ui.Row(10, Ui.Glyph(g.Id, 22), Ui.Text(g.Title, "h3")), Ui.Meter(done, Math.Max(1, total)), Ui.Text($"{done} of {total}", "mono small"));
+            var s = Ui.Stack(8, Ui.Row(10, Ui.Glyph(g.Id, 22), Ui.Text(g.Title, "h3")), Ui.Meter(done, Math.Max(1, total)), Ui.Text(L10n.Chinese ? $"已勾选 {done}/{total}" : $"{done} of {total}", "mono small"));
             foreach (var l in g.Lists)
             {
                 var (d, t) = Ls.Count(l);
@@ -201,13 +209,13 @@ public sealed class LsHome : ViewBase
         if (hearts != null && containers != null)
         {
             int h = 3 + Ls.Count(containers).done + Ls.Count(hearts).done / 4;
-            page.Children.Add(Ui.Panel(Ui.Stack(4, Ui.Text("HEARTS", "h2"), Ui.Text($"{h} hearts from your ticks ({Ls.Count(hearts).done % 4} of 4 pieces toward the next)", "small")), "panel"));
+            page.Children.Add(Ui.Panel(Ui.Stack(4, Ui.Text("HEARTS", "h2"), Ui.Text(L10n.Chinese ? $"根据已勾选项计算：{h} 颗心（距下一颗心已集齐 {Ls.Count(hearts).done % 4}/4 块心之碎片）" : $"{h} hearts from your ticks ({Ls.Count(hearts).done % 4} of 4 pieces toward the next)", "small")), "panel"));
         }
 
         var slots = p.Slots;
         var ss = Ui.Stack(6, Ui.Text("YOUR SAVES", "h2"));
         if (slots.Count == 0) ss.Children.Add(Ui.Text(p.Install == null ? "No Longshot install chosen yet." : "No saves in this profile yet.", "muted small"));
-        foreach (var sl in slots) ss.Children.Add(Ui.Row(10, Ui.Text(sl.Label, "h3"), Ui.Text("saved " + Ui.Ago(sl.Modified), "faint small")));
+        foreach (var sl in slots) ss.Children.Add(Ui.Row(10, Ui.Text(L10n.OotSlot(sl.Name), "h3"), Ui.Text((L10n.Chinese ? "保存于 " : "saved ") + Ui.Ago(sl.Modified), "faint small")));
         page.Children.Add(Ui.Panel(ss));
         body.Content = page;
     }
@@ -249,7 +257,7 @@ public sealed class LsChecklist(string groupId) : ViewBase
         return Rows.Page(Ui.Header(group.Title), body);
     }
 
-    static string Meta(LsRow r) => string.Join(" · ", new[] { r.List.Title, r.Entry.Where, Ls.AgeName(r.Entry.Age) }.Where(x => !string.IsNullOrEmpty(x)));
+    static string Meta(LsRow r) => L10n.Joined([r.List.Title, r.Entry.Where, Ls.AgeName(r.Entry.Age)]);
 
     static Control Detail(LsRow r)
     {
@@ -276,10 +284,10 @@ public sealed class LsChecklist(string groupId) : ViewBase
     {
         if (group == null) return;
         var p = Ls.P;
-        summary.Text = string.Join(" · ", group.Lists.Select(l => { var (d, t) = Ls.Count(l); return $"{l.Title} {d}/{t}"; }));
+        summary.Text = string.Join(" · ", group.Lists.Select(l => { var (d, t) = Ls.Count(l); return $"{L10n.T(l.Title)} {d}/{t}"; }));
         if (pick != null && group.Lists.FirstOrDefault(l => pick.StartsWith(l.Id + ":", StringComparison.Ordinal)) is { } pl && list != "all" && list != pl.Id) list = "all";
         var rows = group.Lists.Where(l => list == "all" || l.Id == list).SelectMany(l => l.Items.Select(e => new LsRow(l, e)))
-            .Where(r => (q == "" || Ui.Norm(r.Entry.Name + " " + r.Entry.Where + " " + r.Entry.Note).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key)));
+            .Where(r => (q == "" || Ui.Norm(r.Entry.Name + " " + r.Entry.Where + " " + r.Entry.Note).Contains(q) || (L10n.Chinese && Ui.Norm(L10n.Joined([r.Entry.Name, r.Entry.Where, r.Entry.Note])).Contains(q))) && (show == "all" || (show == "done") == p.IsDone(r.Key)));
         md.SetItems(rows.ToList(), pick == null ? null : r => r.Key == pick);
     }
 }
@@ -371,7 +379,7 @@ public sealed class LsPlay : ViewBase
         s.Children.Add(LaunchView.Head(Ui.Glyph("launch", 48), "OCARINA OF TIME", install != null ? NameOf(install) : "The Legend of Zelda: Ocarina of Time, on PC with Longshot"));
         if (install == null || Ls.Program == null)
         {
-            s.Children.Add(Ls.Wrap(install == null ? "No Longshot install chosen. Add the one you play with below." : "Longshot's program wasn't found in " + Ui.ShortPath(install) + "."));
+            s.Children.Add(Ls.Wrap(install == null ? "No Longshot install chosen. Add the one you play with below." : (L10n.Chinese ? $"在 {Ui.ShortPath(install)} 中未找到 Longshot 程序。" : "Longshot's program wasn't found in " + Ui.ShortPath(install) + ".")));
             hero.Content = Ui.Panel(s, "panel glow");
             return;
         }
@@ -382,7 +390,7 @@ public sealed class LsPlay : ViewBase
         if (CsOn) T("With Clear Skies", "blue");
         if (running) T("Running now", "done");
         s.Children.Add(tags);
-        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = running ? "Running" : "Play" }), IsEnabled = !running, HorizontalAlignment = HorizontalAlignment.Left };
+        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = L10n.T(running ? "Running" : "Play") }), IsEnabled = !running, HorizontalAlignment = HorizontalAlignment.Left };
         play.Classes.Add("play");
         var shown = p.Profile;
         play.Click += (_, _) => PlayNow(shown);
@@ -391,8 +399,8 @@ public sealed class LsPlay : ViewBase
         s.Children.Add(Ls.Wrap(running ? "Longshot is running for this profile. Save files can't be changed until it closes."
             : CsOn ? "Starts Longshot through Clear Skies, with the look picked here."
             : p.KnownAutomatic == null ? "Starts Longshot with the profile you picked."
-            : LongshotInstall.SamePath(p.Profile, p.AutomaticProfile) ? $"Starts Longshot with the same profile as {Ls.Launcher}."
-            : $"Starts Longshot with the profile you picked. {(LongshotInstall.FromRecompLauncher(install) ? "Recomp Launcher" : "The Longshot Launcher")} plays another one: {Ui.ShortPath(p.AutomaticProfile)}. Settings has the automatic choice."));
+            : LongshotInstall.SamePath(p.Profile, p.AutomaticProfile) ? (L10n.Chinese ? $"使用与 {Ls.Launcher} 相同的配置启动 Longshot。" : $"Starts Longshot with the same profile as {Ls.Launcher}.")
+            : (L10n.Chinese ? $"使用你手动指定的配置启动 Longshot。{(LongshotInstall.FromRecompLauncher(install) ? "Recomp Launcher" : "Longshot Launcher")} 默认使用的是另一处配置：{Ui.ShortPath(p.AutomaticProfile)}。可在设置中切回“自动”。" : $"Starts Longshot with the profile you picked. {(LongshotInstall.FromRecompLauncher(install) ? "Recomp Launcher" : "The Longshot Launcher")} plays another one: {Ui.ShortPath(p.AutomaticProfile)}. Settings has the automatic choice.")));
         if (exitNote != null) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap(exitNote, "small") });
         s.Children.Add(Ls.ProfileLine());
         if (p.PickedProfile is { } gone && !Directory.Exists(gone)) s.Children.Add(new Border { Classes = { "note" }, Child = Ls.Wrap("The profile you picked isn't there now. Pick another in Settings: Longshot would start a new one there.", "small") });
@@ -417,7 +425,7 @@ public sealed class LsPlay : ViewBase
         exitNote = null;
         if (p.ProfileUnknown || !LongshotInstall.SamePath(shown, p.Profile))
         {
-            exitNote = p.ProfileUnknown ? null : $"The profile changed since this was shown: it's {Ui.ShortPath(p.Profile)} now. Press Play again to start with it.";
+            exitNote = p.ProfileUnknown ? null : (L10n.Chinese ? $"当前页面打开后配置已发生变更：现在使用的是 {Ui.ShortPath(p.Profile)}。请再次点击“启动游戏”以使用新配置启动。" : $"The profile changed since this was shown: it's {Ui.ShortPath(p.Profile)} now. Press Play again to start with it.");
             _ = p.RefreshAsync();
             Refresh();
             return;
@@ -457,7 +465,7 @@ public sealed class LsPlay : ViewBase
             Log.Info($"Longshot ended ({code})");
             Dispatcher.UIThread.Post(() =>
             {
-                exitNote = code == 0 ? null : LongshotInstall.ExitMessage(code, install) ?? $"Longshot stopped with exit code {code}. Its logs may say why.";
+                exitNote = code == 0 ? null : LongshotInstall.ExitMessage(code, install) ?? (L10n.Chinese ? $"Longshot 已退出（退出代码 {code}），请查看其日志了解原因。" : $"Longshot stopped with exit code {code}. Its logs may say why.");
                 running = LongshotLocks.Running(Ls.P.Profile);
                 if (App.Main.WindowState == WindowState.Minimized && code != 0) App.Main.WindowState = WindowState.Normal;
                 DrawHero();
@@ -515,7 +523,7 @@ public sealed class LsPlay : ViewBase
     async void Rename(string dir)
     {
         var box = new TextBox { Text = NameOf(dir), Width = 360 };
-        var w = new Window { Title = "Rename", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        var w = new Window { Title = L10n.T("Rename"), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
         var ok = Ui.Button("Save", () => w.Close(true), "primary"); ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text("A name for this copy", "h3"), box, Ui.Row(8, ok, cancel)) };
@@ -530,11 +538,11 @@ public sealed class LsPlay : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Longshot folder, or your Longshot Launcher's" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your Longshot folder, or your Longshot Launcher's") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var dir = LongshotInstall.InstallFor(path);
-        if (dir == null) { ErrorWindow.Show("That isn't a Longshot folder", "There's no Longshot from Recomp Launcher or the Longshot Launcher in " + Ui.ShortPath(path) + ". Pick the folder with the Longshot program, or your Longshot Launcher's folder once it has a version installed."); return; }
+        if (dir == null) { ErrorWindow.Show(L10n.T("That isn't a Longshot folder"), L10n.Chinese ? $"在 {Ui.ShortPath(path)} 中未找到来自 Recomp Launcher 或 Longshot Launcher 的 Longshot。请选择包含 Longshot 程序的目录，或已安装游戏版本的 Longshot Launcher 目录。" : "There's no Longshot from Recomp Launcher or the Longshot Launcher in " + Ui.ShortPath(path) + ". Pick the folder with the Longshot program, or your Longshot Launcher's folder once it has a version installed."); return; }
         dir = Path.GetFullPath(dir);
         Ls.P.SaveSettings(x => { if (!x.ExtraInstalls.Contains(dir, StringComparer.OrdinalIgnoreCase)) x.ExtraInstalls.Add(dir); });
         Use(dir);
@@ -560,7 +568,7 @@ public sealed class LsPlay : ViewBase
             s.Children.Add(Ui.Button("Get Clear Skies", () => ErrorWindow.OpenPath(ClearSkies.Page), "primary small"));
             clear.Content = Ui.Panel(s); return;
         }
-        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = "Play with Clear Skies", OffContent = "Play with Clear Skies" };
+        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = L10n.T("Play with Clear Skies"), OffContent = L10n.T("Play with Clear Skies") };
         use.IsCheckedChanged += (_, _) => { Ls.P.SaveSettings(x => x.UseClearSkies = use.IsChecked == true); DrawHero(); };
         s.Children.Add(use);
         var current = st.ClearSkiesPreset ?? cs.SavedPreset ?? "serfrost";
@@ -593,7 +601,7 @@ public sealed class LsPlay : ViewBase
             {
                 var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
                 g.Children.Add(Ui.Text(r.Label, "small"));
-                var v = Ui.Text(r.Value + (r.IsDefault ? "  (default)" : ""), r.IsDefault ? "faint small mono" : "small mono"); v.Margin = new Thickness(10, 0); Grid.SetColumn(v, 1); g.Children.Add(v);
+                var v = Ui.Text(r.Value + (r.IsDefault ? (L10n.Chinese ? "  （默认）" : "  (default)") : ""), r.IsDefault ? "faint small mono" : "small mono"); v.Margin = new Thickness(10, 0); Grid.SetColumn(v, 1); g.Children.Add(v);
                 var row = r;
                 // (a built-in look can't be chosen offline: Longshot adds them while the game runs)
                 Control right = r.Key == "reshade_preset" ? Ui.Text("in the game's menu", "faint small")
@@ -609,7 +617,7 @@ public sealed class LsPlay : ViewBase
     {
         var box = new TextBox { Text = r.Value, Width = 320 };
         var err = Ui.Text("", "small"); err.TextWrapping = Avalonia.Media.TextWrapping.Wrap; err.MaxWidth = 360;
-        var w = new Window { Title = r.Label, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        var w = new Window { Title = L10n.T(r.Label), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
         Button? ok = null;
         ok = Ui.Button("Set", async () =>
         {
@@ -622,7 +630,7 @@ public sealed class LsPlay : ViewBase
         ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text(r.Label, "h3"), Ui.Text($"{r.Mod} · {r.Key}", "faint small mono"), box, err, Ui.Row(8, ok, cancel)) };
-        if (await w.ShowDialog<bool>(App.Main)) { App.Main.Toast(r.Label + " changed"); await ReadGraphics(); }
+        if (await w.ShowDialog<bool>(App.Main)) { App.Main.Toast(L10n.Chinese ? $"{L10n.T(r.Label)} 已修改" : r.Label + " changed"); await ReadGraphics(); }
     }
 }
 
@@ -665,7 +673,7 @@ public sealed class LsSaves : ViewBase
     void ShowBusy(string? now)
     {
         busy = now;
-        if (note != null) { note.IsVisible = now != null; ((TextBlock)note.Child!).Text = now; }
+        if (note != null) { note.IsVisible = now != null; ((TextBlock)note.Child!).Text = now == null ? "" : L10n.T(now); }
         foreach (var b in new[] { top, backups }.SelectMany(x => x.GetVisualDescendants()).OfType<Border>().Where(b => b.Tag as string == Lock)) b.IsEnabled = now == null;
     }
 
@@ -684,7 +692,8 @@ public sealed class LsSaves : ViewBase
     ComboBox SlotList(string key, string word, List<string> names, string first, Button use, double width)
     {
         if (!chosen.TryGetValue(key, out var name)) chosen[key] = name = first;
-        var box = new ComboBox { ItemsSource = names.Select(n => word + " " + LongshotSlot.LabelOf(n)).ToList(), SelectedIndex = names.IndexOf(name), PlaceholderText = word + " …", MinWidth = width };
+        var w = L10n.Chinese ? (word == "into" ? "恢复至" : "复制到") : word;
+        var box = new ComboBox { ItemsSource = names.Select(n => w + " " + L10n.OotSlot(n)).ToList(), SelectedIndex = names.IndexOf(name), PlaceholderText = w + " …", MinWidth = width };
         use.IsEnabled = box.SelectedIndex >= 0;
         box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0) chosen[key] = names[box.SelectedIndex]; use.IsEnabled = box.SelectedIndex >= 0; };
         return box;
@@ -722,14 +731,14 @@ public sealed class LsSaves : ViewBase
         {
             var sl = slots.FirstOrDefault(x => x.Name == name);
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            var label = LongshotSlot.LabelOf(name);
-            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? SafeFiles.DeadLink(Path.Combine(account, name)) != null ? "Leads to a folder that isn't there" : "Empty" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB", "faint small")));
+            var label = L10n.OotSlot(name);
+            g.Children.Add(Ui.Stack(2, Ui.Text(label, "h3"), Ui.Text(sl == null ? SafeFiles.DeadLink(Path.Combine(account, name)) != null ? "Leads to a folder that isn't there" : "Empty" : (L10n.Chinese ? $"保存于 {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB" : $"saved {Ui.Ago(sl.Modified)} · {sl.Bytes / 1024} KB"), "faint small")));
             var buttons = Ui.Row(6);
             if (sl != null)
             {
                 buttons.Children.Add(Locked(Ui.Button("Back up", () => Act(profile, () => { LongshotSaves.Backup(p.BackupRoot, sl.Folder, "manual", p.Sharing(sl.Folder)); return "Backed up " + label; }), "small")));
                 var targets = LongshotSaves.Targets(account, name).Where(n => n != name).ToList();
-                var copy = Ui.Button("Copy", () => { var into = chosen[sl.Folder]; Act(profile, () => { LongshotSaves.Copy(p.BackupRoot, sl.Folder, account, into, p.Sharing(account)); return $"{label} copied to {LongshotSlot.LabelOf(into)}"; }); }, "small ghost");
+                var copy = Ui.Button("Copy", () => { var into = chosen[sl.Folder]; Act(profile, () => { LongshotSaves.Copy(p.BackupRoot, sl.Folder, account, into, p.Sharing(account)); return L10n.Chinese ? $"已将 {label} 复制到 {L10n.OotSlot(into)}" : $"{label} copied to {LongshotSlot.LabelOf(into)}"; }); }, "small ghost");
                 buttons.Children.Add(Locked(copy)); buttons.Children.Add(SlotList(sl.Folder, "to", targets, targets[0], copy, 110));
             }
             Grid.SetColumn(buttons, 1); g.Children.Add(buttons);
@@ -748,7 +757,8 @@ public sealed class LsSaves : ViewBase
         Control Row(LongshotSaves.BackupSlot b)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(Ui.Stack(2, Ui.Text($"{LongshotSlot.LabelOf(b.Slot)} · {b.Label}", "h3"), Ls.Wrap($"saved {b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small"), Ls.Wrap(char.ToUpperInvariant(Ls.Place(b)[0]) + Ls.Place(b)[1..], "small")));
+            var place = Ls.Place(b);
+            g.Children.Add(Ui.Stack(2, Ui.Text($"{L10n.OotSlot(b.Slot)} · {L10n.T(b.Label)}", "h3"), Ls.Wrap(L10n.Chinese ? $"保存于 {b.Time:g} · 存档账户 {b.Account[..Math.Min(8, b.Account.Length)]}…" : $"saved {b.Time:g} · save {b.Account[..Math.Min(8, b.Account.Length)]}…", "faint small"), Ls.Wrap(char.ToUpperInvariant(place[0]) + place[1..], "small")));
             var places = LongshotSaves.Targets(account, b.Slot);
             var backup = b;
             var key = account + "\n" + b.Folder;
@@ -760,7 +770,7 @@ public sealed class LsSaves : ViewBase
                 if (!Still(profile)) return;
                 if (SafeFiles.DeadLink(target) != null) { Act(profile, () => { SafeFiles.Reach(target); return ""; }); return; }
                 if (!await TotkViews.TkSaves.Confirm("Restore this backup?", Ls.RestoreQuestion(backup, LongshotLocks.OwnerOf(target) ?? profile, now, name), now == null ? "Restore" : "Back up and restore")) return;
-                Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return $"Restored into {LongshotSlot.LabelOf(name)} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
+                Act(profile, () => { LongshotSaves.Restore(p.BackupRoot, backup.Folder, target, p.Sharing(target)); return L10n.Chinese ? $"已恢复至 {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)} 的 {L10n.OotSlot(name)}" : $"Restored into {LongshotSlot.LabelOf(name)} of {Ui.ShortPath(LongshotLocks.OwnerOf(target) ?? profile)}"; });
             }, "small");
             var right = Ui.Row(6, Locked(restore), SlotList(key, "into", places, b.Slot, restore, 120), Ui.Button("Open", () => ErrorWindow.OpenPath(backup.Folder), "small ghost"));
             Grid.SetColumn(right, 1); g.Children.Add(right);
@@ -772,7 +782,9 @@ public sealed class LsSaves : ViewBase
     bool Still(string profile)
     {
         if (!Ls.P.ProfileUnknown && LongshotInstall.SamePath(profile, Ls.P.Profile)) return true;
-        ErrorWindow.Show("Not done", $"The profile changed since this was shown: Longshot plays with {(Ls.P.ProfileUnknown ? "one that isn't known" : Ui.ShortPath(Ls.P.Profile))} now. Nothing was changed. Save files shows the new one now.");
+        ErrorWindow.Show("Not done", L10n.Chinese
+            ? $"当前页面打开后配置已发生变更：Longshot 现在使用的是{(Ls.P.ProfileUnknown ? "未知配置" : " " + Ui.ShortPath(Ls.P.Profile))}。未执行任何修改，存档文件页面现已刷新。"
+            : $"The profile changed since this was shown: Longshot plays with {(Ls.P.ProfileUnknown ? "one that isn't known" : Ui.ShortPath(Ls.P.Profile))} now. Nothing was changed. Save files shows the new one now.");
         _ = Ls.P.RefreshAsync();
         Draw();
         return false;
@@ -808,7 +820,7 @@ public sealed class LsSettings : ViewBase
         // (first the automatic choice; a profile picked below it is for this install only)
         var picked = p.PickedProfile;
         if (picked != null && !profiles.Any(x => LongshotInstall.SamePath(x, picked))) profiles.Insert(0, picked);
-        var prof = new ComboBox { ItemsSource = profiles.Select(Ui.ShortPath).Select(x => "Always: " + x).Prepend(p.KnownAutomatic is { } auto ? $"Automatic (now: {Ui.ShortPath(auto)})" : "Automatic (can't tell which: pick one)").ToList(), SelectedIndex = picked == null ? 0 : 1 + profiles.FindIndex(x => LongshotInstall.SamePath(x, picked)), MinWidth = 320 };
+        var prof = new ComboBox { ItemsSource = profiles.Select(Ui.ShortPath).Select(x => L10n.T("Always: " + x)).Prepend(p.KnownAutomatic is { } auto ? (L10n.Chinese ? $"自动（当前：{Ui.ShortPath(auto)}）" : $"Automatic (now: {Ui.ShortPath(auto)})") : L10n.T("Automatic (can't tell which: pick one)")).ToList(), SelectedIndex = picked == null ? 0 : 1 + profiles.FindIndex(x => LongshotInstall.SamePath(x, picked)), MinWidth = 320 };
         prof.SelectionChanged += (_, _) => { if (prof.SelectedIndex >= 0) { p.PickProfile(prof.SelectedIndex == 0 ? null : profiles[prof.SelectedIndex - 1]); _ = p.RefreshAsync(); } };
         game.Children.Add(Ls.Flow(Ui.Text("Profile", "faint small"), prof, Ui.Button("Add a profile folder…", AddProfile, "small ghost")));
         game.Children.Add(Ls.Wrap("The profile is where Longshot keeps its settings, mods and saves. Play starts the game with it, and Save files works on its saves. Automatic follows your launcher, also when a new version moves its profile. Always stays with the one you pick, for this copy of Longshot only.", "faint small"));
@@ -821,7 +833,7 @@ public sealed class LsSettings : ViewBase
 
         var names = Ui.Stack(8, Ui.Text("NAMES FROM YOUR GAME", "h2"));
         names.Children.Add(Ls.Wrap("Longshot can make a reference of your own game's names and texts on this computer. Slate Companion keeps it in its own folder and never shares it. The checklists work without it."));
-        names.Children.Add(Ui.Text(p.Names.Built ? $"Built: {p.Names.Count} names." : p.Names.State == "error" ? "Not built: " + p.Names.Message : p.Names.State == "building" ? p.Names.Message : "Not built.", "small"));
+        names.Children.Add(Ui.Text(p.Names.Built ? (L10n.Chinese ? $"已提取：{p.Names.Count} 条名称。" : $"Built: {p.Names.Count} names.") : p.Names.State == "error" ? "Not built: " + p.Names.Message : p.Names.State == "building" ? p.Names.Message : "Not built.", "small"));
         var build = Ui.Button(p.Names.Built ? "Build again" : "Build from your game", async () =>
         {
             if (Ls.Program == null) { ErrorWindow.Show("No Longshot install", "Choose your Longshot install on Play first."); return; }
@@ -836,7 +848,7 @@ public sealed class LsSettings : ViewBase
         names.Children.Add(build);
         page.Children.Add(Ui.Panel(names));
 
-        var ticks = Ui.Stack(8, Ui.Text("YOUR TICKS", "h2"), Ui.Text($"{p.Manual.Count} ticked by hand.", "small"));
+        var ticks = Ui.Stack(8, Ui.Text("YOUR TICKS", "h2"), Ui.Text(L10n.Chinese ? $"已手动勾选 {p.Manual.Count} 项。" : $"{p.Manual.Count} ticked by hand.", "small"));
         ticks.Children.Add(Ui.Button("Open the app's Longshot folder", () => ErrorWindow.OpenPath(p.Folder), "small ghost"));
         page.Children.Add(Ui.Panel(ticks));
 
@@ -858,7 +870,7 @@ public sealed class LsSettings : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose a Longshot profile folder" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose a Longshot profile folder") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         if (!LongshotInstall.IsProfile(path)) { ErrorWindow.Show("That isn't a Longshot profile", "A profile folder has profile.json or a saves folder."); return; }

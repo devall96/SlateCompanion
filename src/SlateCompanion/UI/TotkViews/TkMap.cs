@@ -139,7 +139,8 @@ public sealed class TkMap : ViewBase
     {
         layer = l;
         Tk.P.SaveSettings(s => s.MapLayer = l);
-        foreach (var b in layerChips.Children.OfType<Button>()) b.Classes.Set("on", (string?)b.Content == (l == "sky" ? "Sky" : l == "depths" ? "Depths" : "Surface"));
+        var activeLabel = L10n.T(l == "sky" ? "Sky" : l == "depths" ? "Depths" : "Surface");
+        foreach (var b in layerChips.Children.OfType<Button>()) b.Classes.Set("on", (string?)b.Content == activeLabel);
         Setup();
     }
 
@@ -212,7 +213,9 @@ public sealed class TkMap : ViewBase
         if (Tk.P.Position is { } pos && LayerOfSave(pos) == layer)
             canvas.Saved = new MapItem { X = pos[0], Z = pos[2], Id = "saved", Shape = MarkShape.Ring, Size = 22, Fill = Ui.Brush("Orange") };
         else canvas.Saved = null;
-        savedInfo.Text = Tk.P.Position is { } q ? $"Saved at x {q[0]:0}, z {q[2]:0} ({Tk.LayerName(LayerOfSave(q))})" : "No save position yet.";
+        savedInfo.Text = Tk.P.Position is { } q
+            ? (L10n.Chinese ? $"存档位置 x {q[0]:0}，z {q[2]:0}（{L10n.T(Tk.LayerName(LayerOfSave(q)))}）" : $"Saved at x {q[0]:0}, z {q[2]:0} ({Tk.LayerName(LayerOfSave(q))})")
+            : L10n.T("No save position yet.");
         canvas.Redraw();
     }
 
@@ -232,7 +235,7 @@ public sealed class TkMap : ViewBase
         {
             case TotkPlace p:
                 s.Children.Add(Ui.Text(p.Name, "h3"));
-                s.Children.Add(Ui.Text($"{Tk.KindName(p.Kind)} · {Tk.LayerName(p.Layer)}", "muted small"));
+                s.Children.Add(Ui.Text($"{L10n.T(Tk.KindName(p.Kind))} · {L10n.T(Tk.LayerName(p.Layer))}", "muted small"));
                 s.Children.Add(Ui.Row(8, Ui.Check(KeyOf(it), Restyle), Ui.Text(Tk.P.FromSave(KeyOf(it)) ? (p.Kind is "cave" or "well" or "landmark" or "town" or "stable" ? "Found in your save" : "Done in your save") : "Tick by hand", "small")));
                 if (p.Kind is "shrine" or "lightroot" or "tower" or "cave" or "well") s.Children.Add(Ui.Button("Open in the list", () => App.Main.Go("shrines", p.Id), "small"));
                 s.Children.Add(Tk.WikiButton(p.Name));
@@ -244,7 +247,7 @@ public sealed class TkMap : ViewBase
                 break;
             case TkPin pin:
                 s.Children.Add(Ui.Text("Your pin", "h3"));
-                s.Children.Add(Ui.Text($"x {pin.X:0}, z {pin.Z:0} · {Tk.LayerName(pin.Layer)}", "muted small"));
+                s.Children.Add(Ui.Text($"x {pin.X:0}, z {pin.Z:0} · {L10n.T(Tk.LayerName(pin.Layer))}", "muted small"));
                 s.Children.Add(Ui.Button("Remove pin", () => { pins.Remove(pin); SavePins(); Setup(); detail.Content = null; }, "small"));
                 break;
         }

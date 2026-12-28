@@ -31,8 +31,8 @@ public sealed class CompendiumView : ViewBase
                 var s = Ui.StackOf(8, Ui.Picture(Assets.Picture(actor, 380), 380), Ui.Text($"#{e.Id:000}  {Assets.DisplayActor(actor, GameData.TitleCase(e.Name))}", "h3"), Ui.Text(Cats.FirstOrDefault(c => c.id == e.Category).label ?? e.Category, "muted"),
                     Ui.GameDesc(actor == null ? null : Assets.BookDesc(actor) ?? Assets.Desc(actor), "HYRULE COMPENDIUM"));
                 if (e.Drops is { Length: > 0 }) s.Children.Add(Ui.Text("Drops: " + string.Join(", ", e.Drops.Select(x => Assets.OfficialName(GameData.TitleCase(x)))), "small"));
-                if (e.CookingEffect is { Length: > 0 }) s.Children.Add(Ui.Text("Cooking effect: " + e.CookingEffect, "small"));
-                if (e.HeartsRecovered is double h && h > 0) s.Children.Add(Ui.Text($"Hearts recovered: {h}", "small"));
+                if (e.CookingEffect is { Length: > 0 }) s.Children.Add(Ui.Text("Cooking effect: " + L10n.T(e.CookingEffect), "small"));
+                if (e.HeartsRecovered is double h && h > 0) s.Children.Add(Ui.Text(L10n.Chinese ? $"恢复生命：{h} 颗心" : $"Hearts recovered: {h}", "small"));
                 if (e.Properties is { Count: > 0 }) s.Children.Add(Ui.Text("Stats: " + string.Join(", ", e.Properties.Select(kv => $"{kv.Key} {kv.Value}")), "small"));
                 s.Children.Add(Ui.Text(e.CommonLocations is { Length: > 0 } l ? "Found in: " + string.Join(", ", l.Select(Assets.OfficialName)) : "No usual location listed.", "small muted"));
                 return s;
@@ -70,11 +70,11 @@ public sealed class ArmorView : ViewBase
     protected override Control Build()
     {
         md = new MasterDetail<ArmorPiece>(
-            a => Rows.Item(Ui.Img(Assets.ArmorIcon(a, 36), 36), Assets.DisplayActor(Assets.ArmorActor(a), a.Name), string.Join(" · ", new[] { a.Set, a.Slot, a.BaseDefense != null ? $"defense {a.BaseDefense}" : null }.Where(x => x != null)), PlanBox(a)),
+            a => Rows.Item(Ui.Img(Assets.ArmorIcon(a, 36), 36), Assets.DisplayActor(Assets.ArmorActor(a), a.Name), L10n.Joined([a.Set, a.Slot, a.BaseDefense != null ? (L10n.Chinese ? $"防御 {a.BaseDefense}" : $"defense {a.BaseDefense}") : null]), PlanBox(a)),
             a =>
             {
                 var actor = Assets.ArmorActor(a);
-                var s = Ui.StackOf(8, Ui.Img(Assets.ArmorIcon(a, 96), 96), Ui.Text(Assets.DisplayActor(actor, a.Name), "h3"), Ui.Text(string.Join(" · ", new[] { a.Set, a.Slot, a.Effect, a.SetBonus != null ? $"set bonus: {a.SetBonus.Name} (needs ★★ on every piece)" : null }.Where(x => x != null)), "muted small"),
+                var s = Ui.StackOf(8, Ui.Img(Assets.ArmorIcon(a, 96), 96), Ui.Text(Assets.DisplayActor(actor, a.Name), "h3"), Ui.Text(L10n.Joined([a.Set, a.Slot, a.Effect, a.SetBonus != null ? (L10n.Chinese ? $"套装奖励：{L10n.T(a.SetBonus.Name)}（全套强化至 ★★）" : $"set bonus: {a.SetBonus.Name} (needs ★★ on every piece)") : null]), "muted small"),
                     Ui.GameDesc(actor == null ? null : Assets.Desc(actor)));
                 if (a.WhereFound != null) s.Children.Add(Ui.Text("Where: " + a.WhereFound + (a.Price != null ? " · " + a.Price : ""), "small"));
                 if (a.Upgrades is { Length: > 0 })
@@ -90,7 +90,7 @@ public sealed class ArmorView : ViewBase
         if (fairies != null)
         {
             var f = Ui.Stack(6, Ui.Text("GREAT FAIRIES", "h2"), Ui.Text(fairies.Note ?? "", "muted small"));
-            foreach (var c in fairies.UnlockCostByOrder ?? []) f.Children.Add(Ui.Text($"Fountain {c.Order}: {c.Rupees} rupees", "small"));
+            foreach (var c in fairies.UnlockCostByOrder ?? []) f.Children.Add(Ui.Text(L10n.Chinese ? $"第 {c.Order} 座大精灵之泉：{c.Rupees} 卢比" : $"Fountain {c.Order}: {c.Rupees} rupees", "small"));
             right.Children.Add(Ui.Panel(f));
         }
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,320"), RowDefinitions = new RowDefinitions("Auto,*") };
