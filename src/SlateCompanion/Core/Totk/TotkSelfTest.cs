@@ -88,6 +88,9 @@ public static class TotkSelfTest
             foreach (var (what, rsdb, mals, gdl, older) in new[] { ("1.1.0-like", 110, 110, 110, false), ("1.2.1-like", 121, 121, 110, false), ("1.4.3-like", 143, 142, 140, false), ("several numbers", 121, 121, 110, true) })
             {
                 var files = MadeUpGame(rsdb, mals, gdl, "Place of " + what);
+                using var compressor = new ZstdSharp.Compressor();
+                files[$"Mals/CNzh.Product.{mals}.sarc.zs"] = compressor.Wrap(OneFileSarc("LocationMsg/Location.msbt",
+                    Longshot.LongshotSelfTest.Msbt8("Place", "测试地点"u8.ToArray()))).ToArray();
                 if (older) foreach (var (k, _) in files.Where(f => f.Key.Contains(".Product.")).ToList())
                     foreach (var n in new[] { "99", "100" }) files[System.Text.RegularExpressions.Regex.Replace(k, @"\.Product\.\d+", ".Product." + n)] = "an older file"u8.ToArray();
                 foreach (var packed in new[] { true, false })
@@ -103,7 +106,10 @@ public static class TotkSelfTest
                             && f.Versioned("GameData/GameDataList", ".byml.zs") == $"GameData/GameDataList.Product.{gdl}.byml.zs", how + ": the newest of each file");
                         var d = TotkBuilder.BuildData(f, "USen");
                         Check(d.Locations.GetValueOrDefault("Place") == "Place of " + what, how + ": names and tables read");
-                        Check(TotkCooking.Load(Path.Combine(work, "out-" + how), dir, d) != null, how + ": cooking tables read");
+                        var view = TotkBuilder.ChineseView(d, dir);
+                        Check(view.Locations.GetValueOrDefault("Place") == "测试地点" && d.Locations["Place"] == "Place of " + what
+                            && view.CookingSource == d, how + ": optional Chinese display leaves the original data intact");
+                        Check(TotkCooking.Load(Path.Combine(work, "out-" + how), dir, view) != null, how + ": cooking tables read");
                         string? missing = null;
                         try { TotkBuilder.BuildData(f, "JPja"); } catch (FileNotFoundException e) { missing = e.Message; }
                         Check(missing?.Contains("Mals/JPja") == true, how + ": a language that isn't there is named");

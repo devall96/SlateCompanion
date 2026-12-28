@@ -200,6 +200,80 @@ public sealed class TotkBuilder
 
     static string Clean(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
 
+    // Only the view is translated. Keep the original tables for cooking and never write the overlay to data.json.
+    internal static TotkData ChineseView(TotkData source, string? install)
+    {
+        if (source.Language == "CNzh" || string.IsNullOrEmpty(install)) return source;
+        try
+        {
+            using var f = TotkFiles.Open(install);
+            if (f == null || f.FindVersioned("Mals/CNzh", ".sarc.zs") is not { } path) return source;
+            var cn = GameAssets.Sarc(f.Read(path));
+            var loc = Msbt(cn, "LocationMsg/Location.msbt");
+            var pouch = Msbt(cn, "ActorMsg/PouchContent.msbt");
+            var book = Msbt(cn, "ActorMsg/PictureBook.msbt");
+            var tips = Msbt(cn, "StaticMsg/Tips.msbt");
+            var effects = Msbt(cn, "StaticMsg/CookEffect.msbt");
+            var npc = Msbt(cn, "ActorMsg/Npc.msbt");
+            static string? Text(Dictionary<string, string> table, string key, string? fallback) =>
+                table.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
+            static string Name(Dictionary<string, string> table, string key, string fallback) =>
+                Text(table, key, null) is { } value ? Clean(value) : fallback;
+            TotkPlace Place(TotkPlace p) => p with { Name = Name(loc, p.Id, p.Name) };
+
+            // Recover the original IDs, never reverse-map possibly ambiguous display names.
+            var requests = Table(f, "Challenge").GroupBy(r => Short(Byml.Str(r, "__RowId")))
+                .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
+            var original = source.Quests.Count > 0 && f.FindVersioned("Mals/" + source.Language, ".sarc.zs") is { } src
+                ? GameAssets.Sarc(f.Read(src)) : new Dictionary<string, byte[]>();
+            TotkQuest Quest(TotkQuest q)
+            {
+                var file = $"ChallengeMsg/Info_{q.Id}.msbt";
+                var text = Msbt(cn, file);
+                var steps = Msbt(original, file).Where(k => k.Key.StartsWith("Step", StringComparison.Ordinal))
+                    .OrderBy(k => int.TryParse(k.Key[4..], out var n) ? n : 99).ToArray();
+                var giver = q.Giver;
+                var location = q.Location;
+                if (requests.TryGetValue(q.Id, out var row))
+                {
+                    if (Byml.Str(row, "RequestActor") is { } who) giver = Text(npc, Short(who) + "_Name", giver);
+                    if (Byml.Str(row, "RequestLocation") is { } where) location = Text(loc, Short(where), location);
+                }
+                return q with
+                {
+                    Name = Name(text, "Name", q.Name), Giver = giver, Location = location,
+                    Intro = Text(text, "Order", q.Intro), Done = Text(text, "Complete", q.Done),
+                    StepTexts = steps.Select(k => k.Value).SequenceEqual(q.StepTexts)
+                        ? steps.Select(k => Text(text, k.Key, k.Value)!).ToArray() : q.StepTexts,
+                };
+            }
+
+            var view = source.DisplayCopy();
+            view.Locations = source.Locations.ToDictionary(k => k.Key, k => Name(loc, k.Key, k.Value));
+            view.Shrines = source.Shrines.Select(Place).ToList();
+            view.Lightroots = source.Lightroots.Select(Place).ToList();
+            view.Towers = source.Towers.Select(Place).ToList();
+            view.Places = source.Places.Select(Place).ToList();
+            view.Quests = source.Quests.Select(Quest).ToList();
+            view.Effects = source.Effects.ToDictionary(k => k.Key, k => Name(effects, k.Key + "_Name", k.Value));
+            view.Items = source.Items.Select(i => i with
+                { Name = Name(pouch, i.Id + "_Name", i.Name), Desc = Text(pouch, i.Id + "_Caption", i.Desc) }).ToList();
+            view.Armor = source.Armor.Select(a => a with
+                { Name = Name(pouch, a.Id + "_Name", a.Name), Desc = Text(pouch, a.Id + "_Caption", a.Desc) }).ToList();
+            view.Compendium = source.Compendium.Select(c => c with
+                { Name = Name(book, c.Id + "_Name", c.Name), Desc = Text(book, c.Id + "_Caption", c.Desc) }).ToList();
+            view.Recipes = source.Recipes.Select(r => r with { Name = Name(pouch, r.Result + "_Name", r.Name) }).ToList();
+            view.Tips = source.Tips.Select(t => t with
+                { Name = Name(tips, t.Id + "_Name", t.Name), Text = Text(tips, t.Id + "_Text", t.Text)! }).ToList();
+            return view;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("Could not read the optional TOTK Chinese text: " + e.Message);
+            return source;
+        }
+    }
+
     public static TotkData BuildData(TotkFiles f, string lang)
     {
         var mals = GameAssets.Sarc(f.Read(f.Versioned("Mals/" + lang, ".sarc.zs")));
