@@ -252,7 +252,9 @@ public static class Ui
 
     /// <summary>The home folder shown as ~ (shorter, and keeps the user name off screen).</summary>
     /// <summary>Said where a list would be empty because it leads to a folder that isn't there (an unplugged disk); else null.</summary>
-    public static string? Missing(string path) => SafeFiles.DeadLink(path) is { } link ? $"{System.IO.Path.GetFileName(link)} leads to a folder that isn't there: {ShortPath(SafeFiles.Real(link))}" : null;
+    public static string? Missing(string path) => SafeFiles.DeadLink(path) is { } link
+        ? (L10n.Chinese ? $"{System.IO.Path.GetFileName(link)} 指向的文件夹不存在：{ShortPath(SafeFiles.Real(link))}" : $"{System.IO.Path.GetFileName(link)} leads to a folder that isn't there: {ShortPath(SafeFiles.Real(link))}")
+        : null;
 
     public static string ShortPath(string p)
     {

@@ -443,8 +443,9 @@ public sealed class MapScreen : ViewBase
                         var guide = shrineGuides.GetValueOrDefault(Ui.Norm(m.Name));
                         if (guide?.Quest is { } quest)
                         {
-                            label = $"{label} (Quest {quest})";
                             questPin = shrineQuestPins.GetValueOrDefault(Ui.Norm(quest));
+                            var qName = questPin != null ? Assets.DisplayQuest(questPin.Id, quest) : L10n.T(quest);
+                            label = L10n.Chinese ? $"{L10n.T(label)}（{qName}）" : $"{label} (Quest {quest})";
                         }
                     }
                     details.Children.Add(Ui.Text(label, "muted small"));
@@ -474,23 +475,23 @@ public sealed class MapScreen : ViewBase
                     if (quests.Count == 1)
                     {
                         var q = quests[0];
-                        details.Children.Add(Ui.Text(q.Name, "h3"));
-                        details.Children.Add(Ui.Text($"Giver: {q.Giver}", "muted small"));
+                        details.Children.Add(Ui.Text(Assets.DisplayQuest(q.Id, q.Name), "h3"));
+                        details.Children.Add(Ui.Text((L10n.Chinese ? "委托人：" : "Giver: ") + Assets.OfficialName(q.Giver), "muted small"));
                         details.Children.Add(Ui.Text($"x {q.X:0} · y {q.Y:0} · z {q.Z:0}", "faint mono"));
                         details.Children.Add(DoneControl($"{q.Group}:{q.Id}"));
                         break;
                     }
                     foreach (var q in quests)
                     {
-                        details.Children.Add(Ui.Text(q.Name, "h3"));
-                        details.Children.Add(Ui.Text($"Giver: {q.Giver}", "muted small"));
+                        details.Children.Add(Ui.Text(Assets.DisplayQuest(q.Id, q.Name), "h3"));
+                        details.Children.Add(Ui.Text((L10n.Chinese ? "委托人：" : "Giver: ") + Assets.OfficialName(q.Giver), "muted small"));
                         details.Children.Add(DoneControl($"{q.Group}:{q.Id}"));
                     }
                     details.Children.Add(Ui.Text($"x {quests[0].X:0} · y {quests[0].Y:0} · z {quests[0].Z:0}", "faint mono"));
                     break;
                 }
             case BossPin b:
-                details.Children.Add(Ui.Text(b.Name, "h3"));
+                details.Children.Add(Ui.Text(Assets.DisplayActor(b.Actor, b.Name), "h3"));
                 details.Children.Add(Ui.Text(b.Kind, "muted small"));
                 details.Children.Add(Ui.Text($"x {b.X:0} · y {b.Y:0} · z {b.Z:0}", "faint mono"));
                 break;  // no manual control: the state comes from the save's revival flag and resets at Blood Moon
@@ -512,12 +513,12 @@ public sealed class MapScreen : ViewBase
     void NewPin(double x, double z)
     {
         details.Children.Clear();
-        var name = new TextBox { Text = "My pin", MaxLength = 60 };
+        var name = new TextBox { Text = L10n.T("My pin"), MaxLength = 60 };
         details.Children.Add(Ui.Text("New pin", "h3"));
         details.Children.Add(Ui.Text($"x {x:0} · z {z:0}", "faint mono"));
         details.Children.Add(name);
         details.Children.Add(Ui.Row(8,
-            Ui.Button("Add", () => { pins.Add(new Pin(x, z, string.IsNullOrWhiteSpace(name.Text) ? "Pin" : name.Text.Trim())); App.Store.Put("pins", pins); DrawPins(); Restyle(); details.Children.Clear(); }, "small primary"),
+            Ui.Button("Add", () => { pins.Add(new Pin(x, z, string.IsNullOrWhiteSpace(name.Text) ? L10n.T("Pin") : name.Text.Trim())); App.Store.Put("pins", pins); DrawPins(); Restyle(); details.Children.Clear(); }, "small primary"),
             Ui.Button("Cancel", () => details.Children.Clear(), "small ghost")));
         name.Focus(); name.SelectAll();
     }
@@ -621,7 +622,7 @@ public sealed class MapScreen : ViewBase
                 }
                 liveInfo.Text = (L10n.Chinese ? $"● 实时位置  x {x:0} · z {z:0}" : $"● Live  x {x:0} · z {z:0}") + (hour is double h ? $" · {Clock(h)}" : "");
                 clockBox.IsVisible = hour != null;
-                if (hour is double hh) clock.Text = $"{Clock(hh)}  {PartOfDay(hh)}";
+                if (hour is double hh) clock.Text = $"{Clock(hh)}  {L10n.T(PartOfDay(hh))}";
                 liveInfo.Foreground = Ui.Brush("Glow");
             }
             else

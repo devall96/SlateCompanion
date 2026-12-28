@@ -46,7 +46,13 @@ public static class TotkScreens
         var list = new List<SearchHit>();
         var d = App.Totk.Data;
         if (d == null) return list;
-        void Add(string kind, string name, string sub, string view, object? arg) => list.Add(new SearchHit(kind, name, sub, view, arg, Ui.Norm(name)));
+        void Add(string kind, string name, string sub, string view, object? arg)
+        {
+            var shown = L10n.T(name);
+            var norm = Ui.Norm(name);
+            if (shown != name) norm += " " + Ui.Norm(shown);
+            list.Add(new SearchHit(L10n.T(kind), shown, L10n.T(sub), view, arg, norm));
+        }
         foreach (var s in d.Shrines) Add("Shrine", s.Name, Tk.LayerName(s.Layer), "shrines", s.Id);
         foreach (var s in d.Lightroots) Add("Lightroot", s.Name, "Depths", "shrines", s.Id);
         foreach (var s in d.Towers) Add("Skyview tower", s.Name, "", "shrines", s.Id);
@@ -95,6 +101,7 @@ public static class Tk
         "temple" => "Temple", "shop" => "Shop", "landmark" => "Landmark", "shrine" => "Shrine", "lightroot" => "Lightroot", "tower" => "Skyview tower", _ => k,
     };
     public static string QuestCat(string c) => c switch { "main" => "Main quest", "adventure" => "Side adventure", "shrine" => "Shrine quest", "minigame" => "Mini-game", _ => "Side quest" };
+    public static string EffectName(string c) => D.Effects.GetValueOrDefault(c) ?? c;
 
     /// <summary>The closest named place to a spot (for Koroks, which have no names of their own).</summary>
     public static string Near(double x, double z, string layer)
@@ -106,10 +113,10 @@ public static class Tk
             double dd = (p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z);
             if (dd < bd) { bd = dd; best = p; }
         }
-        return best == null ? "" : $"{Math.Sqrt(bd):0} m from {best.Name}";
+        return best == null ? "" : (L10n.Chinese ? $"距 {best.Name} {Math.Sqrt(bd):0} 米" : $"{Math.Sqrt(bd):0} m from {best.Name}");
     }
 
-    public static string Coords(double x, double y, double z) => $"{x:0}, {z:0} · height {y:0}";
+    public static string Coords(double x, double y, double z) => L10n.Chinese ? $"{x:0}, {z:0} · 高度 {y:0}" : $"{x:0}, {z:0} · height {y:0}";
 
     /// <summary>The page shown while the game files aren't built (or the data couldn't be read).</summary>
     public static Control NotReady() => Ui.Empty("Tears of the Kingdom's game files aren't built yet. Open Settings to choose the TOTK PC folder.",
@@ -175,11 +182,11 @@ public sealed class TkHome : ViewBase
             if (sub != "") s.Children.Add(Ui.Text(sub, "faint"));
             return Ui.Panel(s, "panel", new Thickness(0, 0, 12, 0));
         }
-        tiles.Children.Add(Tile("Completion", $"{(all > 0 ? 100.0 * sum / all : 0):0.#}%", $"{sum} of {all} tracked"));
+        tiles.Children.Add(Tile("Completion", $"{(all > 0 ? 100.0 * sum / all : 0):0.#}%", L10n.Chinese ? $"已完成 {sum}/{all} 个追踪项目" : $"{sum} of {all} tracked"));
         tiles.Children.Add(Tile("Shrines", $"{shrines} / {d.Shrines.Count}", "", Ui.Meter(shrines, d.Shrines.Count, true)));
-        tiles.Children.Add(Tile("Korok seeds", $"{seeds} / {seedsAll}", $"{hidden} found · {carry} reunited", Ui.Meter(seeds, seedsAll)));
+        tiles.Children.Add(Tile("Korok seeds", $"{seeds} / {seedsAll}", L10n.Chinese ? $"已发现 {hidden} · 已汇合 {carry}" : $"{hidden} found · {carry} reunited", Ui.Meter(seeds, seedsAll)));
         tiles.Children.Add(Tile("Play time", PlayTime() is double t ? Ui.Duration(t) : "—",
-            p.Linked ? $"whole profile · {p.Slot?.Name.Replace("slot_", "slot ")} · {Ui.Ago(p.Modified)}" : "No save linked"));
+            p.Linked ? (L10n.Chinese ? $"当前配置总计 · {L10n.Slot(p.Slot?.Name)} · {Ui.Ago(p.Modified)}" : $"whole profile · {p.Slot?.Name.Replace("slot_", "slot ")} · {Ui.Ago(p.Modified)}") : "No save linked"));
         page.Children.Add(tiles);
 
         var bars = Ui.Stack(8, Ui.Text("PROGRESS", "h2"));
@@ -231,7 +238,7 @@ public sealed class TkHome : ViewBase
             Stat("Skyview towers", $"{towers} / {d.Towers.Count}");
             Stat("Lightroots", $"{roots} / {d.Lightroots.Count}");
             Stat("Compendium", $"{book} / {d.Compendium.Count}");
-            if (p.Position is { } at) Stat("Last save spot", $"{at[0]:0}, {at[2]:0} ({(at[1] < -100 ? "Depths" : Tk.LayerName(TotkData.LayerOf(at[1])))})");
+            if (p.Position is { } at) Stat("Last save spot", $"{at[0]:0}, {at[2]:0} ({L10n.T(at[1] < -100 ? "Depths" : Tk.LayerName(TotkData.LayerOf(at[1])))})");
             page.Children.Add(Ui.Stack(8, Ui.Text("FROM YOUR SAVE", "h2"), stats));
         }
         body.Content = page;
@@ -278,19 +285,21 @@ public sealed class TkShrines : ViewBase
         return Rows.Page(Ui.Header("Shrines & lightroots"), Tk.ListPage(filters, summary, md));
     }
 
-    static string Meta(TkPlaceRow r) => r.Place.Kind == "shrine" ? $"{Tk.LayerName(r.Place.Layer)} · {r.Place.Id.Replace("Dungeon", "No. ")}" : Tk.LayerName(r.Place.Layer);
+    static string Meta(TkPlaceRow r) => r.Place.Kind == "shrine" ? $"{L10n.T(Tk.LayerName(r.Place.Layer))} · {r.Place.Id.Replace("Dungeon", "No. ")}" : L10n.T(Tk.LayerName(r.Place.Layer));
 
     static Control Detail(TkPlaceRow r)
     {
         var p = r.Place;
-        var s = Ui.Stack(10, Ui.Text(p.Name, "h3"), Ui.Text($"{Tk.KindName(p.Kind)} · {Tk.LayerName(p.Layer)} · {Tk.Coords(p.X, p.Y, p.Z)}", "muted small"));
+        var s = Ui.Stack(10, Ui.Text(p.Name, "h3"), Ui.Text($"{L10n.T(Tk.KindName(p.Kind))} · {L10n.T(Tk.LayerName(p.Layer))} · {Tk.Coords(p.X, p.Y, p.Z)}", "muted small"));
         s.Children.Add(Ui.Row(8, Tk.MapButton(p.Id), Tk.WikiButton(p.Name)));
         var save = Tk.P.Save;
         if (p.Kind == "shrine")
         {
             var state = save?.Enum("DungeonState." + p.Id);
             var name = state == null ? null : new[] { "Hidden", "Appear", "Open", "Enter", "Clear" }.FirstOrDefault(n => Mm3.Hash(n) == state);
-            s.Children.Add(Ui.Text("In your save: " + (name switch { "Clear" => "cleared", "Enter" => "entered, not cleared", "Open" or "Appear" => "found, not entered", null => "—", _ => "not found yet" }), "small"));
+            s.Children.Add(Ui.Text((L10n.Chinese ? "存档状态：" : "In your save: ") + (L10n.Chinese
+                ? name switch { "Clear" => "已通关", "Enter" => "已进入，尚未通关", "Open" or "Appear" => "已发现，尚未进入", null => "—", _ => "尚未发现" }
+                : name switch { "Clear" => "cleared", "Enter" => "entered, not cleared", "Open" or "Appear" => "found, not entered", null => "—", _ => "not found yet" }), "small"));
             // each shrine has a lightroot right below it in the Depths
             var root = Tk.D.Lightroots.OrderBy(l => (l.X - p.X) * (l.X - p.X) + (l.Z - p.Z) * (l.Z - p.Z)).FirstOrDefault();
             if (root != null && Math.Abs(root.X - p.X) + Math.Abs(root.Z - p.Z) < 40)
@@ -323,7 +332,9 @@ public sealed class TkShrines : ViewBase
         string kind = group is "cave" or "well" ? "place" : group;
         var rows = list.Select(x => new TkPlaceRow($"{kind}:{x.Id}", x)).ToList();
         int done = rows.Count(r => p.IsDone(r.Key));
-        summary.Text = $"{done} of {rows.Count} done · {(group is "cave" or "well" ? "found" : "done")} in your save ticks itself, ticks by hand stay";
+        summary.Text = L10n.Chinese
+            ? $"已完成 {done}/{rows.Count} · 存档中{(group is "cave" or "well" ? "已发现" : "已完成")}的项目会自动勾选，手动勾选保留"
+            : $"{done} of {rows.Count} done · {(group is "cave" or "well" ? "found" : "done")} in your save ticks itself, ticks by hand stay";
         var shown = rows.Where(r => (q == "" || Ui.Norm(r.Place.Name).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key))).ToList();
         md.SetItems(shown, pick == null ? null : r => r.Place.Id == pick);
     }
@@ -356,7 +367,7 @@ public sealed class TkKoroks : ViewBase
     static Control Detail(TkKorokRow r)
     {
         var k = r.K;
-        var s = Ui.Stack(10, Ui.Text(k.Kind == "carry" ? "Korok who needs a lift" : "Hidden Korok", "h3"), Ui.Text($"{Tk.LayerName(k.Layer)} · {Tk.Coords(k.X, k.Y, k.Z)}", "muted small"), Ui.Text(r.Near, "small"));
+        var s = Ui.Stack(10, Ui.Text(k.Kind == "carry" ? "Korok who needs a lift" : "Hidden Korok", "h3"), Ui.Text($"{L10n.T(Tk.LayerName(k.Layer))} · {Tk.Coords(k.X, k.Y, k.Z)}", "muted small"), Ui.Text(r.Near, "small"));
         s.Children.Add(Tk.MapButton("korok:" + k.Id));
         s.Children.Add(Ui.Text(k.Kind == "carry"
             ? "A Korok with a heavy backpack waiting to be taken to its friend nearby: reuniting them gives two Korok seeds."
@@ -378,7 +389,9 @@ public sealed class TkKoroks : ViewBase
         var p = Tk.P;
         all ??= Tk.D.Koroks.Select(k => new TkKorokRow("korok:" + k.Id, k, Tk.Near(k.X, k.Z, k.Layer))).ToList();
         int hidden = all.Count(r => r.K.Kind == "hidden" && p.IsDone(r.Key)), carry = all.Count(r => r.K.Kind == "carry" && p.IsDone(r.Key));
-        summary.Text = $"{hidden + carry * 2} Korok seeds · {hidden} of {all.Count(r => r.K.Kind == "hidden")} hidden Koroks found · {carry} of {all.Count(r => r.K.Kind == "carry")} reunited";
+        summary.Text = L10n.Chinese
+            ? $"{hidden + carry * 2} 颗克洛格的果实 · 隐藏克洛格已找到 {hidden}/{all.Count(r => r.K.Kind == "hidden")} · 朋友汇合已完成 {carry}/{all.Count(r => r.K.Kind == "carry")}"
+            : $"{hidden + carry * 2} Korok seeds · {hidden} of {all.Count(r => r.K.Kind == "hidden")} hidden Koroks found · {carry} of {all.Count(r => r.K.Kind == "carry")} reunited";
         var shown = all.Where(r => (group == "all" || r.K.Kind == group || r.K.Layer == group) && (q == "" || Ui.Norm(r.Near).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key)));
         if (p.Position is { } pos) shown = shown.OrderBy(r => (r.K.X - pos[0]) * (r.K.X - pos[0]) + (r.K.Z - pos[2]) * (r.K.Z - pos[2]));
         md.SetItems(shown.ToList(), pick == null ? null : r => r.K.Id == pick || r.Key == pick);
@@ -417,13 +430,15 @@ public sealed class TkQuests : ViewBase
         bool done = p.IsDone("quest:" + x.Id);
         p.QuestStep.TryGetValue(x.Id, out var step);
         if (x.State == 0) s.Children.Add(Ui.Text("This quest's progress isn't kept where Slate Companion can read it: tick it by hand.", "faint"));
-        else s.Children.Add(Ui.Text("In your save: " + (done ? "complete" : step == null ? "not started" : $"step {Array.IndexOf(x.Steps, step) + 1} of {x.Steps.Length} ({Pretty(step)})"), "small"));
+        else s.Children.Add(Ui.Text((L10n.Chinese ? "存档进度：" : "In your save: ") + (L10n.Chinese
+            ? (done ? "已完成" : step == null ? "尚未开始" : $"第 {Array.IndexOf(x.Steps, step) + 1}/{x.Steps.Length} 步（{Pretty(step)}）")
+            : (done ? "complete" : step == null ? "not started" : $"step {Array.IndexOf(x.Steps, step) + 1} of {x.Steps.Length} ({Pretty(step)})")), "small"));
         s.Children.Add(Tk.Desc(x.Intro, "QUEST LOG"));
         // the log's entries as the game writes them, up to where the save is
         int reached = step == null ? 0 : Array.IndexOf(x.Steps, step);
         for (int i = 0; i < x.StepTexts.Length; i++)
-            if (done || i < Math.Max(1, reached) || p.Save == null) s.Children.Add(Tk.Desc(x.StepTexts[i], $"STEP {i + 1}"));
-        if (!done && x.StepTexts.Length > Math.Max(1, reached) && p.Save != null) s.Children.Add(Ui.Text($"{x.StepTexts.Length - Math.Max(1, reached)} later step(s) hidden until you get there.", "faint"));
+            if (done || i < Math.Max(1, reached) || p.Save == null) s.Children.Add(Tk.Desc(x.StepTexts[i], L10n.Chinese ? $"步骤 {i + 1}" : $"STEP {i + 1}"));
+        if (!done && x.StepTexts.Length > Math.Max(1, reached) && p.Save != null) s.Children.Add(Ui.Text(L10n.Chinese ? $"后续还有 {x.StepTexts.Length - Math.Max(1, reached)} 个步骤（推进至此阶段前暂隐藏以防剧透）。" : $"{x.StepTexts.Length - Math.Max(1, reached)} later step(s) hidden until you get there.", "faint"));
         if (done) s.Children.Add(Tk.Desc(x.Done, "COMPLETED"));
         return s;
     }
@@ -444,7 +459,9 @@ public sealed class TkQuests : ViewBase
     {
         var p = Tk.P;
         var rows = Tk.D.Quests.Where(x => x.Category == group).ToList();
-        summary.Text = $"{rows.Count(x => p.IsDone("quest:" + x.Id))} of {rows.Count} done · ticks itself from your save where the quest's progress is known";
+        summary.Text = L10n.Chinese
+            ? $"已完成 {rows.Count(x => p.IsDone("quest:" + x.Id))}/{rows.Count} · 可读取存档进度的挑战会自动勾选"
+            : $"{rows.Count(x => p.IsDone("quest:" + x.Id))} of {rows.Count} done · ticks itself from your save where the quest's progress is known";
         var shown = rows.Where(x => (q == "" || Ui.Norm(x.Name).Contains(q) || Ui.Norm(Meta(x)).Contains(q)) && (show == "all" || (show == "done") == p.IsDone("quest:" + x.Id))).ToList();
         md.SetItems(shown, pick == null ? null : x => x.Id == pick);
     }
@@ -481,14 +498,21 @@ public sealed class TkCooking : ViewBase
         ["CookMeat"] = "any meat", ["CookFish"] = "any fish", ["CookSpice"] = "any spice", ["CookEgg"] = "an egg", ["CookMilk"] = "fresh milk",
         ["CookButter"] = "goat butter", ["CookSugar"] = "cane sugar", ["CookSalt"] = "rock salt", ["CookRice"] = "Hylian rice", ["CookWheat"] = "Tabantha wheat",
     };
-    static string Mat(string m) => m.StartsWith('#') ? Tags.GetValueOrDefault(m[1..]) ?? System.Text.RegularExpressions.Regex.Replace(m[1..].Replace("Cook", ""), "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant() : Tk.D.Name(m);
+    static readonly Dictionary<string, string> TagItems = new()
+    {
+        ["CookSugar"] = "Item_Material_01", ["CookRice"] = "Item_Material_03", ["CookEgg"] = "Item_Material_04",
+        ["CookMilk"] = "Item_Material_05", ["CookButter"] = "Item_Material_06", ["CookWheat"] = "Item_Material_07", ["CookSalt"] = "Item_Ore_H",
+    };
+    static string Mat(string m) => !m.StartsWith('#') ? Tk.D.Name(m)
+        : (L10n.Chinese && TagItems.TryGetValue(m[1..], out var actor) && Tk.D.Item(actor) is { } it ? it.Name
+        : L10n.T(Tags.GetValueOrDefault(m[1..]) ?? System.Text.RegularExpressions.Regex.Replace(m[1..].Replace("Cook", ""), "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant()));
 
     protected override Control Build()
     {
         if (Tk.P.Data == null) return Rows.Page(Ui.Header("Cooking"), Tk.NotReady());
         md = new MasterDetail<TkCookRow>(r => Rows.Item(Tk.IconBox(r.Item?.Id ?? r.Id, 34), r.Name, r.Meta), Detail, 440, () => Ui.Text("Pick a dish or an ingredient.", "muted"));
         var filters = Ui.Row(10, Rows.SearchBox("Find…", s => { q = s; Refresh(); }, 220));
-        summary.Text = "The game's own recipe table and ingredient values.";
+        summary.Text = L10n.T("The game's own recipe table and ingredient values.");
         listPage = Tk.ListPage(filters, summary, md);
         var tabs = Rows.Chips([("pot", "Cooking pot"), ("recipes", "Recipes"), ("ingredients", "Ingredients")], group, g => { group = g; Draw(); });
         return Rows.Page(Ui.Header("Cooking", tabs), body);
@@ -517,6 +541,7 @@ public sealed class TkCooking : ViewBase
                 pot = new CookingPot(new PotSource
                 {
                     Data = data, Icon = (id, _) => Tk.Icon(id), Desc = id => Tk.D.Item(id)?.Desc,
+                    DisplayName = (id, fallback) => L10n.Chinese ? Tk.D.Item(id)?.Name ?? fallback : fallback,
                     Pot = () => PotBitmap(folder), EnsurePot = () => Task.Run(() => TotkCooking.EnsurePot(folder, install)),
                     EffectLabel = e => char.ToUpperInvariant(e[0]) + e[1..] + (Meaning.TryGetValue(e, out var m) ? $" ({m})" : ""),
                     Carried = id => Tk.P.Save == null ? null : id == "" ? 0 : Tk.P.Pouch("Material").Where(m => m.Id == id).Sum(m => m.Count),
@@ -545,12 +570,12 @@ public sealed class TkCooking : ViewBase
         if (r.Recipes != null)
         {
             s.Children.Add(Tk.Desc(Tk.D.Item(r.Id)?.Desc));
-            s.Children.Add(Ui.Text(r.Recipes.Length == 1 ? "RECIPE" : $"{r.Recipes.Length} WAYS TO MAKE IT", "h2"));
+            s.Children.Add(Ui.Text(r.Recipes.Length == 1 ? "RECIPE" : (L10n.Chinese ? $"{r.Recipes.Length} 种制作方法" : $"{r.Recipes.Length} WAYS TO MAKE IT"), "h2"));
             foreach (var rec in r.Recipes)
             {
                 var lines = Ui.Stack(2);
-                foreach (var m in rec.Materials) lines.Children.Add(Ui.Text("• " + string.Join(" or ", m.Select(Mat)), "small"));
-                if (rec.Hearts > 0) lines.Children.Add(Ui.Text($"+{rec.Hearts / 4.0:0.##} hearts bonus", "faint"));
+                foreach (var m in rec.Materials) lines.Children.Add(Ui.Text("• " + string.Join(L10n.Chinese ? " 或 " : " or ", m.Select(Mat)), "small"));
+                if (rec.Hearts > 0) lines.Children.Add(Ui.Text(L10n.Chinese ? $"额外恢复 +{rec.Hearts / 4.0:0.##} 颗心" : $"+{rec.Hearts / 4.0:0.##} hearts bonus", "faint"));
                 s.Children.Add(Ui.Panel(lines, "panel"));
             }
             s.Children.Add(Ui.Text("Add effect ingredients (critters, monster parts for elixirs; herbs, mushrooms, fruit and meat for meals) to give a dish its effect. Different effects cancel out.", "faint"));
@@ -558,13 +583,13 @@ public sealed class TkCooking : ViewBase
         else if (r.Item is { } i)
         {
             s.Children.Add(Tk.Desc(i.Desc));
-            if (i.Hp > 0) s.Children.Add(Ui.Text($"Hearts: {i.Hp / 4.0:0.##} raw · cooked about {i.Hp * 2 / 4.0:0.##}", "small"));
-            if (i.Cure is { } c) s.Children.Add(Ui.Text("Effect: " + (Tk.D.Effects.GetValueOrDefault(c) ?? c), "small"));
-            if (i.Buy > 0 || i.Sell > 0) s.Children.Add(Ui.Text($"Buy {i.Buy} · sell {i.Sell} rupees", "faint"));
+            if (i.Hp > 0) s.Children.Add(Ui.Text(L10n.Chinese ? $"恢复生命：生食 {i.Hp / 4.0:0.##} 颗心 · 烹调后约 {i.Hp * 2 / 4.0:0.##} 颗心" : $"Hearts: {i.Hp / 4.0:0.##} raw · cooked about {i.Hp * 2 / 4.0:0.##}", "small"));
+            if (i.Cure is { } c) s.Children.Add(Ui.Text("Effect: " + Tk.EffectName(c), "small"));
+            if (i.Buy > 0 || i.Sell > 0) s.Children.Add(Ui.Text(L10n.Chinese ? $"买价 {i.Buy} · 售价 {i.Sell} 卢比" : $"Buy {i.Buy} · sell {i.Sell} rupees", "faint"));
             var uses = Tk.D.Recipes.Where(x => x.Materials.Any(m => m.Contains(i.Id))).Select(x => x.Name).Distinct().Take(12).ToList();
-            if (uses.Count > 0) s.Children.Add(Ui.Text("Named in: " + string.Join(", ", uses), "small"));
+            if (uses.Count > 0) s.Children.Add(Ui.Text("Named in: " + string.Join(L10n.Chinese ? "、" : ", ", uses), "small"));
             var have = Tk.P.Pouch("Material").FirstOrDefault(m => m.Id == i.Id)?.Count ?? 0;
-            if (Tk.P.Save != null) s.Children.Add(Ui.Text($"You carry {have}", "faint"));
+            if (Tk.P.Save != null) s.Children.Add(Ui.Text(L10n.Chinese ? $"当前持有 {have} 个" : $"You carry {have}", "faint"));
         }
         return s;
     }
@@ -584,8 +609,8 @@ public sealed class TkCooking : ViewBase
     {
         var d = Tk.D;
         List<TkCookRow> rows = group == "recipes"
-            ? d.Recipes.GroupBy(r => r.Result).Select(g => new TkCookRow(g.Key, g.First().Name, $"{g.Count()} recipe{(g.Count() == 1 ? "" : "s")}", [.. g], null)).OrderBy(r => r.Name).ToList()
-            : d.Items.Where(i => i.Category == "Material").OrderBy(i => i.Sort).Select(i => new TkCookRow(i.Id, i.Name, i.Cure is { } c ? d.Effects.GetValueOrDefault(c) ?? c : i.Hp > 0 ? $"{i.Hp / 4.0:0.##} hearts" : "", null, i)).ToList();
+            ? d.Recipes.GroupBy(r => r.Result).Select(g => new TkCookRow(g.Key, g.First().Name, L10n.Chinese ? $"{g.Count()} 种配方" : $"{g.Count()} recipe{(g.Count() == 1 ? "" : "s")}", [.. g], null)).OrderBy(r => r.Name).ToList()
+            : d.Items.Where(i => i.Category == "Material").OrderBy(i => i.Sort).Select(i => new TkCookRow(i.Id, i.Name, i.Cure is { } c ? Tk.EffectName(c) : i.Hp > 0 ? (L10n.Chinese ? $"{i.Hp / 4.0:0.##} 颗心" : $"{i.Hp / 4.0:0.##} hearts") : "", null, i)).ToList();
         var shown = rows.Where(r => q == "" || Ui.Norm(r.Name).Contains(q) || Ui.Norm(r.Meta).Contains(q)).ToList();
         md.SetItems(shown, pick == null ? null : r => r.Id == pick);
     }
@@ -628,7 +653,7 @@ public sealed class TkCompendium : ViewBase
     {
         var p = Tk.P;
         var rows = Tk.D.Compendium.Where(c => group == "all" || c.Category == group).ToList();
-        summary.Text = $"{rows.Count(c => p.IsDone("book:" + c.Id))} of {rows.Count} registered";
+        summary.Text = L10n.Chinese ? $"已登录 {rows.Count(c => p.IsDone("book:" + c.Id))}/{rows.Count}" : $"{rows.Count(c => p.IsDone("book:" + c.Id))} of {rows.Count} registered";
         md.SetItems(rows.Where(c => (q == "" || Ui.Norm(c.Name).Contains(q)) && (show == "all" || (show == "done") == p.IsDone("book:" + c.Id))).ToList(), pick == null ? null : c => c.Id == pick);
     }
 }
@@ -653,7 +678,7 @@ public sealed class TkArmor : ViewBase
         return Rows.Page(Ui.Header("Armor & upgrades"), Tk.ListPage(filters, summary, md));
     }
 
-    static string Meta(TotkArmor a) => string.Join(" · ", new[] { a.Slot, a.Ranks.Length > 1 ? $"defense {a.Ranks[0].Defense}–{a.Ranks[^1].Defense}" : $"defense {a.Ranks[0].Defense}" });
+    static string Meta(TotkArmor a) => L10n.Joined([a.Slot, a.Ranks.Length > 1 ? (L10n.Chinese ? $"防御 {a.Ranks[0].Defense}–{a.Ranks[^1].Defense}" : $"defense {a.Ranks[0].Defense}–{a.Ranks[^1].Defense}") : (L10n.Chinese ? $"防御 {a.Ranks[0].Defense}" : $"defense {a.Ranks[0].Defense}")]);
 
     /// <summary>The rank owned in the save (0 = as found), or null.</summary>
     int? Rank(TotkArmor a)
@@ -667,7 +692,7 @@ public sealed class TkArmor : ViewBase
         var s = Ui.Stack(10, Ui.Row(12, Tk.IconBox(a.Id, 72), Ui.Stack(2, Ui.Text(a.Name, "h3"), Ui.Text(Meta(a), "muted small"))));
         s.Children.Add(Tk.Desc(a.Desc));
         int? have = Rank(a);
-        s.Children.Add(Ui.Text(have == null ? "Not in your save's inventory." : have == 0 ? "You have it, not upgraded yet." : $"You have it at ★{have}.", "small"));
+        s.Children.Add(Ui.Text(have == null ? "Not in your save's inventory." : have == 0 ? "You have it, not upgraded yet." : (L10n.Chinese ? $"当前强化等级：★{have}。" : $"You have it at ★{have}."), "small"));
         var mats = Tk.P.Pouch("Material").GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
         if (a.Ranks.Length > 1)
         {
@@ -677,20 +702,22 @@ public sealed class TkArmor : ViewBase
             {
                 var r = a.Ranks[i];
                 bool done = have != null && have > i;
-                var lines = Ui.Stack(2, Ui.Text($"★{i} → ★{i + 1}: defense {r.Defense} → {a.Ranks[i + 1].Defense}" + (r.Price > 0 ? $" · {r.Price} rupees" : ""), done ? "small done" : "small"));
+                var lines = Ui.Stack(2, Ui.Text(L10n.Chinese
+                    ? $"★{i} → ★{i + 1}：防御 {r.Defense} → {a.Ranks[i + 1].Defense}" + (r.Price > 0 ? $" · {r.Price} 卢比" : "")
+                    : $"★{i} → ★{i + 1}: defense {r.Defense} → {a.Ranks[i + 1].Defense}" + (r.Price > 0 ? $" · {r.Price} rupees" : ""), done ? "small done" : "small"));
                 foreach (var m in r.Next)
                 {
                     int got = mats.GetValueOrDefault(m.Id);
-                    lines.Children.Add(Ui.Row(6, Tk.IconBox(m.Id, 22), Ui.Text($"{Tk.D.Name(m.Id)} ×{m.Count}", "small"), Tk.P.Save != null && !done ? Ui.Text($"(you have {got})", got >= m.Count ? "faint done" : "faint") : new Panel()));
+                    lines.Children.Add(Ui.Row(6, Tk.IconBox(m.Id, 22), Ui.Text($"{Tk.D.Name(m.Id)} ×{m.Count}", "small"), Tk.P.Save != null && !done ? Ui.Text(L10n.Chinese ? $"（持有 {got}）" : $"(you have {got})", got >= m.Count ? "faint done" : "faint") : new Panel()));
                     if (!done) need[m.Id] = need.GetValueOrDefault(m.Id) + m.Count;
                 }
                 s.Children.Add(Ui.Panel(lines, "panel"));
             }
             if (need.Count > 0)
             {
-                s.Children.Add(Ui.Text("STILL NEEDED FOR ★" + (a.Ranks.Length - 1), "h2"));
+                s.Children.Add(Ui.Text(L10n.Chinese ? $"升至 ★{a.Ranks.Length - 1} 仍需材料" : "STILL NEEDED FOR ★" + (a.Ranks.Length - 1), "h2"));
                 foreach (var (id, n) in need.OrderBy(k => Tk.D.Name(k.Key)))
-                    s.Children.Add(Ui.Row(6, Tk.IconBox(id, 22), Ui.Text($"{Tk.D.Name(id)}: {n}" + (Tk.P.Save != null ? $" (have {mats.GetValueOrDefault(id)})" : ""), "small")));
+                    s.Children.Add(Ui.Row(6, Tk.IconBox(id, 22), Ui.Text($"{Tk.D.Name(id)}: {n}" + (Tk.P.Save != null ? (L10n.Chinese ? $"（持有 {mats.GetValueOrDefault(id)}）" : $" (have {mats.GetValueOrDefault(id)})") : ""), "small")));
             }
         }
         else s.Children.Add(Ui.Text("This piece can't be upgraded.", "faint"));
@@ -705,7 +732,9 @@ public sealed class TkArmor : ViewBase
     {
         owned = Tk.P.Pouch("Armor").Select(i => i.Id).ToHashSet();
         var rows = Tk.D.Armor.Where(a => slot == "all" || a.Slot == slot).ToList();
-        summary.Text = $"{rows.Count(a => Rank(a) != null)} of {rows.Count} owned · upgrade costs from the game's own table";
+        summary.Text = L10n.Chinese
+            ? $"已持有 {rows.Count(a => Rank(a) != null)}/{rows.Count} · 强化材料读取自游戏内置参数表"
+            : $"{rows.Count(a => Rank(a) != null)} of {rows.Count} owned · upgrade costs from the game's own table";
         md.SetItems(rows.Where(a => (q == "" || Ui.Norm(a.Name).Contains(q) || Ui.Norm(a.Set).Contains(q)) && (show == "all" || (show == "owned") == (Rank(a) != null))).ToList(), pick == null ? null : a => a.Id == pick);
     }
 }
@@ -722,7 +751,7 @@ public sealed class TkGuides : ViewBase
         if (Tk.P.Data == null) return Rows.Page(Ui.Header("Guides & tips"), Tk.NotReady());
         md = new MasterDetail<TotkTip>(t => Rows.Item(null, t.Name, Group(t.Id)), t => Ui.Stack(10, Ui.Text(t.Name, "h3"), Ui.Text(Group(t.Id), "muted small"), Tk.Desc(t.Text, "THE GAME'S TIP")), 460,
             () => Ui.Stack(10, Ui.Text("The game's own tips, from your game files.", "muted"), Ui.Text("For walkthroughs and maps of everything, the Zelda Dungeon rune opens its Tears of the Kingdom guide.", "faint")));
-        summary.Text = "The tips Tears of the Kingdom shows while loading, all in one place";
+        summary.Text = L10n.T("The tips Tears of the Kingdom shows while loading, all in one place");
         return Rows.Page(Ui.Header("Guides & tips"), Tk.ListPage(Rows.SearchBox("Find a tip…", s => { q = s; Refresh(); }, 260), summary, md));
     }
     static string Group(string id) => System.Text.RegularExpressions.Regex.Replace(id.Split('_')[0], "(?<=[a-z])(?=[A-Z])", " ");

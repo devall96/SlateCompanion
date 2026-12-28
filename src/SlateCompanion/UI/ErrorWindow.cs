@@ -19,7 +19,7 @@ public sealed class ErrorWindow : Window
 
     ErrorWindow(string title, string message, string? details, string? crashFile)
     {
-        Title = "Slate Companion — " + title;
+        Title = "Slate Companion — " + L10n.T(title);
         Width = 560; SizeToContent = SizeToContent.Height; CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Ui.Brush("Bg");

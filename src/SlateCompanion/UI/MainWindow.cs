@@ -536,13 +536,13 @@ public sealed class MainWindow : Window
             var v = await Updater.CheckAsync();
             Log.Info(v == null ? "Update check: this is the newest version" : $"Update check: {v} is available");
             if (v == null || v == s.SkippedVersion) return;
-            var status = Ui.Text($"Slate Companion {v} is available (you have {Updater.Version}).", "small");
+            var status = Ui.Text(L10n.Chinese ? $"Slate Companion {v} 已发布（当前版本 {Updater.Version}）。" : $"Slate Companion {v} is available (you have {Updater.Version}).", "small");
             Button? now = null;
             now = Ui.Button("Update and restart", async () =>
             {
                 now!.IsEnabled = false;
-                try { await Updater.DownloadAndRestartAsync(p => Dispatcher.UIThread.Post(() => status.Text = $"Downloading Slate Companion {v}… {p}%")); }
-                catch (Exception e) { now.IsEnabled = true; ErrorWindow.Show("Update failed", $"Slate Companion {v} couldn't be installed. Your current version still works.", e); }
+                try { await Updater.DownloadAndRestartAsync(p => Dispatcher.UIThread.Post(() => status.Text = L10n.Chinese ? $"正在下载 Slate Companion {v}… {p}%" : $"Downloading Slate Companion {v}… {p}%")); }
+                catch (Exception e) { now.IsEnabled = true; ErrorWindow.Show(L10n.T("Update failed"), L10n.Chinese ? $"无法安装 Slate Companion {v}，当前版本仍可正常使用。" : $"Slate Companion {v} couldn't be installed. Your current version still works.", e); }
             }, "primary small");
             var later = Ui.Button("Later", () => updateBar.IsVisible = false, "ghost small");
             var skip = Ui.Button("Skip this version", () => { App.Progress.SaveSettings(x => x.SkippedVersion = v); updateBar.IsVisible = false; }, "ghost small");
@@ -650,7 +650,7 @@ public sealed class MainWindow : Window
             b.Classes.Add("chip");
             b.Classes.Set("on", on);
             b.BorderThickness = new Thickness(1);
-            ToolTip.SetTip(b, def.Name + $" ({def.Port})" + (set ? "" : " — not set up yet: opens its setup"));
+            ToolTip.SetTip(b, L10n.Chinese ? $"{L10n.T(def.Name)}（{def.Port}）{(set ? "" : " — 尚未配置：点击打开配置向导")}" : def.Name + $" ({def.Port})" + (set ? "" : " — not set up yet: opens its setup"));
             b.Click += (_, _) =>
             {
                 if (on) return;

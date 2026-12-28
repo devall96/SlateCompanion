@@ -152,9 +152,9 @@ public static class Games
         Status = () =>
         {
             var t = App.Totk;
-            if (t.Error != null) return ("Save unreadable: " + t.Error, "Orange", null);
-            if (!t.Linked) return (t.Settings.InstallFolder == null ? "No game linked — set it up" : "No save found yet", "Faint", null);
-            return ($"TOTK · {t.Slot?.Name.Replace("slot_", "slot ")} · saved {Ui.Ago(t.Modified)}", "Glow", t.Modified);
+            if (t.Error != null) return (L10n.T("Save unreadable: " + t.Error), "Orange", null);
+            if (!t.Linked) return (L10n.T(t.Settings.InstallFolder == null ? "No game linked — set it up" : "No save found yet"), "Faint", null);
+            return (L10n.Chinese ? $"王国之泪 · {L10n.Slot(t.Slot?.Name)} · 保存于 {Ui.Ago(t.Modified)}" : $"TOTK · {t.Slot?.Name.Replace("slot_", "slot ")} · saved {Ui.Ago(t.Modified)}", "Glow", t.Modified);
         },
         Play = new("TEARS OF THE KINGDOM", "YOUR COPIES OF TEARS OF THE KINGDOM",
             () => (App.Totk.Settings.UseClearSkies, App.Totk.Settings.ClearSkiesPreset, App.Totk.Settings.InstallFolder),
@@ -188,9 +188,9 @@ public static class Games
         Status = () =>
         {
             var l = App.Longshot;
-            if (l.Install == null) return ("No game linked — set it up", "Faint", null);
-            if (l.Newest is not { } n) return ("No save found yet", "Faint", null);
-            return ($"OOT · {n.Label} · saved {Ui.Ago(n.Modified)}", "Glow", n.Modified);
+            if (l.Install == null) return (L10n.T("No game linked — set it up"), "Faint", null);
+            if (l.Newest is not { } n) return (L10n.T("No save found yet"), "Faint", null);
+            return (L10n.Chinese ? $"时之笛 · {L10n.OotSlot(n.Name)} · 保存于 {Ui.Ago(n.Modified)}" : $"OOT · {n.Label} · saved {Ui.Ago(n.Modified)}", "Glow", n.Modified);
         },
         Play = new("OCARINA OF TIME", "YOUR COPIES OF LONGSHOT",
             () => (App.Longshot.Settings.UseClearSkies, App.Longshot.Settings.ClearSkiesPreset, App.Longshot.Settings.InstallFolder),
