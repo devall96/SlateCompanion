@@ -225,7 +225,7 @@ public sealed class SetupOverlay : Border
             foreach (var r in found)
             {
                 var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-                g.Children.Add(Ui.Stack(2, Ui.Text("Longshot" + (Longshot.LongshotInstall.Built(r) ? "" : " (not built yet)"), "h3"), Ui.Text(Ui.ShortPath(r), "faint mono")));
+                g.Children.Add(Ui.Stack(2, Longshot.LongshotInstall.Built(r) ? Ui.Program("Longshot", "h3") : Ui.Text("Longshot (not built yet)", "h3"), Ui.Text(Ui.ShortPath(r), "faint mono")));
                 var dir = r;
                 var use = Ui.Button("Use this", () => UseLongshot(dir), "primary");
                 use.VerticalAlignment = VerticalAlignment.Center;

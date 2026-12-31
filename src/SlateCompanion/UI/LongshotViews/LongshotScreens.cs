@@ -376,7 +376,7 @@ public sealed class LsPlay : ViewBase
     {
         var p = Ls.P;
         var s = Ui.Stack(12);
-        s.Children.Add(LaunchView.Head(Ui.Glyph("launch", 48), "OCARINA OF TIME", install != null ? NameOf(install) : "The Legend of Zelda: Ocarina of Time, on PC with Longshot"));
+        s.Children.Add(LaunchView.Head(Ui.Glyph("launch", 48), "OCARINA OF TIME", install != null ? NameOf(install) : "The Legend of Zelda: Ocarina of Time, on PC with Longshot", install != null));
         if (install == null || Ls.Program == null)
         {
             s.Children.Add(Ls.Wrap(install == null ? "No Longshot install chosen. Add the one you play with below." : (L10n.Chinese ? $"在 {Ui.ShortPath(install)} 中未找到 Longshot 程序。" : "Longshot's program wasn't found in " + Ui.ShortPath(install) + ".")));
@@ -490,7 +490,8 @@ public sealed class LsPlay : ViewBase
     {
         bool chosen = string.Equals(dir, install, StringComparison.OrdinalIgnoreCase);
         var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        top.Children.Add(Ui.Stack(2, Ls.Wrap(NameOf(dir), "h3"), Ui.Text(Ui.ShortPath(dir), "faint small mono")));
+        var name = Ui.Program(NameOf(dir), "h3"); name.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+        top.Children.Add(Ui.Stack(2, name, Ui.Text(Ui.ShortPath(dir), "faint small mono")));
         if (chosen) { var t = Ui.Tag("Play starts this one", "done"); Grid.SetColumn(t, 1); t.VerticalAlignment = VerticalAlignment.Top; top.Children.Add(t); }
         var buttons = new WrapPanel();
         void B(string text, Action a) { var b = Ui.Button(text, a, "small ghost"); b.Margin = new Thickness(0, 4, 6, 0); buttons.Children.Add(b); }
@@ -813,7 +814,7 @@ public sealed class LsSettings : ViewBase
         var p = Ls.P;
         var page = Ui.Stack(16, Ui.Header("Saves & settings"));
 
-        var game = Ui.Stack(8, Ui.Text("LONGSHOT", "h2"));
+        var game = Ui.Stack(8, Ui.Program("LONGSHOT", "h2"));
         game.Children.Add(Ui.Row(8, Ui.Text("Install", "faint small"), Ui.Text(p.Install != null ? Ui.ShortPath(p.Install) : "none chosen", "small mono")));
         game.Children.Add(Ui.Row(8, Ui.Button("Choose on Play", () => App.Main.Go("launch"), "small ghost")));
         var profiles = p.Profiles();

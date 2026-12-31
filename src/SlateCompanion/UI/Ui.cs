@@ -90,6 +90,9 @@ public static class Ui
         return t;
     }
 
+    /// <summary>A program's own name: never translated ("Longshot" is an item in Ocarina of Time too).</summary>
+    public static TextBlock Program(string name, string? classes = null) { var t = Text("", classes); t.Text = name; return t; }
+
     public static Border Panel(Control child, string classes = "panel", Thickness? margin = null)
     {
         var b = new Border { Child = child, Margin = margin ?? new Thickness(0) };

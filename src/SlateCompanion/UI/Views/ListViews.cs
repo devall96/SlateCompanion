@@ -162,7 +162,7 @@ public sealed class ShrinesView : ViewBase
         var regions = new ComboBox { ItemsSource = new[] { L10n.T("All regions") }.Concat(regionKeys.Select(L10n.T)).ToList(), SelectedIndex = 0, MinWidth = 180 };
         regions.SelectionChanged += (_, _) => { region = regions.SelectedIndex <= 0 ? "" : regionKeys[regions.SelectedIndex - 1]; Refresh(); };
         var filters = Ui.Row(10, Rows.SearchBox("Find a shrine…", s => { q = s; Refresh(); }),
-            Rows.Chips([("all", "All"), ("todo", "Not done"), ("done", "Done"), ("dlc", "DLC")], filter, f => { filter = f; Refresh(); }), regions);
+            Rows.Chips([("all", "All"), ("todo", L10n.Chinese ? "未完成" : "Not done"), ("done", "Done"), ("dlc", "DLC")], filter, f => { filter = f; Refresh(); }), regions);
         var body = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         body.Children.Add(filters);
         md.Margin = new Thickness(0, 12, 0, 0);

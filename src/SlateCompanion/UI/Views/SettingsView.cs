@@ -311,7 +311,7 @@ public sealed class SettingsView : ViewBase
             var g = def.Id;
             bool on = App.Games.Contains(g);
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            row.Children.Add(Ui.Stack(1, Ui.Text(def.Name, "h3"), Ui.Text(def.Port, "faint")));
+            row.Children.Add(Ui.Stack(1, Ui.Text(def.Name, "h3"), Ui.Program(def.Port, "faint")));
             var game = g;
             Control right = g == Look.Game ? Ui.Tag("On screen", "blue")
                 : on ? Ui.Button("Switch to it", () => App.SwitchGame(game), "small")

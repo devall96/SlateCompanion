@@ -275,11 +275,11 @@ public sealed class LaunchView : ViewBase
 
     // ---------------------------------------------------------------- helpers
 
-    internal static Control Head(Control? icon, string title, string sub)
+    internal static Control Head(Control? icon, string title, string sub, bool isName = false)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         if (icon != null) { icon.Margin = new Thickness(0, 0, 14, 0); icon.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(icon); }
-        var t = Ui.Text(sub, "muted small"); t.TextWrapping = TextWrapping.Wrap;
+        var t = isName ? Ui.Program(sub, "muted small") : Ui.Text(sub, "muted small"); t.TextWrapping = TextWrapping.Wrap;
         var st = Ui.Stack(2, Ui.Text(title, "h2"), t); st.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(st, 1); g.Children.Add(st);
         return g;
