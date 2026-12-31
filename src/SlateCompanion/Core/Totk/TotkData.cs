@@ -56,8 +56,29 @@ public sealed class TotkData
     {
         var copy = (TotkData)MemberwiseClone();
         copy.items = null;
+        copy.sourceNames = null;
         copy.CookingSource = this;
         return copy;
+    }
+
+    Dictionary<(Type, string), string>? sourceNames;
+    /// <summary>What the built data calls something shown under its Chinese name (for searching, and for English websites).</summary>
+    internal string SourceName<T>(string id, string shown)
+    {
+        if (CookingSource is not { } d) return shown;
+        if (sourceNames == null)
+        {
+            var names = new Dictionary<(Type, string), string>();
+            foreach (var x in d.Shrines.Concat(d.Lightroots).Concat(d.Towers).Concat(d.Places)) names.TryAdd((typeof(TotkPlace), x.Id), x.Name);
+            foreach (var x in d.Quests) names.TryAdd((typeof(TotkQuest), x.Id), x.Name);
+            foreach (var x in d.Items) names.TryAdd((typeof(TotkItem), x.Id), x.Name);
+            foreach (var x in d.Compendium) names.TryAdd((typeof(TotkEntry), x.Id), x.Name);
+            foreach (var x in d.Armor) names.TryAdd((typeof(TotkArmor), x.Id), x.Name);
+            foreach (var x in d.Recipes) names.TryAdd((typeof(TotkRecipe), x.Result), x.Name);
+            foreach (var x in d.Tips) names.TryAdd((typeof(TotkTip), x.Id), x.Name);
+            sourceNames = names;
+        }
+        return sourceNames.GetValueOrDefault((typeof(T), id), shown);
     }
 
     Dictionary<string, TotkItem>? items;

@@ -70,7 +70,7 @@ public sealed class CookingView : ViewBase
     Control Recipes()
     {
         string Slot(DishSlot s) => s.AnyOf != null ? string.Join(L10n.Chinese ? " 或 " : " or ", s.AnyOf.Select(i => data.IngredientById.TryGetValue(i, out var x) ? Assets.DisplayActor(x.Id, x.Name) : i))
-            : (L10n.Chinese ? "任意" : "any ") + string.Join(" / ", (s.AnyOfTags ?? []).Select(t => L10n.T(GameData.TitleCase(t.Replace("Cook", "").Trim()))));
+            : (L10n.Chinese ? "任意" : "any ") + string.Join(" / ", (s.AnyOfTags ?? []).Select(t => L10n.Chinese ? L10n.T(GameData.TitleCase(t.Replace("Cook", "").Trim())) : t.Replace("Cook", "").Trim().ToLowerInvariant()));
         var md = new MasterDetail<Dish>(
             d => Rows.Item(Ui.Img(Assets.Icon(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), 36), 36), Assets.DisplayActor(Assets.DishActor(d.BaseId ?? d.Id, d.Effect), d.Name), d.Kind),
             d =>
@@ -94,7 +94,7 @@ public sealed class CookingView : ViewBase
     Control Ingredients()
     {
         var md = new MasterDetail<Ingredient>(
-            i => Rows.Item(Ui.Img(Assets.Icon(i.Id, 36), 36), Assets.DisplayActor(i.Id, i.Name), L10n.Joined([Pretty(i.Category), i.Effect != null ? EffectLabel.GetValueOrDefault(i.Effect, i.Effect) : null]), Ui.Text(i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : "", "mono faint")),
+            i => Rows.Item(Ui.Img(Assets.Icon(i.Id, 36), 36), Assets.DisplayActor(i.Id, i.Name), L10n.Joined([Pretty(i.Category), i.Effect != null && L10n.Chinese ? EffectLabel.GetValueOrDefault(i.Effect, i.Effect) : i.Effect]), Ui.Text(i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : "", "mono faint")),
             i => Ui.StackOf(8, Ui.Img(Assets.Icon(i.Id, 96), 96), Ui.Text(Assets.DisplayActor(i.Id, i.Name), "h3"), Ui.Text(Pretty(i.Category), "muted"), Ui.GameDesc(Assets.Desc(i.Id)),
                 Ui.Text(L10n.Chinese ? $"生食恢复：{i.Hearts / 4.0:0.##} 颗心 · 售价 {i.SellPrice} 卢比" + (i.BuyPrice > 0 ? $" · 买价 {i.BuyPrice} 卢比" : "") : $"Hearts (raw): {i.Hearts / 4.0:0.##} · sells for {i.SellPrice} rupees" + (i.BuyPrice > 0 ? $" · buy {i.BuyPrice}" : ""), "small"),
                 Ui.Text(i.Effect != null ? (L10n.Chinese ? $"效果：{L10n.T(EffectLabel.GetValueOrDefault(i.Effect, i.Effect))}（强度 {i.Potency}）" : $"Effect: {EffectLabel.GetValueOrDefault(i.Effect, i.Effect)} (potency {i.Potency})") : "No effect", "small"),

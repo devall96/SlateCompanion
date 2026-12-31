@@ -238,7 +238,7 @@ public sealed class TkMap : ViewBase
                 s.Children.Add(Ui.Text($"{L10n.T(Tk.KindName(p.Kind))} · {L10n.T(Tk.LayerName(p.Layer))}", "muted small"));
                 s.Children.Add(Ui.Row(8, Ui.Check(KeyOf(it), Restyle), Ui.Text(Tk.P.FromSave(KeyOf(it)) ? (p.Kind is "cave" or "well" or "landmark" or "town" or "stable" ? "Found in your save" : "Done in your save") : "Tick by hand", "small")));
                 if (p.Kind is "shrine" or "lightroot" or "tower" or "cave" or "well") s.Children.Add(Ui.Button("Open in the list", () => App.Main.Go("shrines", p.Id), "small"));
-                s.Children.Add(Tk.WikiButton(p.Name));
+                s.Children.Add(Tk.WikiButton(Tk.D.SourceName<TotkPlace>(p.Id, p.Name)));
                 break;
             case TotkKorok k:
                 s.Children.Add(Ui.Text(k.Kind == "carry" ? "Korok who needs a lift" : "Hidden Korok", "h3"));

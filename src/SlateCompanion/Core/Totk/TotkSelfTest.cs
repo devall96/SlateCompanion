@@ -109,6 +109,13 @@ public static class TotkSelfTest
                         var view = TotkBuilder.ChineseView(d, dir);
                         Check(view.Locations.GetValueOrDefault("Place") == "测试地点" && d.Locations["Place"] == "Place of " + what
                             && view.CookingSource == d, how + ": optional Chinese display leaves the original data intact");
+                        d.Places.Add(new TotkPlace("Test", "English name", "town", "surface", 0, 0, 0));
+                        var named = d.DisplayCopy(); named.Places = [d.Places[^1] with { Name = "测试" }];
+                        Check(named.SourceName<TotkPlace>("Test", "测试") == "English name" && d.SourceName<TotkPlace>("Test", "English name") == "English name"
+                            && named.SourceName<TotkQuest>("Test", "测试") == "测试", how + ": the built data's name is found again by its id");
+                        d.Language = "TWzh";
+                        Check(TotkBuilder.ChineseView(d, dir) == d, how + ": a text language picked by the player stays");
+                        d.Language = "USen";
                         Check(TotkCooking.Load(Path.Combine(work, "out-" + how), dir, view) != null, how + ": cooking tables read");
                         string? missing = null;
                         try { TotkBuilder.BuildData(f, "JPja"); } catch (FileNotFoundException e) { missing = e.Message; }

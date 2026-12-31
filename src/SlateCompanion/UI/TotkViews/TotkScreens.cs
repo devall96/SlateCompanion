@@ -46,23 +46,24 @@ public static class TotkScreens
         var list = new List<SearchHit>();
         var d = App.Totk.Data;
         if (d == null) return list;
-        void Add(string kind, string name, string sub, string view, object? arg)
+        void Add(string kind, string name, string sub, string view, object? arg, string source)
         {
             var shown = L10n.T(name);
             var norm = Ui.Norm(name);
+            if (source != name) norm += " " + Ui.Norm(source);
             if (shown != name) norm += " " + Ui.Norm(shown);
             list.Add(new SearchHit(L10n.T(kind), shown, L10n.T(sub), view, arg, norm));
         }
-        foreach (var s in d.Shrines) Add("Shrine", s.Name, Tk.LayerName(s.Layer), "shrines", s.Id);
-        foreach (var s in d.Lightroots) Add("Lightroot", s.Name, "Depths", "shrines", s.Id);
-        foreach (var s in d.Towers) Add("Skyview tower", s.Name, "", "shrines", s.Id);
-        foreach (var p in d.Places) Add(Tk.KindName(p.Kind), p.Name, Tk.LayerName(p.Layer), "map", p.Id);
-        foreach (var q in d.Quests) Add(Tk.QuestCat(q.Category), q.Name, q.Location ?? q.Giver ?? "", "quests", q.Id);
-        foreach (var c in d.Compendium) Add("Compendium", c.Name, c.Category, "compendium", c.Id);
-        foreach (var a in d.Armor) Add("Armor", a.Name, a.Set ?? "", "armor", a.Id);
-        foreach (var r in d.Recipes.GroupBy(r => r.Result).Select(g => g.First())) Add("Recipe", r.Name, "", "cooking", r.Result);
-        foreach (var i in d.Items.Where(i => i.Category is "Material")) Add("Material", i.Name, "", "cooking", "ing:" + i.Id);
-        foreach (var t in d.Tips) Add("Tip", t.Name, "", "guides", t.Id);
+        foreach (var s in d.Shrines) Add("Shrine", s.Name, Tk.LayerName(s.Layer), "shrines", s.Id, d.SourceName<TotkPlace>(s.Id, s.Name));
+        foreach (var s in d.Lightroots) Add("Lightroot", s.Name, "Depths", "shrines", s.Id, d.SourceName<TotkPlace>(s.Id, s.Name));
+        foreach (var s in d.Towers) Add("Skyview tower", s.Name, "", "shrines", s.Id, d.SourceName<TotkPlace>(s.Id, s.Name));
+        foreach (var p in d.Places) Add(Tk.KindName(p.Kind), p.Name, Tk.LayerName(p.Layer), "map", p.Id, d.SourceName<TotkPlace>(p.Id, p.Name));
+        foreach (var q in d.Quests) Add(Tk.QuestCat(q.Category), q.Name, q.Location ?? q.Giver ?? "", "quests", q.Id, d.SourceName<TotkQuest>(q.Id, q.Name));
+        foreach (var c in d.Compendium) Add("Compendium", c.Name, c.Category, "compendium", c.Id, d.SourceName<TotkEntry>(c.Id, c.Name));
+        foreach (var a in d.Armor) Add("Armor", a.Name, a.Set ?? "", "armor", a.Id, d.SourceName<TotkArmor>(a.Id, a.Name));
+        foreach (var r in d.Recipes.GroupBy(r => r.Result).Select(g => g.First())) Add("Recipe", r.Name, "", "cooking", r.Result, d.SourceName<TotkRecipe>(r.Result, r.Name));
+        foreach (var i in d.Items.Where(i => i.Category is "Material")) Add("Material", i.Name, "", "cooking", "ing:" + i.Id, d.SourceName<TotkItem>(i.Id, i.Name));
+        foreach (var t in d.Tips) Add("Tip", t.Name, "", "guides", t.Id, d.SourceName<TotkTip>(t.Id, t.Name));
         return list;
     }
 }
@@ -123,6 +124,9 @@ public static class Tk
         Ui.Button("Open Settings", () => App.Main.Go("settings"), "primary"));
 
     public static Button MapButton(string id) => Ui.Button("Show on map", () => App.Main.Go("map", id), "small");
+    /// <summary>True if the shown name, or the one the built data has for it, holds what was typed.</summary>
+    public static bool Named<T>(string id, string name, string q) => Ui.Norm(name).Contains(q) || Ui.Norm(D.SourceName<T>(id, name)).Contains(q);
+
     public static Button WikiButton(string name) => Ui.Button("Zelda Dungeon", () => ZeldaDungeonView.Open("https://www.zeldadungeon.net/wiki/index.php?search=" + Uri.EscapeDataString(name + " Tears of the Kingdom")), "small ghost");
 
     public static Control Desc(string? text, string label = "IN-GAME") => Ui.GameDesc(text, label) ?? new Panel();
@@ -291,7 +295,7 @@ public sealed class TkShrines : ViewBase
     {
         var p = r.Place;
         var s = Ui.Stack(10, Ui.Text(p.Name, "h3"), Ui.Text($"{L10n.T(Tk.KindName(p.Kind))} · {L10n.T(Tk.LayerName(p.Layer))} · {Tk.Coords(p.X, p.Y, p.Z)}", "muted small"));
-        s.Children.Add(Ui.Row(8, Tk.MapButton(p.Id), Tk.WikiButton(p.Name)));
+        s.Children.Add(Ui.Row(8, Tk.MapButton(p.Id), Tk.WikiButton(Tk.D.SourceName<TotkPlace>(p.Id, p.Name))));
         var save = Tk.P.Save;
         if (p.Kind == "shrine")
         {
@@ -335,7 +339,7 @@ public sealed class TkShrines : ViewBase
         summary.Text = L10n.Chinese
             ? $"已完成 {done}/{rows.Count} · 存档中{(group is "cave" or "well" ? "已发现" : "已完成")}的项目会自动勾选，手动勾选保留"
             : $"{done} of {rows.Count} done · {(group is "cave" or "well" ? "found" : "done")} in your save ticks itself, ticks by hand stay";
-        var shown = rows.Where(r => (q == "" || Ui.Norm(r.Place.Name).Contains(q)) && (show == "all" || (show == "done") == p.IsDone(r.Key))).ToList();
+        var shown = rows.Where(r => (q == "" || Tk.Named<TotkPlace>(r.Place.Id, r.Place.Name, q)) && (show == "all" || (show == "done") == p.IsDone(r.Key))).ToList();
         md.SetItems(shown, pick == null ? null : r => r.Place.Id == pick);
     }
 }
@@ -426,7 +430,7 @@ public sealed class TkQuests : ViewBase
         var p = Tk.P;
         var s = Ui.Stack(10, Ui.Text(x.Name, "h3"));
         if (Meta(x) is { Length: > 0 } m) s.Children.Add(Ui.Text(m, "muted small"));
-        s.Children.Add(Ui.Row(8, Ui.Tag(Tk.QuestCat(x.Category)), Tk.WikiButton(x.Name)));
+        s.Children.Add(Ui.Row(8, Ui.Tag(Tk.QuestCat(x.Category)), Tk.WikiButton(Tk.D.SourceName<TotkQuest>(x.Id, x.Name))));
         bool done = p.IsDone("quest:" + x.Id);
         p.QuestStep.TryGetValue(x.Id, out var step);
         if (x.State == 0) s.Children.Add(Ui.Text("This quest's progress isn't kept where Slate Companion can read it: tick it by hand.", "faint"));
@@ -462,7 +466,7 @@ public sealed class TkQuests : ViewBase
         summary.Text = L10n.Chinese
             ? $"已完成 {rows.Count(x => p.IsDone("quest:" + x.Id))}/{rows.Count} · 可读取存档进度的挑战会自动勾选"
             : $"{rows.Count(x => p.IsDone("quest:" + x.Id))} of {rows.Count} done · ticks itself from your save where the quest's progress is known";
-        var shown = rows.Where(x => (q == "" || Ui.Norm(x.Name).Contains(q) || Ui.Norm(Meta(x)).Contains(q)) && (show == "all" || (show == "done") == p.IsDone("quest:" + x.Id))).ToList();
+        var shown = rows.Where(x => (q == "" || Tk.Named<TotkQuest>(x.Id, x.Name, q) || Ui.Norm(Meta(x)).Contains(q)) && (show == "all" || (show == "done") == p.IsDone("quest:" + x.Id))).ToList();
         md.SetItems(shown, pick == null ? null : x => x.Id == pick);
     }
 }
@@ -611,7 +615,7 @@ public sealed class TkCooking : ViewBase
         List<TkCookRow> rows = group == "recipes"
             ? d.Recipes.GroupBy(r => r.Result).Select(g => new TkCookRow(g.Key, g.First().Name, L10n.Chinese ? $"{g.Count()} 种配方" : $"{g.Count()} recipe{(g.Count() == 1 ? "" : "s")}", [.. g], null)).OrderBy(r => r.Name).ToList()
             : d.Items.Where(i => i.Category == "Material").OrderBy(i => i.Sort).Select(i => new TkCookRow(i.Id, i.Name, i.Cure is { } c ? Tk.EffectName(c) : i.Hp > 0 ? (L10n.Chinese ? $"{i.Hp / 4.0:0.##} 颗心" : $"{i.Hp / 4.0:0.##} hearts") : "", null, i)).ToList();
-        var shown = rows.Where(r => q == "" || Ui.Norm(r.Name).Contains(q) || Ui.Norm(r.Meta).Contains(q)).ToList();
+        var shown = rows.Where(r => q == "" || (group == "recipes" ? Tk.Named<TotkRecipe>(r.Id, r.Name, q) : Tk.Named<TotkItem>(r.Id, r.Name, q)) || Ui.Norm(r.Meta).Contains(q)).ToList();
         md.SetItems(shown, pick == null ? null : r => r.Id == pick);
     }
 }
@@ -640,7 +644,7 @@ public sealed class TkCompendium : ViewBase
         var s = Ui.Stack(10);
         if (Ui.Picture(Tk.Picture(c.Id), 420) is { } pic) s.Children.Add(pic);
         s.Children.Add(Ui.Text(c.Name, "h3"));
-        s.Children.Add(Ui.Row(8, Ui.Tag(c.Category), Tk.WikiButton(c.Name)));
+        s.Children.Add(Ui.Row(8, Ui.Tag(c.Category), Tk.WikiButton(Tk.D.SourceName<TotkEntry>(c.Id, c.Name))));
         s.Children.Add(Tk.Desc(c.Desc));
         s.Children.Add(Ui.Text(Tk.P.FromSave("book:" + c.Id) ? "Registered in your save (photo taken or bought)." : "Not in your compendium yet: take its picture with the camera.", "faint"));
         return s;
@@ -654,7 +658,7 @@ public sealed class TkCompendium : ViewBase
         var p = Tk.P;
         var rows = Tk.D.Compendium.Where(c => group == "all" || c.Category == group).ToList();
         summary.Text = L10n.Chinese ? $"已登录 {rows.Count(c => p.IsDone("book:" + c.Id))}/{rows.Count}" : $"{rows.Count(c => p.IsDone("book:" + c.Id))} of {rows.Count} registered";
-        md.SetItems(rows.Where(c => (q == "" || Ui.Norm(c.Name).Contains(q)) && (show == "all" || (show == "done") == p.IsDone("book:" + c.Id))).ToList(), pick == null ? null : c => c.Id == pick);
+        md.SetItems(rows.Where(c => (q == "" || Tk.Named<TotkEntry>(c.Id, c.Name, q)) && (show == "all" || (show == "done") == p.IsDone("book:" + c.Id))).ToList(), pick == null ? null : c => c.Id == pick);
     }
 }
 
@@ -721,7 +725,7 @@ public sealed class TkArmor : ViewBase
             }
         }
         else s.Children.Add(Ui.Text("This piece can't be upgraded.", "faint"));
-        s.Children.Add(Tk.WikiButton(a.Name));
+        s.Children.Add(Tk.WikiButton(Tk.D.SourceName<TotkArmor>(a.Id, a.Name)));
         return s;
     }
 
@@ -735,7 +739,7 @@ public sealed class TkArmor : ViewBase
         summary.Text = L10n.Chinese
             ? $"已持有 {rows.Count(a => Rank(a) != null)}/{rows.Count} · 强化材料读取自游戏内置参数表"
             : $"{rows.Count(a => Rank(a) != null)} of {rows.Count} owned · upgrade costs from the game's own table";
-        md.SetItems(rows.Where(a => (q == "" || Ui.Norm(a.Name).Contains(q) || Ui.Norm(a.Set).Contains(q)) && (show == "all" || (show == "owned") == (Rank(a) != null))).ToList(), pick == null ? null : a => a.Id == pick);
+        md.SetItems(rows.Where(a => (q == "" || Tk.Named<TotkArmor>(a.Id, a.Name, q) || Ui.Norm(a.Set).Contains(q)) && (show == "all" || (show == "owned") == (Rank(a) != null))).ToList(), pick == null ? null : a => a.Id == pick);
     }
 }
 
@@ -757,5 +761,5 @@ public sealed class TkGuides : ViewBase
     static string Group(string id) => System.Text.RegularExpressions.Regex.Replace(id.Split('_')[0], "(?<=[a-z])(?=[A-Z])", " ");
     protected override void OnShown(object? arg) { if (md != null) Refresh(arg as string); }
     void Refresh() => Refresh(null);
-    void Refresh(string? pick) => md.SetItems(Tk.D.Tips.Where(t => q == "" || Ui.Norm(t.Name).Contains(q) || Ui.Norm(t.Text).Contains(q)).ToList(), pick == null ? null : t => t.Id == pick);
+    void Refresh(string? pick) => md.SetItems(Tk.D.Tips.Where(t => q == "" || Tk.Named<TotkTip>(t.Id, t.Name, q) || Ui.Norm(t.Text).Contains(q)).ToList(), pick == null ? null : t => t.Id == pick);
 }

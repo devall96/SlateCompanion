@@ -203,7 +203,8 @@ public sealed class TotkBuilder
     // Only the view is translated. Keep the original tables for cooking and never write the overlay to data.json.
     internal static TotkData ChineseView(TotkData source, string? install)
     {
-        if (source.Language == "CNzh" || string.IsNullOrEmpty(install)) return source;
+        // (a text language picked in Settings, such as Traditional Chinese, stays as picked)
+        if (source.Language is not ("USen" or "EUen") || string.IsNullOrEmpty(install)) return source;
         try
         {
             using var f = TotkFiles.Open(install);
