@@ -41,7 +41,7 @@ public static class TotkCooking
         using var f = TotkFiles.Open(installFolder);
         if (f == null) return null;
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var (ingredients, recipes) = Build(f, data);
+        var (ingredients, recipes) = Build(f, data.CookingSource ?? data);
         Directory.CreateDirectory(dir);
         File.WriteAllText(ing, JsonSerializer.Serialize(new { ingredients }, Options));
         File.WriteAllText(rec, JsonSerializer.Serialize(recipes, Options));

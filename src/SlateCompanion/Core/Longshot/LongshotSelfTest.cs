@@ -40,6 +40,13 @@ public static class LongshotSelfTest
         Check("land mask: a spot off it moves to the nearest land", Math.Abs(nx - 0.375) < 1e-9 && Math.Abs(ny - 0.25) < 1e-9);
 
         // the Remake's text: UTF-8 MSBT (TOTK's is UTF-16), a colour tag in it dropped, hard wraps joined
+        var english = new Dictionary<string, byte[]> { ["ActorMsg/Npc.msbt"] = Msbt8("Test_Name", "Example"u8.ToArray()) };
+        var chinese = new Dictionary<string, byte[]> { ["ActorMsg/Npc.msbt"] = Msbt8("Test_Name", "示例"u8.ToArray()) };
+        Check("Chinese names match by label", LongshotGameMaps.MatchNames(english, chinese).GetValueOrDefault("Example") == "示例");
+        english["LocationMsg/Location.msbt"] = Msbt8("Here", "Example"u8.ToArray());
+        chinese["LocationMsg/Location.msbt"] = Msbt8("Here", "另一处"u8.ToArray());
+        Check("ambiguous Chinese names keep the source", !LongshotGameMaps.MatchNames(english, chinese).ContainsKey("Example"));
+
         var msbt = Msbt8("Npc_Test_Name", [.. "Old "u8, 0x0E, 0, 0, 0, 3, 2, 0, 0xAA, 0xBB, .. "Man\nOf the Lake"u8, 0x0F, 0, 0, 0, 3, .. "é"u8]);
         var text = GameText.Read(msbt);
         Check("game text: UTF-8 MSBT read, tags dropped, lines joined", text.GetValueOrDefault("Npc_Test_Name") == "Old Man Of the Lakeé");

@@ -118,6 +118,65 @@ public sealed class LongshotGameMaps
     /// <summary>The built maps (null until built for this copy of the game).</summary>
     public Data? Loaded => data;
 
+    // A per-install, in-memory lookup. Never write the player's text into the map cache.
+    readonly Lock nameLock = new();
+    string? nameInstall, nameStamp;
+    Dictionary<string, string>? names;
+
+    internal string ChineseName(string? install, string value)
+    {
+        if (install == null || value.Length > 100 || value.Contains('\n')) return value;
+        lock (nameLock)
+        {
+            if (names == null || install != nameInstall)
+            {
+                nameInstall = install;
+                names = [];
+                try
+                {
+                    nameStamp = StampOf(install);
+                    using var f = TotkFiles.OpenLongshot(install);
+                    if (f == null) return value;
+                    string? Pack(string lang) => f.FindVersioned("Mals/" + lang, ".sarc.zs")
+                        ?? (f.Exists($"Mals/{lang}.sarc.zs") ? $"Mals/{lang}.sarc.zs" : null);
+                    var en = Pack("USen") ?? Pack("EUen");
+                    var zh = Pack("CNzh");
+                    if (en == null || zh == null) return value;
+                    names = MatchNames(GameAssets.Sarc(f.Read(en)), GameAssets.Sarc(f.Read(zh)));
+                }
+                catch (Exception e) { Log.Warn("Could not read the optional Longshot Chinese text: " + e.Message); }
+            }
+            return names.GetValueOrDefault(value, value);
+        }
+    }
+
+    internal void RefreshNames(string? install)
+    {
+        lock (nameLock)
+            if (names != null && (install != nameInstall || StampOf(install) != nameStamp)) names = null;
+    }
+
+    internal static Dictionary<string, string> MatchNames(Dictionary<string, byte[]> en, Dictionary<string, byte[]> zh)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in new[] { "ActorMsg/PouchContent.msbt", "ActorMsg/Npc.msbt", "LocationMsg/Location.msbt" })
+        {
+            if (!en.TryGetValue(file, out var a) || !zh.TryGetValue(file, out var b)) continue;
+            var translated = GameText.Read(b);
+            foreach (var (id, name) in GameText.Read(a))
+            {
+                if (file.StartsWith("ActorMsg/", StringComparison.Ordinal) && !id.EndsWith("_Name", StringComparison.Ordinal)) continue;
+                if (string.IsNullOrWhiteSpace(name) || name.Contains('\n')) continue;
+                if (!translated.TryGetValue(id, out var text) || string.IsNullOrWhiteSpace(text) || text.Contains('\n')
+                    || (result.TryGetValue(name, out var prev) && prev != text)) ambiguous.Add(name);
+                else result[name] = text;
+            }
+        }
+        foreach (var key in ambiguous) result.Remove(key);
+        return result;
+    }
+
     /// <summary>What the maps were built from: the index of the player's .nup (it changes when the game updates).</summary>
     public static string? StampOf(string? install)
     {

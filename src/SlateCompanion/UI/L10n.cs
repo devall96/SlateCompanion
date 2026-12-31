@@ -28,6 +28,11 @@ public static class L10n
     {
         if (!Chinese || string.IsNullOrEmpty(value)) return value;
         if (Strings.Value.TryGetValue(value, out var s)) return s;
+        if (Look.Game == "longshot" && !Program.Demo && App.Longshot is { } ls)
+        {
+            var name = ls.GameMaps.ChineseName(ls.Settings.InstallFolder, value);
+            if (name != value) return name;
+        }
         // Translate presentation-only compositions without touching their internal IDs.
         if (value.StartsWith("• ", StringComparison.Ordinal)) return "• " + T(value[2..]);
         foreach (var (prefix, translated) in new (string, string)[]

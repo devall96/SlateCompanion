@@ -51,6 +51,15 @@ public sealed class TotkData
 
     public static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    internal TotkData? CookingSource { get; private set; }
+    internal TotkData DisplayCopy()
+    {
+        var copy = (TotkData)MemberwiseClone();
+        copy.items = null;
+        copy.CookingSource = this;
+        return copy;
+    }
+
     Dictionary<string, TotkItem>? items;
     public TotkItem? Item(string id) => (items ??= Items.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First())).GetValueOrDefault(id);
     /// <summary>A name for an actor: the item's, the compendium's, or the id itself.</summary>
