@@ -15,6 +15,8 @@ public sealed class PotSource
     public required Func<string, string?> Desc { get; init; }
     /// <summary>The actor whose picture and description a dish shows (Breath of the Wild has one per effect).</summary>
     public Func<string, string?, string> DishActor { get; init; } = (recipe, _) => recipe;
+    /// <summary>Display name for an actor id and fallback English name.</summary>
+    public Func<string, string, string> DisplayName { get; init; } = Assets.DisplayActor;
     /// <summary>The game's pot, drawn from the player's game files (null: a pot drawn by the app).</summary>
     public Func<Bitmap?> Pot { get; init; } = () => null;
     public Func<Task<bool>>? EnsurePot { get; init; }
@@ -79,12 +81,12 @@ public sealed class CookingPot
             tools.Children.Add(mine);
         }
         var grid = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (var i in ings.Where(i => (Category == "" || i.Category == Category) && (Query == "" || L10n.Matches(i.Name, Query) || Ui.Norm(Assets.DisplayActor(i.Id, i.Name)).Contains(Query))))
+        foreach (var i in ings.Where(i => (Category == "" || i.Category == Category) && (Query == "" || L10n.Matches(i.Name, Query) || Ui.Norm(src.DisplayName(i.Id, i.Name)).Contains(Query))))
         {
             var have = src.Carried(i.Id);
             if (OnlyCarried && have is not > 0) continue;
-            var sub = string.Join(" · ", new[] { i.Effect is { } e ? src.EffectLabel(e).Split(' ')[0] : null, i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : null, have > 0 ? $"×{have}" : null }.Where(x => x != null));
-            var label = Ui.Stack(0, Ui.Text(Assets.DisplayActor(i.Id, i.Name), "small"), Ui.Text(sub.Length > 0 ? sub : Pretty(i.Category), "faint"));
+            var sub = string.Join(" · ", new[] { i.Effect is { } e ? L10n.T(src.EffectLabel(e)).Split(' ', '（')[0] : null, i.Hearts > 0 ? $"{i.Hearts / 4.0:0.##}♥" : null, have > 0 ? $"×{have}" : null }.Where(x => x != null));
+            var label = Ui.Stack(0, Ui.Text(src.DisplayName(i.Id, i.Name), "small"), Ui.Text(sub.Length > 0 ? sub : Pretty(i.Category), "faint"));
             var pic = Ui.Img(src.Icon(i.Id, 32), 32);
             var b = new Button
             {
@@ -134,14 +136,14 @@ public sealed class CookingPot
             double cx = W / 2 - Math.Cos(a) * 120, cy = 92 - Math.Sin(a) * 48;
             var ing = src.Data.IngredientById[Pot[i]];
             Control face = src.Icon(Pot[i], 64) is { } icon ? new Image { Source = icon, Width = 58, Height = 58, Clip = new EllipseGeometry(new Rect(0, 0, 58, 58)) }
-                : new TextBlock { Text = Assets.DisplayActor(ing.Id, ing.Name), FontSize = 11, TextWrapping = TextWrapping.Wrap, Width = 58, TextAlignment = TextAlignment.Center };
+                : new TextBlock { Text = src.DisplayName(ing.Id, ing.Name), FontSize = 11, TextWrapping = TextWrapping.Wrap, Width = 58, TextAlignment = TextAlignment.Center };
             var b = new Button { Content = face, Padding = new Thickness(2), Background = new SolidColorBrush(Look.Parse("#B0071116")), BorderBrush = Ui.Brush("Glow"), CornerRadius = new CornerRadius(30), Width = 66, Height = 66 };
-            ToolTip.SetTip(b, Assets.DisplayActor(ing.Id, ing.Name) + (L10n.Chinese ? "（点击取出）" : " (click to take it out)"));
+            ToolTip.SetTip(b, src.DisplayName(ing.Id, ing.Name) + (L10n.Chinese ? "（点击取出）" : " (click to take it out)"));
             b.Click += (_, _) => { Pot.RemoveAt(idx); redraw(); };
             Canvas.SetLeft(b, cx - 33); Canvas.SetTop(b, cy - 33);
             canvas.Children.Add(b);
         }
-        var hint = Ui.Text(Pot.Count == 0 ? "Drag ingredients into the pot, or click them" : $"{Pot.Count} of 5 · click one to take it out", "faint small");
+        var hint = Ui.Text(Pot.Count == 0 ? "Drag ingredients into the pot, or click them" : (L10n.Chinese ? $"已放入 {Pot.Count}/5 · 点击食材可取出" : $"{Pot.Count} of 5 · click one to take it out"), "faint small");
         hint.HorizontalAlignment = HorizontalAlignment.Center;
         var target = new Border { Child = Ui.Stack(4, canvas, hint), Padding = new Thickness(8), CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1.5), BorderBrush = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Center, Background = Brushes.Transparent };
         Drag.Target(target, d => d.StartsWith("ing:", StringComparison.Ordinal) && Pot.Count < 5, d => Add(d[4..]));
@@ -154,24 +156,24 @@ public sealed class CookingPot
         CookResult r;
         try { r = CookingSimulator.Cook(Pot, src.Data, BloodMoon); }
         catch (ArgumentException e) { return Ui.Text(e.Message, "muted"); }
-        var dish = Ui.Text(Assets.DisplayActor(src.DishActor(r.RecipeId, r.Effect), r.Name)); dish.FontSize = 22; dish.FontWeight = FontWeight.SemiBold; dish.Foreground = Ui.Brush("Glow2");
+        var dish = Ui.Text(src.DisplayName(src.DishActor(r.RecipeId, r.Effect), r.Name)); dish.FontSize = 22; dish.FontWeight = FontWeight.SemiBold; dish.Foreground = Ui.Brush("Glow2");
         var actor = src.DishActor(r.RecipeId, r.Effect);
         var pic = Ui.Img(src.Icon(actor, 72), 72);
         var s = Ui.Stack(8, Ui.Text("RESULT", "eyebrow"), pic != null ? Ui.Row(12, pic, dish) : dish);
         if (Ui.GameDesc(src.Desc(actor) ?? src.Desc(r.RecipeId)) is { } gd) s.Children.Add(gd);
-        if (r.FullRestore) s.Children.Add(Ui.Row(8, Ui.Tag("Full recovery", "done"), Ui.Text($"+{r.ExtraHearts} extra hearts")));
-        else s.Children.Add(Ui.Row(8, Hearts(r.Hearts), Ui.Text(r.Hearts == 4 ? "1 heart" : $"{r.Hearts / 4.0:0.##} hearts", "muted")));
+        if (r.FullRestore) s.Children.Add(Ui.Row(8, Ui.Tag("Full recovery", "done"), Ui.Text(L10n.Chinese ? $"+{r.ExtraHearts} 颗额外心心" : $"+{r.ExtraHearts} extra hearts")));
+        else s.Children.Add(Ui.Row(8, Hearts(r.Hearts), Ui.Text(L10n.Chinese ? $"{r.Hearts / 4.0:0.##} 颗心" : (r.Hearts == 4 ? "1 heart" : $"{r.Hearts / 4.0:0.##} hearts"), "muted")));
         if (r.Effect != null)
         {
             var parts = new List<string>();
-            if (r.Effect == "sunny") parts.Add($"restores {r.Level / 4.0:0.##} gloom-damaged hearts");
-            else if (r.Level is > 0 and <= 3 && r.Effect is not ("hearty" or "energizing" or "enduring")) parts.Add($"level {r.Level}");
+            if (r.Effect == "sunny") parts.Add(L10n.Chinese ? $"恢复 {r.Level / 4.0:0.##} 颗因瘴气受损的心心" : $"restores {r.Level / 4.0:0.##} gloom-damaged hearts");
+            else if (r.Level is > 0 and <= 3 && r.Effect is not ("hearty" or "energizing" or "enduring")) parts.Add(L10n.Chinese ? $"等级 {r.Level}" : $"level {r.Level}");
             if (r.DurationSec > 0) parts.Add($"{r.DurationSec / 60}:{r.DurationSec % 60:00}");
-            if (r.StaminaWheels is double w) parts.Add($"{w:0.#} wheel{(w == 1 ? "" : "s")}");
-            if (r.ExtraStaminaWheels is double ew) parts.Add($"+{ew:0.#} wheels");
+            if (r.StaminaWheels is double w) parts.Add(L10n.Chinese ? $"{w:0.#} 圈精力" : $"{w:0.#} wheel{(w == 1 ? "" : "s")}");
+            if (r.ExtraStaminaWheels is double ew) parts.Add(L10n.Chinese ? $"+{ew:0.#} 圈额外精力" : $"+{ew:0.#} wheels");
             s.Children.Add(Ui.Row(8, Ui.Tag(src.EffectLabel(r.Effect), "orange"), Ui.Text(string.Join(" · ", parts), "small")));
         }
-        s.Children.Add(Ui.Text($"Sells for {r.SellPrice} rupees · critical cook: {r.Critical} ({r.CritChance}%)", "muted small"));
+        s.Children.Add(Ui.Text(L10n.Chinese ? $"售价 {r.SellPrice} 卢比 · 大成功：{L10n.T(r.Critical)}（概率 {r.CritChance}%）" : $"Sells for {r.SellPrice} rupees · critical cook: {r.Critical} ({r.CritChance}%)", "muted small"));
         foreach (var w in r.Warnings) s.Children.Add(new Border { Classes = { "note" }, Child = Ui.Text(w, "small") });
         if (src.Note != null) s.Children.Add(Ui.Text(src.Note, "faint"));
         return s;

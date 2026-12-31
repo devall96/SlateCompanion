@@ -151,7 +151,7 @@ public sealed class LaunchView : ViewBase
     async void Rename(SwInstall i)
     {
         var box = new TextBox { Text = NameOf(i), Width = 360 };
-        var w = new Window { Title = "Rename", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        var w = new Window { Title = L10n.T("Rename"), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
         var ok = Ui.Button("Save", () => w.Close(true), "primary"); ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text("A name for this copy", "h3"), box, Ui.Row(8, ok, cancel)) };
@@ -167,15 +167,15 @@ public sealed class LaunchView : ViewBase
         var top = TopLevel.GetTopLevel(this)!;
         if (OperatingSystem.IsWindows())
         {
-            var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your Savage Wind folder (the one with savagewind.exe)" });
+            var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your Savage Wind folder (the one with savagewind.exe)") });
             var path = picked.FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return;
-            if (!File.Exists(Path.Combine(path, "savagewind.exe"))) { ErrorWindow.Show("That isn't a Savage Wind folder", "There's no savagewind.exe in " + Ui.ShortPath(path) + "."); return; }
+            if (!File.Exists(Path.Combine(path, "savagewind.exe"))) { ErrorWindow.Show(L10n.T("That isn't a Savage Wind folder"), L10n.Chinese ? $"{Ui.ShortPath(path)} 中没有 savagewind.exe。" : "There's no savagewind.exe in " + Ui.ShortPath(path) + "."); return; }
             App.Progress.SaveSettings(x => { if (!x.SavageWindFolders.Contains(path, StringComparer.OrdinalIgnoreCase)) x.SavageWindFolders.Add(path); x.HiddenInstalls.Remove(Path.Combine(path, "savagewind.exe")); x.GameProgram = Path.Combine(path, "savagewind.exe"); });
         }
         else
         {
-            var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Choose Savage Wind's AppImage (or a savagewind program)" });
+            var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = L10n.T("Choose Savage Wind's AppImage (or a savagewind program)") });
             var path = picked.FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return;
             App.Progress.SaveSettings(x => { if (!x.SavageWindPrograms.Contains(path)) x.SavageWindPrograms.Add(path); x.HiddenInstalls.Remove(path); x.GameProgram = path; });
@@ -222,7 +222,7 @@ public sealed class LaunchView : ViewBase
         bool newer = csRelease != null && v != null && Launcher.CompareVersions(csRelease.Version, v) > 0;
         if (newer)
         {
-            s.Children.Add(Ui.Row(8, Ui.Tag("Update", "orange"), Ui.Text($"Clear Skies {csRelease!.Version} is available (you have {v}).", "small"),
+            s.Children.Add(Ui.Row(8, Ui.Tag("Update", "orange"), Ui.Text(L10n.Chinese ? $"Clear Skies {csRelease!.Version} 可用（当前版本 {v}）。" : $"Clear Skies {csRelease!.Version} is available (you have {v}).", "small"),
                 Ui.Button(csUpdating ? "Updating…" : "Update", UpdateClearSkies, "small primary")));
             ((Control)((Panel)s.Children[^1]).Children[^1]).IsEnabled = !csUpdating;
             var t = Ui.Text(cs.AppImage
@@ -231,7 +231,9 @@ public sealed class LaunchView : ViewBase
             t.TextWrapping = TextWrapping.Wrap; s.Children.Add(t);
         }
         else
-            s.Children.Add(Ui.Text($"Clear Skies {v ?? "(version unknown)"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · up to date" : csCheckError != null ? " · couldn't check for updates" : ""), "faint small"));
+            s.Children.Add(Ui.Text(L10n.Chinese
+                ? $"Clear Skies {v ?? "（版本未知）"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · 已是最新" : csCheckError != null ? " · 无法检查更新" : "")
+                : $"Clear Skies {v ?? "(version unknown)"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · up to date" : csCheckError != null ? " · couldn't check for updates" : ""), "faint small"));
         clear.Content = Ui.Panel(s);
     }
 
@@ -262,7 +264,7 @@ public sealed class LaunchView : ViewBase
     async void ChooseClearSkies()
     {
         var top = TopLevel.GetTopLevel(this)!;
-        var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = OperatingSystem.IsWindows() ? "Choose ClearSkies.exe" : "Choose Clear Skies' AppImage" });
+        var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = L10n.T(OperatingSystem.IsWindows() ? "Choose ClearSkies.exe" : "Choose Clear Skies' AppImage") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         if (!ClearSkies.IsProgram(path)) { ErrorWindow.Show("That isn't Clear Skies", "Choose ClearSkies.exe (Windows) or the ClearSkies AppImage (Linux)."); return; }

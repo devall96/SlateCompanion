@@ -166,7 +166,7 @@ public sealed class ZeldaDungeonView : ViewBase
     {
         if (web != w || !Uri.TryCreate(url, UriKind.Absolute, out var s)) return;
         if (IsZeldaDungeon(s)) { last = s; if (outside != null && noticeBack.IsVisible) HideNotice(); }
-        else if (s.Scheme is "http" or "https") ShowNotice(s, $"You're on {s.Host}, outside Zelda Dungeon.", left: true);
+        else if (s.Scheme is "http" or "https") ShowNotice(s, L10n.Chinese ? $"当前已跳转至外部网站 {s.Host}，不在 Zelda Dungeon 站内。" : $"You're on {s.Host}, outside Zelda Dungeon.", left: true);
         if (scrollFor != null && scrollFor == s && scrollY > 0)
         {
             scrollFor = null;

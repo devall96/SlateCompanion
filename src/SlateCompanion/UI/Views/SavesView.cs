@@ -86,8 +86,8 @@ public sealed class SavesView : ViewBase
     {
         var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a save: a .zip, or a game_data.sav inside its slot folder (Cemu, Ryujinx, Yuzu, Switch or Savage Wind)",
-            FileTypeFilter = [new FilePickerFileType("Breath of the Wild saves") { Patterns = ["*.zip", "*.sav"] }, FilePickerFileTypes.All],
+            Title = L10n.T("Choose a save: a .zip, or a game_data.sav inside its slot folder (Cemu, Ryujinx, Yuzu, Switch or Savage Wind)"),
+            FileTypeFilter = [new FilePickerFileType(L10n.T("Breath of the Wild saves")) { Patterns = ["*.zip", "*.sav"] }, FilePickerFileTypes.All],
         });
         if (picked.FirstOrDefault()?.TryGetLocalPath() is { } path) Inspect(path);
     }
@@ -121,22 +121,22 @@ public sealed class SavesView : ViewBase
             return;
         }
         var inc = incoming;
-        s.Children.Add(Ui.Row(10, Ui.Tag(inc.WiiU ? "Wii U save (Cemu)" : "Switch save", inc.WiiU ? "orange" : "blue"), Ui.Text($"{inc.Slots} slot{(inc.Slots == 1 ? "" : "s")} · {Ui.ShortPath(inc.Root)}", "small")));
+        s.Children.Add(Ui.Row(10, Ui.Tag(inc.WiiU ? "Wii U save (Cemu)" : "Switch save", inc.WiiU ? "orange" : "blue"), Ui.Text(L10n.Chinese ? $"{inc.Slots} 个存档槽 · {Ui.ShortPath(inc.Root)}" : $"{inc.Slots} slot{(inc.Slots == 1 ? "" : "s")} · {Ui.ShortPath(inc.Root)}", "small")));
         if (inc.WiiU) s.Children.Add(Ui.Text("It's converted for Savage Wind on the way in: the same conversion as Savage Wind's Saves tab, using your own game files.", "muted small"));
         var into = target;
-        var all = Ui.Button($"Replace all saves of {target?.Label} with it", async () =>
+        var all = Ui.Button(L10n.Chinese ? $"用它替换 {target?.Label} 的全部存档" : $"Replace all saves of {target?.Label} with it", async () =>
         {
-            if (!await Confirm("Replace all saves?", $"All saves of {into!.Label} are backed up first, then replaced by this save (every slot, options, Hero's Path and album).", "Back up and replace")) return;
+            if (!await Confirm("Replace all saves?", L10n.Chinese ? $"将先备份 {into!.Label} 的全部现有存档，然后用此存档替换（包含全部存档槽、设置、足迹模式与相册）。" : $"All saves of {into!.Label} are backed up first, then replaced by this save (every slot, options, Hero's Path and album).", "Back up and replace")) return;
             Do(t => SaveManager.ImportAll(t, inc).LastOrDefault() ?? "Imported", after: () => incoming = null, on: into);
         }, "small primary");
         var fromSlots = Directory.GetDirectories(inc.Root).Select(d => Path.GetFileName(d)!).Where(n => n.All(char.IsAsciiDigit) && File.Exists(Path.Combine(inc.Root, n, "game_data.sav"))).OrderBy(int.Parse).ToList();
-        var from = new ComboBox { ItemsSource = fromSlots.Select(n => "its slot " + n).ToList(), SelectedIndex = 0 };
-        var to = new ComboBox { ItemsSource = Enumerable.Range(0, 6).Select(n => "into slot " + n).ToList(), SelectedIndex = 0 };
+        var from = new ComboBox { ItemsSource = fromSlots.Select(n => L10n.Chinese ? $"来源槽 {n}" : "its slot " + n).ToList(), SelectedIndex = 0 };
+        var to = new ComboBox { ItemsSource = Enumerable.Range(0, 6).Select(n => L10n.Chinese ? $"导入至槽 {n}" : "into slot " + n).ToList(), SelectedIndex = 0 };
         var one = Ui.Button("Import that slot", async () =>
         {
             var f = fromSlots[Math.Max(0, from.SelectedIndex)]; var tsl = Math.Max(0, to.SelectedIndex).ToString();
-            if (!await Confirm("Import one slot?", $"All saves of {into!.Label} are backed up first, then slot {tsl} is replaced by slot {f} of this save.", "Back up and import")) return;
-            Do(t => { SaveManager.ImportSlot(t, inc, f, tsl); return $"Slot {f} imported into slot {tsl}"; }, after: () => incoming = null, on: into);
+            if (!await Confirm("Import one slot?", L10n.Chinese ? $"将先备份 {into!.Label} 的全部存档，然后用此存档的槽 {f} 替换存档槽 {tsl}。" : $"All saves of {into!.Label} are backed up first, then slot {tsl} is replaced by slot {f} of this save.", "Back up and import")) return;
+            Do(t => { SaveManager.ImportSlot(t, inc, f, tsl); return L10n.Chinese ? $"已将存档槽 {f} 导入至存档槽 {tsl}" : $"Slot {f} imported into slot {tsl}"; }, after: () => incoming = null, on: into);
         }, "small");
         s.Children.Add(all);
         s.Children.Add(Ui.Row(8, Ui.Text("Or just one:", "faint small"), from, to, one, Ui.Button("Cancel", () => { SaveManager.Cleanup(inc); incoming = null; DrawImport(); }, "small ghost")));
@@ -150,28 +150,28 @@ public sealed class SavesView : ViewBase
         if (target == null) { slots.Content = null; return; }
         var shown = target;
         var list = SaveManager.Slots(target);
-        var s = Ui.Stack(10, Ui.Text($"SLOTS · {target.Label.ToUpperInvariant()}", "h2"));
+        var s = Ui.Stack(10, Ui.Text(L10n.Chinese ? $"存档槽 · {target.Label}" : $"SLOTS · {target.Label.ToUpperInvariant()}", "h2"));
         if (Ui.Missing(target.Save0) is { } gone) { s.Children.Add(Ui.Text(gone, "muted small")); slots.Content = Ui.Panel(s); return; }
-        foreach (var name in SafeFiles.DeadLinks(target.Save0).Where(n => n.All(char.IsAsciiDigit))) s.Children.Add(Ui.Text($"Slot {name} leads to a folder that isn't there.", "muted small"));
+        foreach (var name in SafeFiles.DeadLinks(target.Save0).Where(n => n.All(char.IsAsciiDigit))) s.Children.Add(Ui.Text(L10n.Chinese ? $"存档槽 {name} 指向的文件夹不存在。" : $"Slot {name} leads to a folder that isn't there.", "muted small"));
         if (list.Count == 0) { s.Children.Add(Ui.Text("No saves in this profile yet.", "muted small")); slots.Content = Ui.Panel(s); return; }
         var wrap = new WrapPanel();
         foreach (var sl in list)
         {
             Bitmap? pic = null;
             if (sl.Picture != null) try { using var f = File.OpenRead(sl.Picture); pic = Bitmap.DecodeToWidth(f, 320); } catch (Exception) { }
-            var info = Ui.Stack(4, Ui.Text($"Slot {sl.Name}", "h3"), Ui.Text($"Saved {sl.Saved:g}" + (sl.PlaySeconds is { } p ? $" · played {Ui.Duration(p)}" : ""), "muted small"));
+            var info = Ui.Stack(4, Ui.Text(L10n.Slot(sl.Name), "h3"), Ui.Text(L10n.Chinese ? $"保存于 {sl.Saved:g}" + (sl.PlaySeconds is { } p ? $" · 游玩 {Ui.Duration(p)}" : "") : $"Saved {sl.Saved:g}" + (sl.PlaySeconds is { } p2 ? $" · played {Ui.Duration(p2)}" : ""), "muted small"));
             var actions = new WrapPanel();
             void B(string text, Action a) { var b = Ui.Button(text, a, "small ghost"); b.Margin = new Thickness(0, 4, 6, 0); b.IsEnabled = !busy; actions.Children.Add(b); }
             B("Export", () => ExportZip(false, sl.Name));
             B("Copy to…", () => CopyTo(sl.Name));
             B("Delete", async () =>
             {
-                if (!await Confirm($"Delete slot {sl.Name}?", "All saves of this profile are backed up first, then this slot is removed.", "Back up and delete")) return;
+                if (!await Confirm(L10n.Chinese ? $"删除存档槽 {sl.Name}？" : $"Delete slot {sl.Name}?", "All saves of this profile are backed up first, then this slot is removed.", "Back up and delete")) return;
                 Do(t =>
                 {
                     bool link = SafeFiles.IsLink(Path.Combine(t.Save0, sl.Name));
                     SaveManager.DeleteSlot(t, sl.Name);
-                    return $"Slot {sl.Name} deleted (it's in the backup)" + (link ? ". It was a link: the folder it leads to is still there" : "");
+                    return L10n.Chinese ? $"已删除存档槽 {sl.Name}（已保存在备份中）" + (link ? "。该槽位是一个链接，原目标文件夹仍保留" : "") : $"Slot {sl.Name} deleted (it's in the backup)" + (link ? ". It was a link: the folder it leads to is still there" : "");
                 }, on: shown);
             });
             info.Children.Add(actions);
@@ -187,11 +187,11 @@ public sealed class SavesView : ViewBase
     {
         var all = installs.SelectMany(SaveManager.Targets).ToList();
         var where = new ComboBox { ItemsSource = all.Select(t => $"{NameOf(t.Install)} · {t.Label}").ToList(), SelectedIndex = Math.Max(0, all.FindIndex(t => t.SaveDir == target!.SaveDir)), MinWidth = 460 };
-        var to = new ComboBox { ItemsSource = Enumerable.Range(0, 6).Select(n => "slot " + n).ToList(), SelectedIndex = 0 };
-        var w = Dialog($"Copy slot {slot}", Ui.Stack(10, Ui.Text("Where to", "faint small"), where, to, Ui.Text("The saves there are backed up first; that slot is replaced.", "muted small")), "Back up and copy");
+        var to = new ComboBox { ItemsSource = Enumerable.Range(0, 6).Select(n => L10n.Chinese ? $"存档槽 {n}" : "slot " + n).ToList(), SelectedIndex = 0 };
+        var w = Dialog(L10n.Chinese ? $"复制存档槽 {slot}" : $"Copy slot {slot}", Ui.Stack(10, Ui.Text("Where to", "faint small"), where, to, Ui.Text("The saves there are backed up first; that slot is replaced.", "muted small")), "Back up and copy");
         if (!await w.ShowDialog<bool>(App.Main) || where.SelectedIndex < 0) return;
         var dest = all[where.SelectedIndex]; var tsl = Math.Max(0, to.SelectedIndex).ToString(); var src = target!;
-        Do(_ => { SaveManager.CopySlot(src, slot, dest, tsl); return $"Slot {slot} copied to slot {tsl} of {dest.Label}"; }, on: dest);
+        Do(_ => { SaveManager.CopySlot(src, slot, dest, tsl); return L10n.Chinese ? $"已将存档槽 {slot} 复制到 {dest.Label} 的存档槽 {tsl}" : $"Slot {slot} copied to slot {tsl} of {dest.Label}"; }, on: dest);
     }
 
     // ---------------------------------------------------------------- backups
@@ -207,11 +207,12 @@ public sealed class SavesView : ViewBase
         Control Row(string path, DateTime when)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(Ui.Stack(2, Ui.Text(Path.GetFileName(path), "small mono"), Ui.Text($"{when:g} · {SaveLocator.ListSlots(Path.Combine(path, "save_0")).Count} slots", "faint small")));
+            var slotCount = SaveLocator.ListSlots(Path.Combine(path, "save_0")).Count;
+            g.Children.Add(Ui.Stack(2, Ui.Text(Path.GetFileName(path), "small mono"), Ui.Text(L10n.Chinese ? $"{when:g} · {slotCount} 个存档槽" : $"{when:g} · {slotCount} slots", "faint small")));
             var r = Ui.Row(6, Ui.Button("Restore", async () =>
             {
-                if (!await Confirm("Restore this backup?", $"The saves of {t0.Label} now are backed up first, then replaced by {Path.GetFileName(path)} (which stays).", "Back up and restore")) return;
-                Do(t => { SaveManager.Restore(t, path); return $"{Path.GetFileName(path)} restored"; }, on: t0);
+                if (!await Confirm("Restore this backup?", L10n.Chinese ? $"将先备份 {t0.Label} 当前的存档，然后用 {Path.GetFileName(path)} 替换（该备份本身仍会保留）。" : $"The saves of {t0.Label} now are backed up first, then replaced by {Path.GetFileName(path)} (which stays).", "Back up and restore")) return;
+                Do(t => { SaveManager.Restore(t, path); return L10n.Chinese ? $"已恢复 {Path.GetFileName(path)}" : $"{Path.GetFileName(path)} restored"; }, on: t0);
             }, "small"), Ui.Button("Open", () => ErrorWindow.OpenPath(path), "small ghost"));
             r.IsEnabled = !busy;
             Grid.SetColumn(r, 1); g.Children.Add(r);
@@ -226,7 +227,7 @@ public sealed class SavesView : ViewBase
         if (target == null) return;
         var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = cemu ? "Save the export for Cemu (unpack it into Cemu's user/80000001 folder)" : "Save the export",
+            Title = L10n.T(cemu ? "Save the export for Cemu (unpack it into Cemu's user/80000001 folder)" : "Save the export"),
             SuggestedFileName = $"BotW save{(slot != null ? " slot " + slot : "")}{(cemu ? " (Wii U)" : "")} {DateTime.Now:yyyy-MM-dd}.zip",
             DefaultExtension = "zip",
         });
@@ -275,7 +276,7 @@ public sealed class SavesView : ViewBase
 
     static Window Dialog(string title, Control body, string okText)
     {
-        var w = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg"), MaxWidth = 620 };
+        var w = new Window { Title = L10n.T(title), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg"), MaxWidth = 620 };
         var ok = Ui.Button(okText, () => w.Close(true), "primary"); ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(22), Child = Ui.Stack(14, Ui.Text(title, "h1"), body, Ui.Row(8, ok, cancel)) };

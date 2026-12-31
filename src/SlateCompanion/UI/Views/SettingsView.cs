@@ -57,7 +57,9 @@ public sealed class SettingsView : ViewBase
             Ui.Panel(UpdatesPanel(), "panel"),
             Ui.Text("SAVES FOUND", "h2"), savesList,
             Ui.Text("ABOUT", "h2"),
-            Ui.Panel(Ui.Text($"Slate Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · an unofficial fan-made companion for The Legend of Zelda: Breath of the Wild. Not affiliated with Nintendo; game names, the map and icons are © Nintendo and come from your own copy of the game. Your ticks, pins and history are kept in {App.Store.Folder}{(Store.PortableFolder() != null && Environment.GetEnvironmentVariable("SLATECOMPANION_DATA") is not { Length: > 0 } ? " (portable mode: everything stays in this folder)" : "")}.", "muted small")));
+            Ui.Panel(Ui.Text(L10n.Chinese
+                ? $"Slate Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · 玩家自制的《塞尔达传说：旷野之息》非官方助手。与任天堂无关联；游戏名称、地图及图标版权归任天堂所有，均提取自你的本地游戏副本。勾选进度、标记与历史记录保存在 {App.Store.Folder}{(Store.PortableFolder() != null && Environment.GetEnvironmentVariable("SLATECOMPANION_DATA") is not { Length: > 0 } ? "（便携模式：所有数据均保存在此文件夹中）" : "")}。"
+                : $"Slate Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · an unofficial fan-made companion for The Legend of Zelda: Breath of the Wild. Not affiliated with Nintendo; game names, the map and icons are © Nintendo and come from your own copy of the game. Your ticks, pins and history are kept in {App.Store.Folder}{(Store.PortableFolder() != null && Environment.GetEnvironmentVariable("SLATECOMPANION_DATA") is not { Length: > 0 } ? " (portable mode: everything stays in this folder)" : "")}.", "muted small")));
         add.Margin = new Thickness(0, 0, 14, 0);
         scroll = new ScrollViewer { Content = new Border { Padding = new Thickness(24, 20), Child = page } };
         return scroll;
@@ -91,7 +93,7 @@ public sealed class SettingsView : ViewBase
         var stack = Ui.Stack(8, Ui.Text("SAVAGE WIND LAUNCHER", "h2"), t, on, minimize, Ui.Text("DRAWING", "h2"), gpu);
         if (DesktopEntries.Supported)
         {
-            var menu = new CheckBox { Content = "Add to applications: Slate Companion and your Savage Wind AppImages in the app menu (off removes them)", IsChecked = App.Progress.Settings.AddToApplications };
+            var menu = new CheckBox { Content = L10n.T("Add to applications: Slate Companion and your Savage Wind AppImages in the app menu (off removes them)"), IsChecked = App.Progress.Settings.AddToApplications };
             menu.IsCheckedChanged += (_, _) =>
             {
                 App.Progress.SaveSettings(s => s.AddToApplications = menu.IsChecked == true);
@@ -120,18 +122,18 @@ public sealed class SettingsView : ViewBase
                 status.Text = v == null ? L10n.T("You have the newest version.") : (L10n.Chinese ? $"新版本 {v} 可用。" : $"Version {v} is available.");
                 update.IsVisible = v != null;
             }
-            catch (Exception e) { status.Text = "Couldn't check: " + e.Message; }
+            catch (Exception e) { status.Text = L10n.T("Couldn't check: " + e.Message); }
             check.IsEnabled = true;
         };
         update.Click += async (_, _) =>
         {
             update.IsEnabled = check.IsEnabled = false;
-            try { await Updater.DownloadAndRestartAsync(p => Dispatcher.UIThread.Post(() => status.Text = $"Downloading… {p}%")); }
-            catch (Exception e) { status.Text = "Update failed: " + e.Message; update.IsEnabled = check.IsEnabled = true; ErrorWindow.Show("Update failed", "The new version couldn't be installed. Your current version still works.", e); }
+            try { await Updater.DownloadAndRestartAsync(p => Dispatcher.UIThread.Post(() => status.Text = L10n.Chinese ? $"正在下载… {p}%" : $"Downloading… {p}%")); }
+            catch (Exception e) { status.Text = L10n.T("Update failed: " + e.Message); update.IsEnabled = check.IsEnabled = true; ErrorWindow.Show(L10n.T("Update failed"), L10n.T("The new version couldn't be installed. Your current version still works."), e); }
         };
         var auto = new CheckBox { Content = L10n.T("Check for a new version when Slate Companion opens"), IsChecked = App.Progress.Settings.CheckUpdatesOnStart, IsEnabled = Updater.Installed };
         auto.IsCheckedChanged += (_, _) => App.Progress.SaveSettings(s => { s.CheckUpdatesOnStart = auto.IsChecked == true; s.SkippedVersion = null; });
-        return Ui.Stack(8, Ui.Text("UPDATES", "h2"), Ui.Text($"Slate Companion {Updater.Version}. One small request to GitHub; nothing is downloaded until you press Update.", "muted small"),
+        return Ui.Stack(8, Ui.Text("UPDATES", "h2"), Ui.Text(L10n.Chinese ? $"Slate Companion {Updater.Version}。仅向 GitHub 发送一次轻量请求；点击“更新”前不会下载任何文件。" : $"Slate Companion {Updater.Version}. One small request to GitHub; nothing is downloaded until you press Update.", "muted small"),
             auto, Ui.Row(10, check, update), status,
             Ui.Row(10, Ui.Button("Open logs folder", () => ErrorWindow.OpenPath(Log.Folder), "small ghost"), Ui.Button("Report a problem", () => ErrorWindow.OpenPath(ErrorWindow.IssuesUrl), "small ghost")));
     }
@@ -153,7 +155,7 @@ public sealed class SettingsView : ViewBase
     async Task Refresh(bool toast)
     {
         await App.Progress.RefreshAsync();
-        if (toast) App.Main.Toast($"{App.Progress.Sources.Count} save location{(App.Progress.Sources.Count == 1 ? "" : "s")} found");
+        if (toast) App.Main.Toast(L10n.Chinese ? $"已找到 {App.Progress.Sources.Count} 处存档位置" : $"{App.Progress.Sources.Count} save location{(App.Progress.Sources.Count == 1 ? "" : "s")} found");
     }
 
     void DrawSaves()
@@ -167,7 +169,7 @@ public sealed class SettingsView : ViewBase
             var chips = new WrapPanel();
             foreach (var slot in SaveLocator.ListSlots(s.Folder))
             {
-                var b = Ui.Button($"Slot {slot.Slot} · {Ui.Ago(slot.Modified)}", () => Select(s.Id, slot.Slot), "chip");
+                var b = Ui.Button(L10n.Chinese ? $"存档槽 {slot.Slot} · {Ui.Ago(slot.Modified)}" : $"Slot {slot.Slot} · {Ui.Ago(slot.Modified)}", () => Select(s.Id, slot.Slot), "chip");
                 b.Classes.Set("on", sel && p.Slot == slot.Slot && p.Settings.SelectedSlot != null);
                 b.Margin = new Thickness(0, 4, 6, 0);
                 chips.Children.Add(b);
@@ -219,7 +221,7 @@ public sealed class SettingsView : ViewBase
             build.IsEnabled = romfs != null;
             var langs = romfs != null ? GameText.Languages(romfs) : [];
             var lang = new ComboBox { ItemsSource = langs, SelectedItem = langs.Contains(App.Progress.Settings.GameLanguage) ? App.Progress.Settings.GameLanguage : langs.FirstOrDefault(), MinWidth = 110, IsVisible = langs.Count > 0 };
-            ToolTip.SetTip(lang, "Language of the in-game text (takes effect on the next build)");
+            ToolTip.SetTip(lang, L10n.T("Language of the in-game text (takes effect on the next build)"));
             lang.SelectionChanged += (_, _) => { if (lang.SelectedItem is string l) App.Progress.SaveSettings(x => x.GameLanguage = l); };
             s.Children.Add(Ui.Row(10, build, Ui.Text("Text language", "muted small"), lang, Ui.Button("Choose game files…", async () =>
             {

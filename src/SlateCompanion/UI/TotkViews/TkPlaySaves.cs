@@ -169,6 +169,10 @@ public static class TotkGame
     {
         var now = Path.Combine(target, "progress.sav");
         bool full = File.Exists(now);
+        if (L10n.Chinese)
+            return $"备份来源：{L10n.Slot(backup.Slot)}，保存于 {backup.Time:g}，{(backup.From == null ? "未记录来源配置" : "来自 " + Ui.ShortPath(backup.From))}。\n\n"
+                + $"恢复目标：{Ui.ShortPath(ProfileOf(target))} 的 {L10n.Slot(Path.GetFileName(target))}，{(full ? $"当前含有 {File.GetLastWriteTime(now):g} 的存档" : "当前为空")}。\n\n"
+                + (full ? "目标槽位现有的存档会先自动备份，且本次恢复所用的备份仍会保留。" : "该备份本身仍会保留。");
         string Name(string slot) => slot.Replace("slot_", "Slot ");
         return $"From the backup: {Name(backup.Slot)}, saved {backup.Time:g}, {(backup.From == null ? "place not recorded" : "from " + Ui.ShortPath(backup.From))}.\n\n"
             + $"Into: {Name(Path.GetFileName(target))} of {Ui.ShortPath(ProfileOf(target))}, {(full ? $"which has a save from {File.GetLastWriteTime(now):g}" : "which is empty")}.\n\n"
@@ -289,7 +293,7 @@ public sealed class TkPlay : ViewBase
     static string VersionLine(string dir)
     {
         var (rel, game) = TotkGame.Versions(dir);
-        return string.Join(" · ", new[] { rel != null ? "TOTK PC " + rel : null, game != null ? "game version " + game : null }.Where(x => x != null)) is { Length: > 0 } s ? s : "Version unknown";
+        return string.Join(" · ", new[] { rel != null ? "TOTK PC " + rel : null, game != null ? (L10n.Chinese ? "游戏版本 " : "game version ") + game : null }.Where(x => x != null)) is { Length: > 0 } s ? s : L10n.T("Version unknown");
     }
 
     // ---------------------------------------------------------------- Play
@@ -301,7 +305,7 @@ public sealed class TkPlay : ViewBase
         s.Children.Add(LaunchView.Head(Ui.Glyph("launch", 48), "TEARS OF THE KINGDOM", install != null ? NameOf(install) : "The Legend of Zelda: Tears of the Kingdom, on PC"));
         if (install == null || TotkGame.Program == null)
         {
-            var t = Ui.Text(install == null ? "No TOTK PC install chosen. Add the one you play with below." : "The totk program wasn't found in " + Ui.ShortPath(install) + ".", "muted small");
+            var t = Ui.Text(install == null ? "No TOTK PC install chosen. Add the one you play with below." : (L10n.Chinese ? $"在 {Ui.ShortPath(install)} 中未找到 totk 程序。" : "The totk program wasn't found in " + Ui.ShortPath(install) + "."), "muted small");
             t.TextWrapping = TextWrapping.Wrap; s.Children.Add(t);
             hero.Content = Ui.Panel(s, "panel glow");
             return;
@@ -310,12 +314,12 @@ public sealed class TkPlay : ViewBase
         var tags = new WrapPanel();
         void T(string t, string kind) { var b = Ui.Tag(t, kind); b.Margin = new Thickness(0, 0, 6, 4); tags.Children.Add(b); }
         T(rel != null ? "Version " + rel : "Version unknown", "blue");
-        if (game != null) T("Game " + game, "blue");
+        if (game != null) T((L10n.Chinese ? "游戏版本 " : "Game ") + game, "blue");
         if (cs != null && st.UseClearSkies) T("With Clear Skies", "blue");
         if (lastRunning) T("Running now", "done");
         s.Children.Add(tags);
 
-        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = lastRunning ? "Running" : "Play" }), IsEnabled = !lastRunning, HorizontalAlignment = HorizontalAlignment.Left };
+        var play = new Button { Content = Ui.Row(12, Ui.Glyph("launch", 26), new TextBlock { Text = L10n.T(lastRunning ? "Running" : "Play") }), IsEnabled = !lastRunning, HorizontalAlignment = HorizontalAlignment.Left };
         play.Classes.Add("play");
         play.Click += (_, _) => PlayNow();
         s.Children.Add(play);
@@ -391,7 +395,7 @@ public sealed class TkPlay : ViewBase
     async void Rename(string dir)
     {
         var box = new TextBox { Text = NameOf(dir), Width = 360 };
-        var w = new Window { Title = "Rename", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
+        var w = new Window { Title = L10n.T("Rename"), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg") };
         var ok = Ui.Button("Save", () => w.Close(true), "primary"); ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(20), Child = Ui.Stack(12, Ui.Text("A name for this copy", "h3"), box, Ui.Row(8, ok, cancel)) };
@@ -406,11 +410,11 @@ public sealed class TkPlay : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your TOTK PC folder (the one with totk-install.json)" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your TOTK PC folder (the one with totk-install.json)") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var dir = TotkProgress.InstallFor(path);
-        if (dir == null) { ErrorWindow.Show("That isn't a TOTK PC folder", "There's no totk-install.json with a romfs in " + Ui.ShortPath(path) + "."); return; }
+        if (dir == null) { ErrorWindow.Show(L10n.T("That isn't a TOTK PC folder"), L10n.Chinese ? $"在 {Ui.ShortPath(path)} 中未找到包含 romfs 的 totk-install.json。" : "There's no totk-install.json with a romfs in " + Ui.ShortPath(path) + "."); return; }
         dir = Path.GetFullPath(dir);
         Tk.P.SaveSettings(x => { if (!x.ExtraInstalls.Contains(dir, StringComparer.OrdinalIgnoreCase)) x.ExtraInstalls.Add(dir); });
         Use(dir);
@@ -438,7 +442,7 @@ public sealed class TkPlay : ViewBase
             s.Children.Add(Ui.Row(10, Ui.Button("Get Clear Skies", () => ErrorWindow.OpenPath(ClearSkies.Page), "primary small"), Ui.Button("Choose Clear Skies…", ChooseClearSkies, "small ghost")));
             clear.Content = Ui.Panel(s); return;
         }
-        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = "Play with Clear Skies", OffContent = "Play with Clear Skies" };
+        var use = new ToggleSwitch { IsChecked = st.UseClearSkies, OnContent = L10n.T("Play with Clear Skies"), OffContent = L10n.T("Play with Clear Skies") };
         use.IsCheckedChanged += (_, _) => { Tk.P.SaveSettings(x => x.UseClearSkies = use.IsChecked == true); DrawHero(); };
         s.Children.Add(use);
         var current = st.ClearSkiesPreset ?? cs.SavedPreset ?? "serfrost";
@@ -456,14 +460,16 @@ public sealed class TkPlay : ViewBase
         if (newer)
         {
             var up = Ui.Button(csUpdating ? "Updating…" : "Update", UpdateClearSkies, "small primary"); up.IsEnabled = !csUpdating;
-            s.Children.Add(Ui.Row(8, Ui.Tag("Update", "orange"), Ui.Text($"Clear Skies {csRelease!.Version} is available (you have {v}).", "small"), up));
+            s.Children.Add(Ui.Row(8, Ui.Tag("Update", "orange"), Ui.Text(L10n.Chinese ? $"Clear Skies {csRelease!.Version} 可用（当前版本 {v}）。" : $"Clear Skies {csRelease!.Version} is available (you have {v}).", "small"), up));
             var t = Ui.Text(cs.AppImage
                 ? "Update downloads the new AppImage next to the one you have and checks it against GitHub's checksum. The old one stays where it is."
                 : "Update downloads it, checks it against GitHub's checksum and replaces Clear Skies' files. Your clearskies.ini is kept, and the replaced files are copied to a \"previous\" folder first.", "faint small");
             t.TextWrapping = TextWrapping.Wrap; s.Children.Add(t);
         }
         else
-            s.Children.Add(Ui.Text($"Clear Skies {v ?? "(version unknown)"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · up to date" : csCheckError != null ? " · couldn't check for updates" : ""), "faint small"));
+            s.Children.Add(Ui.Text(L10n.Chinese
+                ? $"Clear Skies {v ?? "（版本未知）"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · 已是最新" : csCheckError != null ? " · 无法检查更新" : "")
+                : $"Clear Skies {v ?? "(version unknown)"} · {Ui.ShortPath(cs.Folder)}" + (csRelease != null && v != null ? " · up to date" : csCheckError != null ? " · couldn't check for updates" : ""), "faint small"));
         clear.Content = Ui.Panel(s);
     }
 
@@ -492,7 +498,7 @@ public sealed class TkPlay : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = OperatingSystem.IsWindows() ? "Choose ClearSkies.exe" : "Choose Clear Skies' AppImage" });
+        var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = L10n.T(OperatingSystem.IsWindows() ? "Choose ClearSkies.exe" : "Choose Clear Skies' AppImage") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         if (!ClearSkies.IsProgram(path)) { ErrorWindow.Show("That isn't Clear Skies", "Choose ClearSkies.exe (Windows) or the ClearSkies AppImage (Linux)."); return; }
@@ -535,16 +541,21 @@ public sealed class TkSaves : ViewBase
         }
         foreach (var prof in profiles)
         {
-            page.Children.Add(Ui.Text(profiles.Count > 1 ? "PROFILE " + Path.GetFileName(prof)[..Math.Min(8, Path.GetFileName(prof).Length)] : "YOUR SAVES", "h2"));
-            foreach (var dead in SafeFiles.DeadLinks(prof).Where(SlotFiles.IsSlotName)) page.Children.Add(Ui.Text($"{dead.Replace("slot_", "Slot ")} leads to a folder that isn't there.", "muted small"));
+            page.Children.Add(Ui.Text(profiles.Count > 1 ? (L10n.Chinese ? "存档配置 " : "PROFILE ") + Path.GetFileName(prof)[..Math.Min(8, Path.GetFileName(prof).Length)] : "YOUR SAVES", "h2"));
+            foreach (var dead in SafeFiles.DeadLinks(prof).Where(SlotFiles.IsSlotName)) page.Children.Add(Ui.Text(L10n.Chinese ? $"{L10n.Slot(dead)} 指向的文件夹不存在。" : $"{dead.Replace("slot_", "Slot ")} leads to a folder that isn't there.", "muted small"));
             var grid = new WrapPanel();
             foreach (var slot in TotkProgress.SlotsOf(prof))
             {
                 bool inUse = p.Slot?.Folder == slot.Folder;
                 var card = Ui.Stack(8);
                 if (Thumb(slot.Folder) is { } bmp) card.Children.Add(new Image { Source = bmp, Width = 300, Height = 169, Stretch = Stretch.UniformToFill });
-                card.Children.Add(Ui.Row(8, Ui.Text(slot.Name.Replace("slot_", "Slot "), "h3"), inUse ? Ui.Tag("Reading this one", "blue") : new Panel()));
-                { var ago = Ui.Ago(slot.Modified); card.Children.Add(Ui.Text(ago.EndsWith(" ago") || ago == "just now" ? $"Saved {slot.Modified.ToLocalTime():g} · {ago}" : $"Saved {slot.Modified.ToLocalTime():g}", "faint")); }
+                card.Children.Add(Ui.Row(8, Ui.Text(L10n.Slot(slot.Name), "h3"), inUse ? Ui.Tag("Reading this one", "blue") : new Panel()));
+                {
+                    var ago = Ui.Ago(slot.Modified);
+                    card.Children.Add(Ui.Text(L10n.Chinese
+                        ? (ago != slot.Modified.ToLocalTime().ToShortDateString() ? $"保存于 {slot.Modified.ToLocalTime():g} · {ago}" : $"保存于 {slot.Modified.ToLocalTime():g}")
+                        : (ago.EndsWith(" ago") || ago == "just now" ? $"Saved {slot.Modified.ToLocalTime():g} · {ago}" : $"Saved {slot.Modified.ToLocalTime():g}"), "faint"));
+                }
                 if (slot.Place is { Length: > 0 } pl) card.Children.Add(Ui.Text(Tk.D.Locations.GetValueOrDefault(pl) ?? System.Text.RegularExpressions.Regex.Replace(pl, "(?<=[a-z])(?=[A-Z])", " "), "faint"));
                 var folder = slot.Folder; var name = slot.Name; var pr = prof;
                 var buttons = new WrapPanel { MaxWidth = 300 };
@@ -555,8 +566,8 @@ public sealed class TkSaves : ViewBase
                 B("Copy to…", () => CopyTo(folder, pr));
                 B("Delete", async () =>
                 {
-                    if (!await Confirm($"Delete {name.Replace("slot_", "slot ")}?", $"This slot{(profiles.Count > 1 ? $" of {Ui.ShortPath(pr)}" : "")} is backed up first (Backups, below, can put it back), then removed.", "Back up and delete")) return;
-                    Try(() => { bool link = SafeFiles.IsLink(folder); TotkGame.Delete(folder); App.Main.Toast($"{name.Replace("slot_", "Slot ")} deleted (it's in the backups)" + (link ? ". It was a link: the folder it leads to is still there" : "")); _ = p.RefreshAsync(); Draw(); });
+                    if (!await Confirm(L10n.Chinese ? $"删除 {L10n.Slot(name)}？" : $"Delete {name.Replace("slot_", "slot ")}?", L10n.Chinese ? $"将先备份此存档槽{(profiles.Count > 1 ? $"（来自 {Ui.ShortPath(pr)}）" : "")}（可通过下方“备份”列表恢复），随后将其移除。" : $"This slot{(profiles.Count > 1 ? $" of {Ui.ShortPath(pr)}" : "")} is backed up first (Backups, below, can put it back), then removed.", "Back up and delete")) return;
+                    Try(() => { bool link = SafeFiles.IsLink(folder); TotkGame.Delete(folder); App.Main.Toast(L10n.Chinese ? $"已删除 {L10n.Slot(name)}（已保存在备份中）" + (link ? "。该槽位是一个链接，原目标文件夹仍保留" : "") : $"{name.Replace("slot_", "Slot ")} deleted (it's in the backups)" + (link ? ". It was a link: the folder it leads to is still there" : "")); _ = p.RefreshAsync(); Draw(); });
                 });
                 B("Open folder", () => ErrorWindow.OpenPath(folder));
                 card.Children.Add(buttons);
@@ -575,7 +586,7 @@ public sealed class TkSaves : ViewBase
         Control Row(TotkGame.BackupSlot b, string? target)
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(Ui.Stack(1, Ui.Text($"{b.Slot.Replace("slot_", "Slot ")} · {b.Time:g}", "small"), Ui.Text(b.Label, "faint")));
+            g.Children.Add(Ui.Stack(1, Ui.Text($"{L10n.Slot(b.Slot)} · {b.Time:g}", "small"), Ui.Text(b.Label, "faint")));
             var restore = Ui.Button("Restore", async () =>
             {
                 if (target != null && SafeFiles.DeadLink(target) != null) { Try(() => SafeFiles.Reach(target)); return; }
@@ -597,8 +608,8 @@ public sealed class TkSaves : ViewBase
     {
         var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a save: a .zip, or a progress.sav inside its slot folder",
-            FileTypeFilter = [new FilePickerFileType("Tears of the Kingdom saves") { Patterns = ["*.zip", "progress.sav", "*.sav"] }, FilePickerFileTypes.All],
+            Title = L10n.T("Choose a save: a .zip, or a progress.sav inside its slot folder"),
+            FileTypeFilter = [new FilePickerFileType(L10n.T("Tears of the Kingdom saves")) { Patterns = ["*.zip", "progress.sav", "*.sav"] }, FilePickerFileTypes.All],
         });
         if (picked.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
         try { incoming = TotkGame.Inspect(path, ImportWork); Draw(); }
@@ -613,14 +624,14 @@ public sealed class TkSaves : ViewBase
         if (profile == null) s.Children.Add(Ui.Text("There's no save folder to import into yet: play once (or add a save folder) first.", "muted"));
         foreach (var from in incoming!)
         {
-            var to = new ComboBox { ItemsSource = TotkGame.SlotNames.Select(n => n.Replace("slot_", "Slot ")).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(TotkGame.SlotNames, Path.GetFileName(from))) };
+            var to = new ComboBox { ItemsSource = TotkGame.SlotNames.Select(L10n.Slot).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(TotkGame.SlotNames, Path.GetFileName(from))) };
             var f = from;
             var go = Ui.Button("Import", async () =>
             {
                 if (profile == null) return;
                 var target = TotkGame.SlotNames[Math.Max(0, to.SelectedIndex)];
-                if (!await Confirm("Import this save?", $"{target.Replace("slot_", "Slot ")}{(p.Profiles().Count > 1 ? $" of {Ui.ShortPath(profile)}" : "")} is backed up first if it has a save, then replaced by this one.", "Back up and import")) return;
-                Try(() => { TotkGame.CopyInto(f, profile, target); App.Main.Toast($"Imported into {target.Replace("slot_", "slot ")}. Anything there before was backed up."); _ = p.RefreshAsync(); });
+                if (!await Confirm("Import this save?", L10n.Chinese ? $"若 {L10n.Slot(target)}{(p.Profiles().Count > 1 ? $"（{Ui.ShortPath(profile)}）" : "")} 已有存档会先自动备份，随后替换为此存档。" : $"{target.Replace("slot_", "Slot ")}{(p.Profiles().Count > 1 ? $" of {Ui.ShortPath(profile)}" : "")} is backed up first if it has a save, then replaced by this one.", "Back up and import")) return;
+                Try(() => { TotkGame.CopyInto(f, profile, target); App.Main.Toast(L10n.Chinese ? $"已导入至 {L10n.Slot(target)}，原有存档已先行备份。" : $"Imported into {target.Replace("slot_", "slot ")}. Anything there before was backed up."); _ = p.RefreshAsync(); });
             }, "small primary");
             s.Children.Add(Ui.Row(10, Ui.Text(Path.GetFileName(from), "mono"), Ui.Text("into", "faint small"), to, go));
         }
@@ -633,7 +644,7 @@ public sealed class TkSaves : ViewBase
         if (slots.Count == 0) { App.Main.Toast("No save to export yet."); return; }
         var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save the export", SuggestedFileName = $"{label} {DateTime.Now:yyyy-MM-dd}.zip", DefaultExtension = "zip",
+            Title = L10n.T("Save the export"), SuggestedFileName = $"{label} {DateTime.Now:yyyy-MM-dd}.zip", DefaultExtension = "zip",
         });
         if (file?.TryGetLocalPath() is not { } path) return;
         try { await Task.Run(() => TotkGame.Export(slots, path)); App.Main.Toast("Exported to " + Path.GetFileName(path)); }
@@ -642,16 +653,16 @@ public sealed class TkSaves : ViewBase
 
     async void CopyTo(string from, string profile)
     {
-        var to = new ComboBox { ItemsSource = TotkGame.SlotNames.Select(n => n.Replace("slot_", "Slot ")).ToList(), SelectedIndex = 0 };
-        var text = Ui.Text($"That slot{(Tk.P.Profiles().Count > 1 ? $" of {Ui.ShortPath(profile)}" : "")} is backed up first if it has a save, then replaced by this one.", "muted small");
-        if (!await Dialog($"Copy {Path.GetFileName(from).Replace("slot_", "slot ")}", Ui.Stack(10, Ui.Text("Into", "faint small"), to, text), "Back up and copy").ShowDialog<bool>(App.Main)) return;
+        var to = new ComboBox { ItemsSource = TotkGame.SlotNames.Select(L10n.Slot).ToList(), SelectedIndex = 0 };
+        var text = Ui.Text(L10n.Chinese ? $"若目标槽位{(Tk.P.Profiles().Count > 1 ? $"（{Ui.ShortPath(profile)}）" : "")}已有存档会先自动备份，随后替换为此存档。" : $"That slot{(Tk.P.Profiles().Count > 1 ? $" of {Ui.ShortPath(profile)}" : "")} is backed up first if it has a save, then replaced by this one.", "muted small");
+        if (!await Dialog(L10n.Chinese ? $"复制 {L10n.Slot(Path.GetFileName(from))}" : $"Copy {Path.GetFileName(from).Replace("slot_", "slot ")}", Ui.Stack(10, Ui.Text("Into", "faint small"), to, text), "Back up and copy").ShowDialog<bool>(App.Main)) return;
         var target = TotkGame.SlotNames[Math.Max(0, to.SelectedIndex)];
-        Try(() => { TotkGame.CopyInto(from, profile, target); App.Main.Toast($"Copied into {target.Replace("slot_", "slot ")}"); _ = Tk.P.RefreshAsync(); Draw(); });
+        Try(() => { TotkGame.CopyInto(from, profile, target); App.Main.Toast(L10n.Chinese ? $"已复制到 {L10n.Slot(target)}" : $"Copied into {target.Replace("slot_", "slot ")}"); _ = Tk.P.RefreshAsync(); Draw(); });
     }
 
     static Window Dialog(string title, Control body, string okText)
     {
-        var w = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg"), MaxWidth = 620 };
+        var w = new Window { Title = L10n.T(title), SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Brush("Bg"), MaxWidth = 620 };
         var ok = Ui.Button(okText, () => w.Close(true), "primary"); ok.IsDefault = true;
         var cancel = Ui.Button("Cancel", () => w.Close(false), "ghost"); cancel.IsCancel = true;
         w.Content = new Border { Padding = new Thickness(22), Child = Ui.Stack(14, Ui.Text(title, "h1"), body, Ui.Row(8, ok, cancel)) };
@@ -696,7 +707,7 @@ public sealed class TkSaves : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose a folder with Tears of the Kingdom saves (slot_00…)" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose a folder with Tears of the Kingdom saves (slot_00…)") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         Tk.P.SaveSettings(x => { if (!x.SaveFolders.Contains(path)) x.SaveFolders.Add(path); });
@@ -742,7 +753,7 @@ public sealed class TkSettingsView : ViewBase
         var files = Ui.Stack(8, Ui.Text("GAME FILES", "h2"));
         files.Children.Add(Ui.Text(s.InstallFolder != null ? Ui.ShortPath(s.InstallFolder) : "Not chosen", "mono small"));
         var (rel, gameV) = TotkGame.Versions(s.InstallFolder);
-        if (rel != null) files.Children.Add(Ui.Text($"TOTK PC {rel}" + (gameV != null ? $" · game {gameV}" : ""), "faint"));
+        if (rel != null) files.Children.Add(Ui.Text($"TOTK PC {rel}" + (gameV != null ? (L10n.Chinese ? $" · 游戏版本 {gameV}" : $" · game {gameV}") : ""), "faint"));
         if (b.State == "building")
         {
             files.Children.Add(Ui.Meter(b.Progress, 1));
@@ -760,7 +771,7 @@ public sealed class TkSettingsView : ViewBase
 
         // saves
         var saves = Ui.Stack(6, Ui.Text("SAVES", "h2"));
-        saves.Children.Add(Ui.Text(p.Linked ? $"Reading {p.Slot?.Name} in {Ui.ShortPath(Path.GetDirectoryName(p.Slot!.Folder)!)}" : "No save found yet.", "small"));
+        saves.Children.Add(Ui.Text(p.Linked ? (L10n.Chinese ? $"当前读取：{Ui.ShortPath(Path.GetDirectoryName(p.Slot!.Folder)!)} 中的 {L10n.Slot(p.Slot?.Name)}" : $"Reading {p.Slot?.Name} in {Ui.ShortPath(Path.GetDirectoryName(p.Slot!.Folder)!)}") : "No save found yet.", "small"));
         foreach (var f in s.SaveFolders)
         {
             var folder = f;
@@ -770,7 +781,7 @@ public sealed class TkSettingsView : ViewBase
         page.Children.Add(Ui.Panel(saves, "panel"));
 
         // the Play screen, as Savage Wind's settings have it
-        var min = new CheckBox { Content = "Minimize Slate Companion when the game starts (it then sleeps)", IsChecked = s.MinimizeOnPlay };
+        var min = new CheckBox { Content = L10n.T("Minimize Slate Companion when the game starts (it then sleeps)"), IsChecked = s.MinimizeOnPlay };
         min.IsCheckedChanged += (_, _) => p.SaveSettings(x => x.MinimizeOnPlay = min.IsChecked == true);
         page.Children.Add(Ui.Panel(Ui.Stack(8, Ui.Text("TEARS OF THE KINGDOM LAUNCHER", "h2"),
             Ui.Text("The Play screen: starts Tears of the Kingdom (with Clear Skies if you use it) and lists your copies of it. Slate Companion never installs, updates or changes the game.", "muted small"), min), "panel"));
@@ -784,9 +795,9 @@ public sealed class TkSettingsView : ViewBase
             "Bubbul gems, Schema stones and Yiga schematics: not tracked yet.",
             "Some quests (about 20) keep their progress in ways not read yet: tick those by hand.",
         })
-            lim.Children.Add(Ui.Row(8, Ui.Text("◆", "small"), new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap, MaxWidth = 760, FontSize = 13 }));
+            lim.Children.Add(Ui.Row(8, Ui.Text("◆", "small"), new TextBlock { Text = L10n.T(t), TextWrapping = TextWrapping.Wrap, MaxWidth = 760, FontSize = 13 }));
         page.Children.Add(Ui.Panel(lim, "panel"));
-        page.Children.Add(Ui.Text($"Slate Companion keeps its Tears of the Kingdom data in {Ui.ShortPath(p.Folder)}. Game files are only read.", "faint"));
+        page.Children.Add(Ui.Text(L10n.Chinese ? $"Slate Companion 将《王国之泪》数据保存在 {Ui.ShortPath(p.Folder)}。游戏文件仅作只读访问。" : $"Slate Companion keeps its Tears of the Kingdom data in {Ui.ShortPath(p.Folder)}. Game files are only read.", "faint"));
         body.Content = page;
     }
 
@@ -800,7 +811,7 @@ public sealed class TkSettingsView : ViewBase
     {
         var top = TopLevel.GetTopLevel(this);
         if (top == null) return;
-        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose your TOTK PC folder" });
+        var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L10n.T("Choose your TOTK PC folder") });
         var path = picked.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var install = TotkProgress.InstallFor(path);
